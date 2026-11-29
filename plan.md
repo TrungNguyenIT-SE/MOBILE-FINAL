@@ -4,7 +4,7 @@
 > Nền tảng: Android native, Java, XML  
 > Quy mô nhóm: 2-3 thành viên  
 > Ngày lập kế hoạch: 24/11/2026  
-> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone đã cài dependency, chạy 38/38 Worker test + lint và Android unit/lint/assembleDebug thành công. Còn cấu hình GitHub Actions secret để CI xanh, manual cloud/device/TalkBack evidence, Groq/Cloudflare AI secrets, Google Maps API key, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.  
+> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone và GitHub Actions run #3 attempt 2 đều xanh, gồm 38/38 Worker test + lint, Rules/integration và Android unit/lint/assembleDebug. Còn manual cloud/device/TalkBack evidence, Groq/Cloudflare AI secrets, Google Maps API key, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.  
 > Nguồn yêu cầu: [FinalProject_2026_2027.pdf](./FinalProject_2026_2027.pdf) và [Marking.xlsx](./Marking.xlsx)
 
 ## 1. Mục đích của tài liệu
@@ -397,7 +397,7 @@ Checklist:
 Acceptance:
 
 - [x] Clean clone từ GitHub đã cài dependency, đạt 38/38 Worker unit test + lint và Android `testDebugUnitTest lintDebug assembleDebug` ngày 29/11/2026 sau khi cấp local Firebase debug config/SDK path theo hướng dẫn.
-- [-] GitHub Actions run #1 phát hiện `setup-android@v3` không tương thích Node.js 24; run #2 qua Android setup nhưng phát hiện Node 22/npm 10 không khớp Firebase engine/lockfile. Workflow đã nâng Android action v4 và khóa Node 24.13/npm 11; chờ run kế tiếp, repository secret `FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64` và CI xanh.
+- [x] [GitHub Actions run #3 attempt 2](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46244944584) xanh ngày 29/11/2026 sau khi nâng Android action v4, khóa Node 24.13/npm 11 và cấu hình repository secret `FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64`; APK/report artifact đã upload.
 - [x] App mở được splash -> login, không crash. Đã cold-start APK debug trên emulator, xác nhận Login hiển thị và không có fatal log ngày 25/11/2026.
 
 Kết quả kiểm chứng chi tiết: `docs/EPIC0_VERIFICATION.md`.
@@ -766,14 +766,14 @@ Mỗi test case quan trọng lưu:
 
 - [-] Đã đọc/phân tích đề và rubric; còn xác nhận với giảng viên về sandbox payment/OTP/eKYC và mẫu báo cáo.
 - [x] Chốt TNBANK, `com.tnbank.mobile`, branding và Java/XML + Firebase Spark + Cloudflare Worker stack.
-- [-] Android/Firebase/Worker/CI workflow đã tạo; initial push lên GitHub và clean-clone verification đã đạt, chờ repository secret + CI xanh.
+- [x] Android/Firebase/Worker/CI workflow, initial push, Actions secret, clean-clone verification và CI nhánh `main` đã đạt.
 - [x] App mobile mới cấu hình `compileSdk/targetSdk 36`, đúng yêu cầu Google Play tại ngày 29/11/2026.
 - [ ] Tạo app record trong Play Console, xác minh loại/ngày tạo developer account và hoàn thành các bước identity verification có thể làm sớm.
 - [ ] Nếu thuộc diện testing bắt buộc, tuyển tối thiểu 12 tester dự phòng thêm 2-3 người và chuẩn bị danh sách opt-in.
 - [-] Data contract/auth-role rules đã có trong code/docs; còn permission matrix chi tiết từng collection/API.
 - [x] Splash -> login -> role routing -> customer/officer dashboard -> profile view đã build/test.
 - [ ] Seed hai tài khoản test và thiết lập reset demo.
-- [-] Demo gate: hai role/cloud smoke, Android routing và clean clone đạt; chờ CI xanh.
+- [x] Demo gate: hai role/cloud smoke, Android routing, clean clone và CI xanh.
 
 ### Tuần 2 - User profiles và account management
 
@@ -1129,7 +1129,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 - [x] Firebase Development/Staging/Production tách build type và project.
 - [x] Firebase Spark Auth/Firestore + Cloudflare Worker/KV baseline và secrets đã deploy Dev/Staging/Production.
 - [x] Security Rules deny-by-default, owner/role allowlist và emulator tests.
-- [-] CI workflow build/lint/unit/Rules/integration đã được trigger; run #1 sửa Android action v3 → v4, run #2 sửa Node 22/npm 10 → Node 24.13/npm 11; chờ GitHub secret `FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64` + run xanh.
+- [x] CI workflow build/lint/unit/Rules/integration đã xanh tại run #3 attempt 2; Actions secret Firebase debug đã cấu hình và APK/report artifact đã upload.
 - [ ] Seed/reset demo.
 - [x] Vertical slice login -> role -> dashboard -> profile chạy được và có connected navigation tests.
 
@@ -1228,13 +1228,13 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 
 ## 24. Việc cần làm ngay trong phiên tiếp theo
 
-1. Cấu hình GitHub Actions secret `FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64`, re-run workflow và lưu bằng chứng CI xanh; initial push và clean clone đã hoàn tất.
+1. Tạo GitHub Project board/branch protection, thêm thành viên, phân công owner/reviewer và chốt communication channel; repository, secret, clean clone và CI đã hoàn tất.
 2. Xác nhận nhóm 2-3 người, deadline, mẫu báo cáo, sandbox acceptance và loại/ngày tạo Play Console account.
 3. Nếu bị áp dụng chính sách personal account mới, tạo app record/closed track và tuyển 12+ tester ngay để bắt đầu chuỗi 14 ngày.
 4. Cấu hình Maps Android-restricted key; thêm `GROQ_API_KEY` và Workers AI token tối thiểu cho cả ba environment; ghi live primary/fallback/map evidence.
 5. Chốt phương án production cho OTP, payment provider sandbox và mức xác minh face proof high-value với giảng viên.
 6. Tạo seed/reset demo ổn định; chạy authenticated cloud/device regression đủ EPIC 1-8, TalkBack/Accessibility Scanner và lưu evidence đã redact.
-7. Rà soát `npm audit` (clean install hiện báo 14 moderate, 5 high gồm dependency phát triển), cập nhật dependency an toàn; hoàn thiện permission matrix, data dictionary/retention, test matrix và ledger reconciliation; sửa Blocker/Critical rồi feature freeze.
+7. Rà soát `npm audit` (production hiện 0; toàn bộ cây gồm dev tool còn 14 moderate, 5 high), cập nhật dependency an toàn; hoàn thiện permission matrix, data dictionary/retention, test matrix và ledger reconciliation; sửa Blocker/Critical rồi feature freeze.
 8. Tạo signed release AAB, internal/closed test; sau RC hoàn thiện FR/NFR/BR/use cases, diagrams, traceability, report, video, slide và production/public release.
 
 ## 25. Nhật ký quyết định và tiến độ
@@ -1254,7 +1254,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 28/11/2026 | EPIC 6 dùng Google Maps SDK/Fused Location trên Android và Valhalla pedestrian routing qua Worker | Haversine chỉ shortlist; quyết định cuối bằng walking distance; không nhúng route credential, có fallback khi location/provider lỗi | Theo yêu cầu người dùng | 24 unit tests, lint, emulator, Android build/lint đạt; Worker + Rules deploy 3/3; Valhalla live smoke đạt; chờ Maps API key có billing/restriction và manual evidence |
 | 28/11/2026 | EPIC 7 dùng Groq primary → Cloudflare Workers AI fallback → rule-based safety net | Fallback tuần tự theo status, retry-after, persistent circuit breaker, server intent/deep-link allowlist, redaction và controlled aggregate tool | Theo yêu cầu người dùng | 38 unit tests, emulator, Android/Worker lint/build đạt; Worker + Rules deploy 3/3; rule-based cloud hoạt động; chờ `GROQ_API_KEY`, token Workers AI tối thiểu và live fallback evidence |
 | 29/11/2026 | EPIC 8 chuẩn hóa Material 3 design tokens, privacy-by-default và accessibility state | UI ngân hàng phải đọc được, không lộ dữ liệu mặc định, dùng được khi font/màn hình thay đổi và không phụ thuộc màu | Theo yêu cầu người dùng | Build/unit/lint và 6/6 connected tests đạt; contrast AA; AVD hierarchy 3 cấu hình đạt; còn manual TalkBack/Accessibility Scanner và screenshot thiết bị thật trước release |
-| 29/11/2026 | Chọn GitHub remote `TrungNguyenIT-SE/MOBILE-FINAL`, initial push commit `4e19450` và đồng bộ backlog/checklist theo implementation/evidence thực tế | Kế hoạch tuần/master checklist còn nhiều mục stale dù EPIC 0-8 đã có code/test/deploy | Theo yêu cầu người dùng | Clean clone Worker/Android đạt; CI run #1 phát hiện action Android v3/Node.js 24 và đã nâng v4; còn repository secret/run xanh; giữ `[-]` cho live credential, device evidence, release và submission docs |
+| 29/11/2026 | Chọn GitHub remote `TrungNguyenIT-SE/MOBILE-FINAL`, initial push commit `4e19450` và đồng bộ backlog/checklist theo implementation/evidence thực tế | Kế hoạch tuần/master checklist còn nhiều mục stale dù EPIC 0-8 đã có code/test/deploy | Theo yêu cầu người dùng | Clean clone đạt; sửa Android action v3 → v4 và Node 22/npm 10 → Node 24.13/npm 11; Actions run #3 attempt 2 xanh, có APK/report artifact; giữ `[-]` cho live AI/Maps credential, device evidence, release và submission docs |
 
 Tiến độ tổng thể:
 
