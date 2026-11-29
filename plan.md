@@ -4,7 +4,7 @@
 > Nền tảng: Android native, Java, XML  
 > Quy mô nhóm: 2-3 thành viên  
 > Ngày lập kế hoạch: 24/11/2026  
-> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone và [GitHub Actions run #4](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46246653936) đều xanh. Groq primary + Cloudflare Workers AI fallback đã cấu hình/deploy/smoke live cả ba environment. Còn manual authenticated cloud/device/TalkBack evidence, Google Maps API key, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.  
+> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone và [GitHub Actions run #4](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46246653936) đều xanh. Groq primary + Cloudflare Workers AI fallback đã cấu hình/deploy/smoke live; navigation đã chuyển sang MapLibre + OpenStreetMap không cần Google Billing/API key. Còn manual authenticated cloud/device/map/TalkBack evidence, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.  
 > Nguồn yêu cầu: [FinalProject_2026_2027.pdf](./FinalProject_2026_2027.pdf) và [Marking.xlsx](./Marking.xlsx)
 
 ## 1. Mục đích của tài liệu
@@ -171,7 +171,7 @@ Biện pháp: dùng bảng tự chấm độc lập trong mục 18 của tài li
 
 ### 4.2. Phạm vi demo hợp lý
 
-- Tích hợp thực với Firebase, Google Maps/route service và một payment sandbox.
+- Tích hợp thực với Firebase, MapLibre/OpenStreetMap + route service và một payment sandbox.
 - Các nhà cung cấp điện, nước, viễn thông, chuyến bay, phim và khách sạn có thể dùng catalog demo trong database, nhưng quy trình đặt/thanh toán phải chạy end-to-end.
 - eKYC tối thiểu phải có capture/upload, officer review và trạng thái duyệt. Nếu dùng face matching tự động, phải tách thành một dịch vụ server-side và nêu rõ giới hạn trong báo cáo.
 - Chatbot không được tự thực hiện giao dịch. Chatbot chỉ giải đáp, truy xuất dữ liệu được phép và điều hướng. Giao dịch vẫn phải qua màn hình xác nhận và 2FA.
@@ -230,7 +230,7 @@ Use Cases / Domain Rules
         |
 Repository Interfaces
         |
-Firebase / Cloudflare API / Payment / Maps adapters
+Firebase / Cloudflare API / Payment / MapLibre + route adapters
         |
 Cloudflare Worker + Firebase Spark (Auth + Firestore) + private Workers KV Free
         |
@@ -258,7 +258,7 @@ Lý do:
 | Database | Cloud Firestore | Dữ liệu cloud, realtime khi cần |
 | File | Cloudflare Workers KV Free private qua backend-authorized access | Ảnh eKYC đã nén, không public URL; giới hạn demo 1 GB/account |
 | Backend | Cloudflare Workers Free | Admin Auth, nghiệp vụ tiền, OTP, payment, audit và AI proxy |
-| Maps | Google Maps SDK + route API | Bản đồ, chi nhánh, tuyến đi bộ |
+| Maps | MapLibre Native + OpenStreetMap style + Valhalla | Bản đồ, chi nhánh, tuyến đi bộ; không cần Billing/API key |
 | Payment | VNPay sandbox hoặc Stripe test mode | Thanh toán mô phỏng có callback |
 | AI primary | Groq API qua backend adapter | Provider ưu tiên cho mọi chatbot request khi còn quota và hoạt động bình thường |
 | AI fallback | Cloudflare Workers AI qua REST API hoặc Worker binding | Tự động tiếp quản khi Groq hết quota/rate limit hoặc tạm thời không khả dụng |
@@ -517,12 +517,12 @@ Kết quả, security invariants, bằng chứng test/deploy và việc manual c
 ### EPIC 6 - Navigation
 
 - [x] Xin location permission có rationale và fallback.
-- [-] Hiển thị vị trí hiện tại trên map: code/build đạt, chờ Google Maps API key và manual evidence.
-- [-] Nạp branch từ database và hiển thị marker: backend/integration đạt, chờ Google Maps API key để xác minh tiles/marker.
+- [-] Hiển thị vị trí hiện tại trên MapLibre: code/build, 6/6 connected tests và native cold-start đạt, không cần key; chờ manual map-screen evidence.
+- [-] Nạp branch từ database và hiển thị marker: backend/integration/build đạt, chờ xác minh trực quan MapLibre tiles/marker trong authenticated session.
 - [x] Tính khoảng cách sơ bộ, chọn các ứng viên gần.
 - [x] Gọi route API cho walking route.
 - [x] Chọn route/branch có đường đi bộ ngắn nhất theo kết quả API.
-- [-] Vẽ polyline, hiển thị quãng đường và thời gian dự kiến: code/build đạt, chờ Google Maps API key để ghi evidence.
+- [-] Vẽ polyline, hiển thị quãng đường và thời gian dự kiến trên MapLibre: code/build đạt, chờ ghi manual evidence.
 - [x] Xử lý location tắt, permission denied, API error và không có branch.
 
 Acceptance:
@@ -531,7 +531,7 @@ Acceptance:
 - Route được yêu cầu ở walking mode.
 - Kết quả chọn branch dựa trên route distance, không chỉ khoảng cách đường chim bay.
 
-Kết quả, thuật toán, trust boundary, bằng chứng test/deploy và cấu hình Maps còn chờ: `docs/EPIC6_VERIFICATION.md`.
+Kết quả, thuật toán, trust boundary, quyết định bỏ Google Billing và bằng chứng test/deploy: `docs/EPIC6_VERIFICATION.md`.
 
 ### EPIC 7 - AI chatbot và deep link
 
@@ -806,7 +806,7 @@ Mỗi test case quan trọng lưu:
 
 ### Tuần 5 - Navigation, chatbot và hoàn tất phạm vi chức năng
 
-- [-] Map/current location/nearby branch markers đã có code/backend; chờ Maps API key và device evidence.
+- [-] MapLibre/current location/nearby branch markers đã có code/backend, không cần key; chờ device evidence.
 - [x] Walking route và chọn branch theo quãng đường đi bộ ngắn nhất; adapter/unit/live route smoke đạt.
 - [x] Chat UI, backend proxy, controlled intent/tool và rule-based safety fallback.
 - [x] Groq primary + Cloudflare Workers AI fallback router/circuit/metric đã test fake adapter; hai live provider, circuit-open fallback và deploy 3/3 đạt.
@@ -1031,7 +1031,7 @@ Khi triển khai, mở rộng bảng này đến từng acceptance criterion; kh
 | OTP/SMS tốn phí hoặc quota | Trung bình | Cao | Test provider/emulator, abstraction | Dùng OTP test account được ghi rõ khi demo |
 | Payment callback khó cấu hình | Trung bình | Cao | Tích hợp sớm tuần 5 hoặc trước | Sandbox/mock signed callback có audit |
 | Face matching/eKYC phức tạp | Cao | Cao | Chốt sớm phương án server-side matching hoặc officer-assisted verification; luôn lưu reference ảnh đã duyệt | Nếu automatic matching không ổn định, dùng officer-assisted flow nhưng high-value transaction vẫn phải có bước selfie đối chiếu |
-| Maps/route quota/mất mạng | Trung bình | Trung bình | Cache branch, key restriction, retry | Video fallback và dữ liệu branch cục bộ |
+| Tile/route provider quota hoặc mất mạng | Trung bình | Trung bình | MapLibre adapter, attribution, cache theo policy, Valhalla retry | Video fallback, dữ liệu branch cục bộ; production dùng tile/route provider có SLA hoặc self-host |
 | Groq hết quota/rate limit hoặc gián đoạn | Cao trong gói giới hạn | Trung bình | Groq primary, quota header, timeout, circuit breaker và Cloudflare Workers AI adapter | Chuyển Cloudflare cho lỗi được phép; probe và quay lại Groq sau reset |
 | Cloudflare Workers AI cũng hết quota/lỗi | Thấp-Trung bình | Trung bình | Theo dõi usage, model config và timeout riêng | Trả FAQ/rule-based response, không crash và không cho phép giao dịch qua chat |
 | AI trả lời sai/hallucination | Cao | Cao | Intent schema, controlled tool, fallback FAQ | Không cho AI tự tạo/commit giao dịch |
@@ -1082,7 +1082,7 @@ Database design - 1.0:
 - [ ] Account management ổn định, đầy đủ. Điểm: `____ / 0.5`
 - [-] Transaction management đạt code/test/deploy; chờ manual UI/device evidence trước khi tự chấm. Điểm: `____ / 1.0`
 - [-] Utilities đạt code/test/deploy; chờ manual UI evidence trước khi tự chấm. Điểm: `____ / 0.5`
-- [-] Navigation đạt code/test/deploy; chờ Maps API key và manual map evidence trước khi tự chấm. Điểm: `____ / 0.5`
+- [-] Navigation MapLibre/OSM + Valhalla đạt code/test/deploy, không cần Google key; chờ manual map/device evidence trước khi tự chấm. Điểm: `____ / 0.5`
 - [-] Chatbot/deep links đạt code/test/deploy và live Groq primary/Cloudflare fallback; chờ authenticated Android deep-link/device evidence. Điểm: `____ / 0.5`
 - Evidence tổng: `________________________`
 - Điểm Features: `____ / 5.0`
@@ -1151,7 +1151,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 - [-] Electricity/water payment đạt code/integration; chờ Android manual receipt evidence.
 - [-] Mobile top-up đạt code/integration; chờ Android manual receipt evidence.
 - [-] Flight/movie/hotel/e-commerce đạt code/integration; chờ ít nhất một manual receipt cho từng nhóm.
-- [-] Map/current location/branches đạt code/backend; chờ Maps API key/device evidence.
+- [-] MapLibre/current location/branches đạt code/backend và không cần key; chờ device evidence.
 - [x] Shortest walking route selection đạt unit + live route smoke.
 - [-] Chatbot UI/backend và live Groq/Cloudflare routing đạt; chờ authenticated Android deep-link/device regression.
 - [x] Deep links và monthly transaction aggregate query có allowlist/auth/integration tests.
@@ -1231,7 +1231,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 1. Tạo GitHub Project board/branch protection, thêm thành viên, phân công owner/reviewer và chốt communication channel; repository, secret, clean clone và CI đã hoàn tất.
 2. Xác nhận nhóm 2-3 người, deadline, mẫu báo cáo, sandbox acceptance và loại/ngày tạo Play Console account.
 3. Nếu bị áp dụng chính sách personal account mới, tạo app record/closed track và tuyển 12+ tester ngay để bắt đầu chuỗi 14 ngày.
-4. Cấu hình Maps Android-restricted key và ghi map/device evidence; Groq + Workers AI secrets, live primary/fallback và deploy ba environment đã hoàn tất.
+4. Chạy MapLibre/OSM manual emulator/device evidence cho tiles, attribution, markers, location, polyline và Valhalla route; không còn Google Billing/API key. Groq + Workers AI đã hoàn tất.
 5. Chốt phương án production cho OTP, payment provider sandbox và mức xác minh face proof high-value với giảng viên.
 6. Tạo seed/reset demo ổn định; chạy authenticated cloud/device regression đủ EPIC 1-8, TalkBack/Accessibility Scanner và lưu evidence đã redact.
 7. Rà soát `npm audit` (production hiện 0; toàn bộ cây gồm dev tool còn 14 moderate, 5 high), cập nhật dependency an toàn; hoàn thiện permission matrix, data dictionary/retention, test matrix và ledger reconciliation; sửa Blocker/Critical rồi feature freeze.
@@ -1251,10 +1251,11 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 28/11/2026 | EPIC 3 dùng Worker + Firestore REST transaction cho account detail, savings policy, deposit/withdraw, history và double-entry ledger | Giữ Firebase Spark, không cho client sửa balance, chống double-spend/replay bằng transaction + idempotency | Theo yêu cầu người dùng | Android/Worker/test đạt; Worker + Rules/Indexes đã deploy và xác minh 3 môi trường; transfer OTP/face proof đã hoàn tất tại EPIC 4 |
 | 28/11/2026 | EPIC 4 dùng prepare/commit transfer, OTP gắn transfer ID, face proof TTL, Firestore transaction và HMAC payment callback | Chống double-spend/replay, retry không trùng transaction, callback giả bị từ chối; secret tách theo environment | Theo yêu cầu người dùng | Unit/lint/emulator/Android build đạt; Worker + Rules deploy 3/3, cloud health và fake-signature smoke 3/3 đạt; chờ manual UI/device evidence |
 | 28/11/2026 | EPIC 5 gom bill/top-up/flight/movie/hotel/e-commerce vào utility order chuẩn hóa | Dùng chung confirmation, OTP, idempotency, atomic ledger, receipt và signed reversal để giảm sai lệch giữa các tiện ích | Theo yêu cầu người dùng | 20 unit tests, lint, emulator, Android build đạt; Worker + Rules deploy 3/3; cloud auth/fake-signature smoke đạt; chờ manual UI evidence |
-| 28/11/2026 | EPIC 6 dùng Google Maps SDK/Fused Location trên Android và Valhalla pedestrian routing qua Worker | Haversine chỉ shortlist; quyết định cuối bằng walking distance; không nhúng route credential, có fallback khi location/provider lỗi | Theo yêu cầu người dùng | 24 unit tests, lint, emulator, Android build/lint đạt; Worker + Rules deploy 3/3; Valhalla live smoke đạt; chờ Maps API key có billing/restriction và manual evidence |
+| 28/11/2026 | EPIC 6 ban đầu dùng Google Maps SDK/Fused Location trên Android và Valhalla pedestrian routing qua Worker | Haversine chỉ shortlist; quyết định cuối bằng walking distance; không nhúng route credential, có fallback khi location/provider lỗi | Theo yêu cầu người dùng | Worker/Valhalla code-test-deploy đạt; lựa chọn Google Maps được thay thế ngày 29/11 vì Billing yêu cầu nạp trước |
 | 28/11/2026 | EPIC 7 dùng Groq primary → Cloudflare Workers AI fallback → rule-based safety net | Fallback tuần tự theo status, retry-after, persistent circuit breaker, server intent/deep-link allowlist, redaction và controlled aggregate tool | Theo yêu cầu người dùng | 38 unit tests/lint đạt; secrets có ở 3/3 environment; live Groq và circuit-open Cloudflare fallback đạt; thay model Cloudflare đã deprecated bằng `@cf/google/gemma-4-26b-a4b-it`; Worker deploy/health 3/3 đạt; còn authenticated Android/device evidence |
 | 29/11/2026 | EPIC 8 chuẩn hóa Material 3 design tokens, privacy-by-default và accessibility state | UI ngân hàng phải đọc được, không lộ dữ liệu mặc định, dùng được khi font/màn hình thay đổi và không phụ thuộc màu | Theo yêu cầu người dùng | Build/unit/lint và 6/6 connected tests đạt; contrast AA; AVD hierarchy 3 cấu hình đạt; còn manual TalkBack/Accessibility Scanner và screenshot thiết bị thật trước release |
-| 29/11/2026 | Chọn GitHub remote `TrungNguyenIT-SE/MOBILE-FINAL`, initial push commit `4e19450` và đồng bộ backlog/checklist theo implementation/evidence thực tế | Kế hoạch tuần/master checklist còn nhiều mục stale dù EPIC 0-8 đã có code/test/deploy | Theo yêu cầu người dùng | Clean clone, Actions run #3 và run #4 sau live AI đều xanh; giữ `[-]` cho Maps credential, authenticated device evidence, release và submission docs |
+| 29/11/2026 | Chọn GitHub remote `TrungNguyenIT-SE/MOBILE-FINAL`, initial push commit `4e19450` và đồng bộ backlog/checklist theo implementation/evidence thực tế | Kế hoạch tuần/master checklist còn nhiều mục stale dù EPIC 0-8 đã có code/test/deploy | Theo yêu cầu người dùng | Clean clone, Actions run #3 và run #4 sau live AI đều xanh; giữ `[-]` cho authenticated map/device evidence, release và submission docs |
+| 29/11/2026 | Chuyển Google Maps SDK sang MapLibre Native + OpenStreetMap style, giữ Fused Location + Valhalla | Google Cloud Billing yêu cầu nạp trước tối thiểu 800.000 VND; mục tiêu dự án là không phát sinh phí | Theo yêu cầu người dùng | Loại bỏ Google key/billing/dependency/manifest; thêm MapLibre 13.7.1, attribution và lifecycle; chờ automated + device verification cuối |
 
 Tiến độ tổng thể:
 

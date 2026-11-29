@@ -5,8 +5,9 @@
     <TextView android:id="@+id/mapError" style="@style/Widget.TNBank.Status.Error" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
     <ProgressBar android:id="@+id/mapProgress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:contentDescription="@string/loading_content_description" android:visibility="gone" />
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <fragment android:id="@+id/googleMap" android:name="com.google.android.gms.maps.SupportMapFragment" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <org.maplibre.android.maps.MapView android:id="@+id/mapLibreMap" android:layout_width="match_parent" android:layout_height="match_parent" />
     </FrameLayout>
+    <TextView android:id="@+id/mapAttribution" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:minHeight="@dimen/touch_target_min" android:paddingVertical="8dp" android:text="@string/map_attribution" android:textAppearance="?attr/textAppearanceBodySmall" />
     <TextView android:id="@+id/routeResult" android:layout_width="match_parent" android:layout_height="wrap_content" android:textIsSelectable="true" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
         <com.google.android.material.button.MaterialButton android:id="@+id/locationSettingsButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/location_settings" android:visibility="gone" />

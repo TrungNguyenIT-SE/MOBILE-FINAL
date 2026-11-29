@@ -11,8 +11,6 @@ if (localConfigFile.exists()) {
 def quotedBuildConfig = { String value ->
     '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
 }
-def mapsApiKey = localConfig.getProperty('MAPS_API_KEY', System.getenv('MAPS_API_KEY') ?: '')
-
 android {
     namespace 'com.tnbank.mobile'
     compileSdk 36
@@ -28,8 +26,6 @@ android {
         vectorDrawables.useSupportLibrary = true
 
         buildConfigField 'String', 'BANK_NAME', '"TNBANK"'
-        buildConfigField 'boolean', 'MAPS_CONFIGURED', mapsApiKey.isEmpty() ? 'false' : 'true'
-        resValue 'string', 'google_maps_key', mapsApiKey
     }
 
     buildTypes {
@@ -105,8 +101,8 @@ dependencies {
     implementation 'androidx.navigation:navigation-fragment:2.10.2'
     implementation 'androidx.navigation:navigation-ui:2.10.2'
     implementation 'com.google.android.material:material:1.14.0'
-    implementation 'com.google.android.gms:play-services-maps:20.1.0'
     implementation 'com.google.android.gms:play-services-location:21.4.0'
+    implementation 'org.maplibre.gl:android-sdk:13.7.1'
 
     implementation platform('com.google.firebase:firebase-bom:35.2.0')
     implementation 'com.google.firebase:firebase-auth'

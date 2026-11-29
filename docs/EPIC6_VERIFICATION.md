@@ -1,10 +1,11 @@
 # EPIC 6 — Navigation verification
 
-Ngày xác minh: 28/11/2026.
+Ngày xác minh: 29/11/2026.
 
 ## Phạm vi triển khai
 
-- Android Google Maps SDK + Fused Location Provider.
+- Android MapLibre Native 13.7.1 + Fused Location Provider; không cần Google Cloud Billing hoặc Maps API key.
+- Basemap demo dùng style `https://demotiles.maplibre.org/style.json` với dữ liệu OpenStreetMap; UI hiển thị attribution `© OpenStreetMap contributors · MapLibre` và mở trang bản quyền khi chạm.
 - Xin `ACCESS_FINE_LOCATION` khi mở màn hình, có rationale, từ chối vẫn dùng fallback trung tâm TP.HCM.
 - Nhận biết location service đang tắt và mở màn hình Settings; xử lý null/current-location error.
 - Branch được nạp qua Worker từ collection `branches`; lần truy cập đầu Worker seed idempotent năm branch demo vào Firestore.
@@ -17,8 +18,9 @@ Ngày xác minh: 28/11/2026.
 
 - Client không được đọc/ghi trực tiếp `branches`; Firestore Rules chặn collection và dữ liệu đi qua Worker.
 - Chỉ gửi latitude/longitude hiện tại khi người dùng mở màn hình và bấm tìm route; không tracking nền.
-- Route provider ở backend nên có thể thay thế bằng Google Routes/self-hosted Valhalla mà không đổi Android.
+- Map renderer và route provider tách biệt; Valhalla/self-hosted route có thể thay thế mà không đổi MapLibre UI.
 - Demo hiện dùng public Valhalla endpoint có fair-use/rate limit và không có SLA; production nên self-host hoặc dùng provider có SLA.
+- MapLibre demo tiles chỉ phù hợp demo/học tập. Production phải chọn tile provider có SLA hoặc self-host, giữ attribution và tuân thủ điều khoản/caching của nguồn dữ liệu.
 
 ## Bằng chứng tự động
 
@@ -26,31 +28,32 @@ Ngày xác minh: 28/11/2026.
 - Unit test xác nhận payload route là `pedestrian`, decode polyline6 và final selection dựa trên walking distance.
 - Firebase Emulator integration: 1/1 đạt; seed 5 branch, đánh giá 3 route và chọn branch có walking distance ngắn hơn dù không dựa vào thứ tự Haversine.
 - Worker ESLint: đạt.
-- Android `assembleDebug`, `testDebugUnitTest`, `lintDebug`: đạt.
+- Android `assembleDebug`, `assembleStaging`, `testDebugUnitTest`, `lintDebug`: đạt sau chuyển đổi MapLibre.
+- Connected instrumentation tests đạt 6/6; debug APK cold-start thành công và `libmaplibre.so` nạp trên emulator x86_64, không có fatal/native crash.
+- Static scan xác nhận không còn `play-services-maps`, `com.google.android.geo.API_KEY`, `MAPS_API_KEY` hoặc `google_maps_key` trong source/config hoạt động.
 - Valhalla live smoke trả distance, time và encoded shape cho route đi bộ TP.HCM.
 - Worker/Firestore Rules đã deploy Dev/Staging/Production; cloud health và unauthenticated route/branch checks đạt 3/3.
 
-## Cấu hình Google Maps còn cần từ chủ dự án
+## Quyết định bỏ Google Billing
 
-Google Maps SDK yêu cầu Google Cloud project có billing và API key. Không tạo hoặc nhúng key giả vào Git.
+Google Cloud yêu cầu khoản nạp trước tối thiểu 800.000 VND để kích hoạt Billing account của chủ dự án. Theo quyết định ngày 29/11/2026, EPIC 6 chuyển sang MapLibre Native + OpenStreetMap để giữ dự án miễn phí và không yêu cầu thẻ/API key.
 
-1. Bật **Maps SDK for Android** trong Google Cloud Console.
-2. Tạo Android-restricted API key, chỉ cho phép Maps SDK for Android.
-3. Thêm application `com.tnbank.mobile.debug` với debug SHA-1 từ `./gradlew signingReport`.
-4. Thêm vào file local, không commit: `MAPS_API_KEY=...` trong `local.properties`.
-5. Sync/build lại và chạy AVD có Google APIs/Play Store.
-6. Đặt quota/budget alert trước khi manual smoke.
+Đã loại bỏ:
 
-Debug SHA-1 hiện tại: `90:51:9B:F5:BF:58:04:33:68:DE:9E:D9:0B:B3:17:41:26:22:B7:AC`.
+- Dependency `play-services-maps`.
+- Manifest metadata `com.google.android.geo.API_KEY`.
+- `MAPS_API_KEY`, `MAPS_CONFIGURED` và resource `google_maps_key`.
+- Hướng dẫn Google billing/key restriction khỏi cấu hình dự án.
 
 Tài liệu tham chiếu:
 
-- Google Maps Android setup: https://developers.google.com/maps/documentation/android-sdk/get-api-key
-- Google Maps usage/billing: https://developers.google.com/maps/documentation/android-sdk/usage-and-billing
+- MapLibre Android quickstart: https://maplibre.org/maplibre-native/android/examples/getting-started/
+- MapLibre Native Android API: https://maplibre.org/maplibre-native/android/api/
+- OpenStreetMap tile usage policy: https://operations.osmfoundation.org/policies/tiles/
 - Valhalla route API: https://valhalla.github.io/valhalla/api/route/api-reference/
 
 ## Manual evidence còn chờ
 
-- Google Maps key hợp lệ, map tiles và marker trên emulator/device.
+- MapLibre tiles/style và marker hiển thị trên emulator/device.
 - Permission allow/deny, location tắt, fallback, nhiều marker, polyline và route-result video.
-- Xác nhận quota/budget alert và API-key restriction trên Google Cloud Console.
+- Xác nhận attribution hiển thị/mở đúng trang bản quyền; không có request Google Maps hoặc yêu cầu API key.

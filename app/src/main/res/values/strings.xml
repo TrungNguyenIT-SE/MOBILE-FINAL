@@ -164,7 +164,8 @@
     <string name="your_location">Vị trí của bạn</string>
     <string name="find_shortest_walking_route">Tìm tuyến đi bộ ngắn nhất</string>
     <string name="route_result">Chi nhánh: %1$s\nQuãng đường đi bộ: %2$.2f km\nThời gian dự kiến: %3$d phút</string>
-    <string name="maps_key_missing">Chưa cấu hình MAPS_API_KEY. Marker/route text vẫn tải, nhưng Google map tiles cần API key và billing.</string>
+    <string name="map_attribution">© OpenStreetMap contributors · MapLibre</string>
+    <string name="map_attribution_content_description">Mở thông tin bản quyền dữ liệu bản đồ OpenStreetMap</string>
     <string name="chat_title">Trợ lý TNBANK</string>
     <string name="chat_privacy_notice">Không nhập OTP, mật khẩu, số tài khoản đầy đủ hoặc thông tin eKYC. Nội dung đã lọc có thể được xử lý bởi Groq hoặc Cloudflare Workers AI.</string>
     <string name="chat_hint">Hỏi về nạp tiền, hóa đơn, giao dịch, chuyển tiền, chi nhánh…</string>
