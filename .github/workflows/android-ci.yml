@@ -1,0 +1,93 @@
+name: Android CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+
+      - name: Install Worker dependencies
+        working-directory: functions
+        run: npm ci
+
+      - name: Worker unit, lint, bundle and Security Rules tests
+        working-directory: functions
+        run: |
+          npm test
+          npm run lint
+          npm audit --omit=dev
+          npx wrangler deploy --dry-run --env=""
+          npm run test:rules
+          npm run test:integration
+
+      - name: Restore Firebase Development config
+        env:
+          FIREBASE_DEBUG_CONFIG_BASE64: ${{ secrets.FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -z "$FIREBASE_DEBUG_CONFIG_BASE64" ]; then
+            echo "::error::Missing FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64 repository secret"
+            exit 1
+          fi
+          mkdir -p app/src/debug
+          printf '%s' "$FIREBASE_DEBUG_CONFIG_BASE64" | base64 --decode > app/src/debug/google-services.json
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Unit tests, lint and debug APK
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --stacktrace
+
+      - name: Upload verification reports
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: android-verification-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v5
+        with:
+          name: tnbank-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

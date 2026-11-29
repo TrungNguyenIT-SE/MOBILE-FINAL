@@ -1,0 +1,1272 @@
+# KẾ HOẠCH THỰC HIỆN ĐỒ ÁN CUỐI KỲ MOBILE JAVA
+
+> Dự án: Ứng dụng mobile banking Android  
+> Nền tảng: Android native, Java, XML  
+> Quy mô nhóm: 2-3 thành viên  
+> Ngày lập kế hoạch: 24/11/2026  
+> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. GitHub remote chính thức: `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`. Còn CI/clean-clone sau initial push, manual cloud/device/TalkBack evidence, Groq/Cloudflare AI secrets, Google Maps API key, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.  
+> Nguồn yêu cầu: [FinalProject_2026_2027.pdf](./FinalProject_2026_2027.pdf) và [Marking.xlsx](./Marking.xlsx)
+
+## 1. Mục đích của tài liệu
+
+Tài liệu này là kế hoạch tổng thể từ A-Z để nhóm:
+
+- Hiểu đúng và không bỏ sót yêu cầu trong đề bài.
+- Ưu tiên xây dựng sản phẩm chạy được, đủ chức năng và ổn định trước.
+- Hoàn thiện phân tích, diagram và báo cáo từ implementation thực tế sau khi sản phẩm đã ổn định.
+- Vẫn bảo đảm đủ bằng chứng cho toàn bộ trọng số chấm điểm.
+- Xây dựng ứng dụng Android Java có thể chạy, demo và công bố.
+- Quản lý tiến độ, phân công, kiểm thử, tài liệu và rủi ro.
+- Tạo bằng chứng rõ ràng cho từng tiêu chí trong rubric.
+
+Quy ước checklist:
+
+- `[ ]`: chưa thực hiện.
+- `[-]`: đang thực hiện.
+- `[x]`: đã hoàn thành và có bằng chứng.
+- Hạng mục sản phẩm chỉ được đánh dấu `[x]` khi đạt Product Definition of Done ở mục 5.1.
+- Hạng mục bàn giao chỉ được đánh dấu `[x]` khi đạt Submission Definition of Done ở mục 5.2.
+
+### 1.1. Thứ tự ưu tiên không được đảo ngược
+
+1. Khởi tạo app và vertical slice cài/chạy được.
+2. Hoàn thành P0: profile, security, account, transaction và payment.
+3. Hoàn thành P1: utilities, navigation và chatbot.
+4. Kiểm thử, hardening, UI polish và tạo release candidate.
+5. Phát hành Google Play production/public càng sớm càng tốt.
+6. Dựng lại phân tích, class diagram, ERD, use case và solution diagram từ code/database đã ổn định.
+7. Viết báo cáo, quay video và chuẩn bị bảo vệ.
+
+Ngoại lệ duy nhất: trước khi code phần tiền, role, eKYC và OTP, nhóm phải chốt quy tắc bảo mật, data contract và transaction boundary tối thiểu. Đây là thiết kế phục vụ implementation, không phải giai đoạn viết báo cáo.
+
+## 2. Phân tích yêu cầu gốc
+
+### 2.1. Bài toán
+
+Nhóm phải xây dựng một ứng dụng mobile banking cho Android. Tên ngân hàng và tên ứng dụng do nhóm tự chọn. Ứng dụng phải phục vụ hai vai trò là khách hàng và nhân viên ngân hàng, có phân quyền, có dữ liệu bền vững và hỗ trợ các nghiệp vụ tài chính chính.
+
+### 2.2. Bảy nhóm chức năng bắt buộc
+
+1. **User profiles**
+   - Hai vai trò: customer và bank officer.
+   - Giao diện và quyền hạn khác nhau.
+   - Officer tạo tài khoản cho customer.
+   - Officer chỉnh sửa dữ liệu customer theo yêu cầu.
+   - Customer xem và chỉnh sửa thông tin ngân hàng của mình trong phạm vi cho phép.
+
+2. **Security requirements**
+   - Màn hình đăng nhập.
+   - eKYC để xác minh khách hàng/người dùng.
+   - Hỗ trợ thu thập dữ liệu sinh trắc, ví dụ chụp/quét khuôn mặt và tải ảnh lên hệ thống.
+   - Giao dịch giá trị cao phải xác minh danh tính bằng ảnh/sinh trắc.
+   - Mọi giao dịch phải vượt qua 2FA/OTP trước khi được ghi bền vững vào cơ sở dữ liệu.
+
+3. **Account management**
+   - Ba loại tài khoản: checking, saving, mortgage.
+   - Mỗi loại có màn hình/thông tin phù hợp riêng.
+   - Xem số dư checking và saving.
+   - Xem lãi suất và lợi nhuận theo tháng của saving.
+   - Officer cập nhật lãi suất theo chính sách ngân hàng.
+   - Xem khoản phải trả hằng tháng hoặc hai tuần một lần của mortgage.
+   - Xem lịch sử giao dịch.
+   - Nạp và rút tiền.
+
+4. **Transaction management**
+   - Kiểm tra giao dịch hợp lệ và được phép trước khi lưu.
+   - Chuyển tiền nội bộ cùng ngân hàng.
+   - Chuyển tiền liên ngân hàng.
+   - Tích hợp dịch vụ thanh toán như VNPay hoặc Stripe.
+   - Tuân thủ toàn bộ yêu cầu bảo mật ở trên.
+
+5. **Utilities**
+   - Thanh toán hóa đơn điện và nước.
+   - Nạp tiền điện thoại.
+   - Mua vé máy bay, vé xem phim, đặt phòng khách sạn hoặc thanh toán sản phẩm thương mại điện tử.
+
+6. **Navigation**
+   - Xác định và hiển thị vị trí người dùng trên bản đồ.
+   - Hiển thị các chi nhánh ngân hàng gần đó.
+   - Đề xuất đường đi bộ ngắn nhất đến chi nhánh gần nhất.
+
+7. **AI chatbot**
+   - Màn hình chat hỏi đáp.
+   - Trả lời câu hỏi tài chính/nghiệp vụ.
+   - Trả về liên kết/deep link đến chức năng phù hợp.
+   - Tối thiểu hỗ trợ: nạp tiền điện thoại, thanh toán hóa đơn, xem giao dịch trong tháng và các hoạt động tài chính khác.
+
+### 2.3. Yêu cầu kỹ thuật và bàn giao
+
+- Nhóm 2-3 thành viên.
+- Android app hoàn thành toàn bộ business requirements.
+- Toàn bộ dữ liệu phải được lưu trong database.
+- SQLite được chấp nhận, cloud database như Firebase được ưu tiên.
+- Ứng dụng phải được triển khai lên Google Play Store để người dùng có thể tải, cài đặt và sử dụng.
+- Báo cáo dự án phải có:
+  - Analysis and Design.
+  - Nguyên lý, pattern và practice đã áp dụng.
+  - Class diagrams.
+  - ER/database diagrams.
+  - Use cases.
+  - Solution/component/infrastructure diagrams nếu có.
+  - Implementation: cấu trúc code và công nghệ.
+  - User Interface: trình bày toàn bộ chức năng.
+- Video demo trình bày các tính năng của app.
+
+## 3. Phân tích rubric và chiến lược điểm
+
+### 3.1. Cơ cấu điểm
+
+| Nhóm tiêu chí | Điểm tối đa | Tỷ trọng | Mục tiêu |
+|---|---:|---:|---|
+| Architecture | 1.0 | 10% | Kiến trúc/công nghệ rõ ràng, đầy đủ, có lý do lựa chọn |
+| Analysis & Design | 3.0 | 30% | Class diagram đúng; UI chuyên nghiệp; database design đầy đủ |
+| Features | 5.0 | 50% | Các tính năng hoạt động ổn định và đầy đủ |
+| Báo cáo, demo | 1.0 | 10% | Theo mẫu Khoa, gọn gàng, chặt chẽ, không lỗi, có tài liệu tham khảo |
+| **Tổng** | **10.0** | **100%** | Mục tiêu nội bộ: 9.0-10.0 |
+
+Chi tiết 5 điểm Features:
+
+| Feature | Điểm tối đa | Mức ưu tiên |
+|---|---:|---|
+| User profiles | 1.0 | P0 |
+| Security requirements | 1.0 | P0 |
+| Account management | 0.5 | P0 |
+| Transaction management | 1.0 | P0 |
+| Utilities | 0.5 | P1 |
+| Navigation | 0.5 | P1 |
+| Chatbot | 0.5 | P1 |
+
+### 3.2. Cách hiểu mức chấm
+
+- Mức 1: không làm, làm cho có hoặc không xây dựng được ứng dụng.
+- Mức 2: có làm nhưng thiếu, sơ sài hoặc còn nhiều sai sót.
+- Mức 3: nội dung đầy đủ, đúng, giao diện chuyên nghiệp và chức năng chạy ổn định.
+- Mục tiêu của nhóm là mức 3 cho tất cả tiêu chí, không chỉ dừng ở việc có màn hình.
+
+### 3.3. Bất thường trong `Marking.xlsx`
+
+Không sửa file rubric gốc nếu giảng viên chưa yêu cầu. Khi tự chấm, phải lưu ý:
+
+1. Ô `F9` dùng `=SUM(F10:F15)`, bỏ sót ô `F16` của Chatbot.
+2. Ô `F18` dùng `=SUM(F3,F5,F9,F17)`, lấy `F3` thay vì `F4`, vì vậy bỏ sót Architecture.
+3. `F13` đang có sẵn giá trị `0`, các ô tự đánh giá khác để trống.
+4. Dòng báo cáo được đánh số `6/` dù các nhóm hiển thị trước đó là 1, 2, 3. Đây là lỗi đánh số trình bày, không làm thay đổi trọng số.
+5. Tổng trọng số ở cột B vẫn đúng là 10.0.
+
+Biện pháp: dùng bảng tự chấm độc lập trong mục 18 của tài liệu này; không phụ thuộc vào công thức cột F.
+
+## 4. Phạm vi, giả định và nguyên tắc
+
+### 4.1. Giả định lập kế hoạch
+
+- Chưa có deadline chính thức; lộ trình mẫu là 8 tuần.
+- Nhóm sử dụng Android Studio, Java và XML theo yêu cầu môn học.
+- Với app Android mobile mới nộp Google Play tại thời điểm lập kế hoạch, `targetSdk` tối thiểu là Android 16/API 36. Kiểm tra lại Play Console ngay khi tạo project nếu thời điểm nộp thay đổi.
+- Loại và ngày tạo tài khoản Play Console chưa được cung cấp. Nếu là personal account tạo sau 13/11/2023, kế hoạch phải dành tối thiểu 14 ngày closed test với ít nhất 12 tester opt-in liên tục trước khi xin production access.
+- Cloud backend ưu tiên Firebase vì đề bài khuyến khích cloud database.
+- Cloudflare Workers Free là backend API chính; Workers KV Free lưu ảnh eKYC private đã nén cho phạm vi demo; trong chatbot, Groq là AI provider chính và Workers AI là provider dự phòng. Các vai trò Cloudflare này phải tách binding, secret và adapter rõ ràng.
+- Thanh toán, OTP, eKYC, vé và khách sạn được demo trong sandbox/test mode khi không có tài khoản đối tác thực.
+- Không lưu thông tin thẻ thô, OTP, API secret hoặc mật khẩu trong app/database.
+- Số dư, ledger và trạng thái giao dịch là dữ liệu nhạy cảm; client không được tự ý ghi trực tiếp.
+
+### 4.2. Phạm vi demo hợp lý
+
+- Tích hợp thực với Firebase, Google Maps/route service và một payment sandbox.
+- Các nhà cung cấp điện, nước, viễn thông, chuyến bay, phim và khách sạn có thể dùng catalog demo trong database, nhưng quy trình đặt/thanh toán phải chạy end-to-end.
+- eKYC tối thiểu phải có capture/upload, officer review và trạng thái duyệt. Nếu dùng face matching tự động, phải tách thành một dịch vụ server-side và nêu rõ giới hạn trong báo cáo.
+- Chatbot không được tự thực hiện giao dịch. Chatbot chỉ giải đáp, truy xuất dữ liệu được phép và điều hướng. Giao dịch vẫn phải qua màn hình xác nhận và 2FA.
+
+### 4.3. Nguyên tắc thực hiện
+
+- Thứ tự ưu tiên thực thi: **sản phẩm chạy được -> đủ bảy nhóm chức năng -> bảo mật và ổn định -> phát hành -> phân tích/diagram -> báo cáo/video**.
+- Chỉ làm thiết kế tối thiểu trước khi code: ranh giới hệ thống, role/permission, data contract và quy tắc giao dịch. Class diagram, use-case document và báo cáo chi tiết được hoàn thiện sau feature freeze để khớp code thực tế.
+- Xây luồng dọc hoàn chỉnh trước, sau đó mới mở rộng các chức năng và polish giao diện.
+- Trong giai đoạn làm sản phẩm, mỗi feature phải có implementation, test và bằng chứng thô. Screenshot, test result và quyết định kỹ thuật được lưu ngay; phần phân tích và báo cáo được tổng hợp sau.
+- Logic tiền tệ quan trọng phải ở backend tin cậy; UI chỉ gửi yêu cầu và hiển thị kết quả.
+- Không merge code chưa build, chưa review hoặc làm hỏng luồng P0.
+- Mỗi tuần phải có APK/AAB cài được và demo increment.
+
+## 5. Definition of Done hai cấp
+
+### 5.1. Product Definition of Done
+
+Một user story/feature được xem là hoàn thành về sản phẩm khi thỏa tất cả:
+
+- [ ] Acceptance criteria đã đạt.
+- [ ] UI có loading, empty, success, error và retry state phù hợp.
+- [ ] Quyền truy cập đúng cho customer/officer/guest.
+- [ ] Dữ liệu được validate ở client và backend.
+- [ ] Không có secret trong source code/repository.
+- [ ] Có unit test cho logic quan trọng.
+- [ ] Có integration/UI test hoặc test case thủ công có bằng chứng.
+- [ ] Không crash trong happy path và các edge case chính.
+- [ ] Chạy được trên ít nhất một emulator và một thiết bị Android thật.
+- [ ] Code đã được thành viên khác review.
+- [ ] Có bằng chứng thô tối thiểu: screenshot/screen recording, test result hoặc log đã redact.
+
+### 5.2. Submission Definition of Done
+
+Một feature chỉ hoàn thành về hồ sơ nộp khi đã Product Done và thỏa thêm:
+
+- [ ] Phân tích yêu cầu và use case khớp hành vi thực tế của app.
+- [ ] Class diagram, ERD, component/deployment diagram liên quan khớp code và database cuối.
+- [ ] Screenshot và mô tả UI đã đưa vào báo cáo.
+- [ ] Test evidence được gắn với requirement ID.
+- [ ] Traceability matrix đã liên kết yêu cầu -> code -> test -> evidence -> phần báo cáo.
+- [ ] Kịch bản video/demo bao phủ feature.
+
+## 6. Kiến trúc đề xuất
+
+### 6.1. Lựa chọn tổng thể
+
+Sử dụng **MVVM + Repository + Use Case gọn nhẹ**, kết hợp backend serverless:
+
+```text
+Android UI (Activity/Fragment/XML)
+        |
+ViewModel + UI State
+        |
+Use Cases / Domain Rules
+        |
+Repository Interfaces
+        |
+Firebase / Cloudflare API / Payment / Maps adapters
+        |
+Cloudflare Worker + Firebase Spark (Auth + Firestore) + private Workers KV Free
+        |
+AI Provider Router: Groq primary -> Cloudflare Workers AI fallback
+```
+
+Lý do:
+
+- MVVM phù hợp Android Java, tách UI khỏi dữ liệu và dễ test.
+- Repository tách SDK nhà cung cấp khỏi nghiệp vụ.
+- Use case giữ quy tắc giao dịch, quyền và validation không bị rải rác trong Fragment.
+- Firebase Spark cung cấp Auth và Firestore trong hạn mức miễn phí.
+- Cloudflare Worker là ranh giới tin cậy cho Admin Auth, audit, OTP, balance, ledger, payment callback và AI secret; credential Google chỉ nằm trong Worker Secret.
+- Workers KV Free thay Firebase Storage/R2 subscription cho ảnh eKYC demo; Android nén JPEG tối đa khoảng 2 MB, mỗi environment dùng namespace private riêng và chỉ Worker được truy cập.
+
+### 6.2. Công nghệ dự kiến
+
+| Lớp | Công nghệ | Mục đích |
+|---|---|---|
+| Ngôn ngữ app | Java | Theo yêu cầu môn học |
+| UI | XML, Material Components, ViewBinding | Giao diện native, an toàn khi truy cập view |
+| Architecture | Android ViewModel, LiveData, Repository | Quản lý state và phân tách trách nhiệm |
+| Navigation | Navigation Component + deep links | Luồng màn hình và liên kết từ chatbot |
+| Identity | Firebase Authentication | Đăng nhập và danh tính |
+| Database | Cloud Firestore | Dữ liệu cloud, realtime khi cần |
+| File | Cloudflare Workers KV Free private qua backend-authorized access | Ảnh eKYC đã nén, không public URL; giới hạn demo 1 GB/account |
+| Backend | Cloudflare Workers Free | Admin Auth, nghiệp vụ tiền, OTP, payment, audit và AI proxy |
+| Maps | Google Maps SDK + route API | Bản đồ, chi nhánh, tuyến đi bộ |
+| Payment | VNPay sandbox hoặc Stripe test mode | Thanh toán mô phỏng có callback |
+| AI primary | Groq API qua backend adapter | Provider ưu tiên cho mọi chatbot request khi còn quota và hoạt động bình thường |
+| AI fallback | Cloudflare Workers AI qua REST API hoặc Worker binding | Tự động tiếp quản khi Groq hết quota/rate limit hoặc tạm thời không khả dụng |
+| AI routing | Backend AI Provider Router + response normalization + intent/deep-link mapping | Không lộ API key; Android không phụ thuộc schema riêng của từng provider |
+| Testing | JUnit, Mockito, Espresso, Firebase Emulator Suite | Unit, UI và integration test |
+| CI | GitHub Actions hoặc CI tương đương | Build, lint, unit test |
+
+Không khóa version trong kế hoạch. Khi khởi tạo project, chọn các version stable tương thích với Android Studio/Gradle hiện tại và ghi lại trong `libs.versions.toml` hoặc Gradle config.
+
+### 6.3. Package structure dự kiến
+
+```text
+com.team.mobilebanking
+|-- app
+|-- core
+|   |-- common
+|   |-- security
+|   |-- validation
+|   `-- navigation
+|-- data
+|   |-- model
+|   |-- remote
+|   |-- local
+|   |-- mapper
+|   `-- repository
+|-- domain
+|   |-- model
+|   |-- repository
+|   `-- usecase
+|-- ui
+|   |-- auth
+|   |-- customer
+|   |-- officer
+|   |-- accounts
+|   |-- transfer
+|   |-- utilities
+|   |-- map
+|   |-- chatbot
+|   `-- common
+`-- worker
+```
+
+### 6.4. Quy tắc kiến trúc bắt buộc
+
+- Fragment không truy cập Firestore trực tiếp.
+- ViewModel không giữ tham chiếu View/Activity.
+- Model database không được dùng nguyên xi trong UI nếu có dữ liệu nhạy cảm.
+- Mọi thay đổi số dư phải thông qua backend transaction/atomic operation.
+- Mọi giao dịch có idempotency key để chống ghi trùng.
+- Dùng số nguyên đơn vị nhỏ nhất cho tiền, ví dụ VND nguyên; không dùng `double` cho số tiền.
+- Thời gian do server tạo, không tin timestamp từ client.
+- Tất cả thao tác officer nhạy cảm phải ghi audit log.
+- Android gửi Firebase ID token tới Worker; Worker xác minh token, đọc role/status tin cậy và chỉ sau đó dùng service account gọi Google Admin REST.
+- `GOOGLE_SERVICE_ACCOUNT_JSON` và Web API key theo từng Firebase project được lưu bằng Cloudflare Worker Secret, không nằm trong APK/Git/wrangler config.
+- Android app chỉ gọi một chatbot backend endpoint của nhóm; không gọi trực tiếp Groq hay Cloudflare Workers AI.
+- Backend định nghĩa chung `AiProvider`/`AiResult`; `GroqProvider` và `CloudflareWorkersAiProvider` chỉ là adapter. Model ID, timeout, retry và thứ tự provider nằm trong server-side configuration, không hardcode trong APK.
+- `GROQ_API_KEY`, `CLOUDFLARE_API_TOKEN` và `CLOUDFLARE_ACCOUNT_ID` chỉ lưu trong secret manager/environment của backend. Cloudflare dùng API token giới hạn quyền thay vì Global API Key.
+
+## 7. Mô hình vai trò và phân quyền
+
+| Hành động | Guest | Customer | Officer |
+|---|:---:|:---:|:---:|
+| Đăng nhập/quên mật khẩu | ✓ | ✓ | ✓ |
+| Xem/sửa hồ sơ của chính mình |  | ✓ | ✓ |
+| Tạo hồ sơ customer |  |  | ✓ |
+| Sửa hồ sơ customer |  |  | ✓, có audit |
+| Duyệt eKYC |  |  | ✓ |
+| Xem tài khoản của mình |  | ✓ | Theo nghiệp vụ |
+| Xem tài khoản customer bất kỳ |  |  | ✓, giới hạn + audit |
+| Tạo giao dịch |  | ✓ | Chỉ khi nghiệp vụ cho phép |
+| Chỉnh lãi suất saving |  |  | ✓ |
+| Quản lý chi nhánh/catalog demo |  |  | ✓ |
+| Xem audit log |  |  | Officer được cấp quyền |
+
+Checklist:
+
+- [ ] Viết permission matrix chi tiết đến từng collection/API.
+- [x] Dùng custom claims + document `users` làm nguồn role/status tin cậy; Rules/Worker đối chiếu và client không được tự đổi role.
+- [-] Firestore Rules đã test; Workers KV chỉ bind vào Worker và API authorization đã test guest/cross-customer, chờ cloud UI evidence.
+- [-] Test truy cập chéo giữa hai customer: Rules + Worker emulator integration đạt; chờ authenticated staging/device evidence.
+- [-] Test customer không truy cập màn hình/API officer qua deep link: connected navigation/API tests đạt; chờ authenticated cloud/device evidence.
+
+## 8. Thiết kế dữ liệu
+
+### 8.1. Thực thể cốt lõi
+
+| Thực thể/collection | Thuộc tính chính | Ghi chú |
+|---|---|---|
+| `users` | uid, role, status, createdAt | Danh tính chung |
+| `customerProfiles` | customerId, fullName, dob, phone, address, kycStatus | PII, giới hạn truy cập |
+| `officerProfiles` | officerId, branchId, permissions | Hồ sơ nhân viên |
+| `kycSubmissions` | ownerId, imageRefs, status, reviewerId, reviewedAt | Không public URL |
+| `bankAccounts` | accountId, ownerId, type, currency, status, balance | Balance chỉ backend ghi |
+| `savingsPolicies` | policyId, rate, effectiveFrom, createdBy | Lịch sử lãi suất |
+| `mortgageSchedules` | accountId, frequency, amountDue, nextDueDate | Monthly/biweekly |
+| `beneficiaries` | ownerId, bankCode, accountNo, displayName | Mã hóa/che thông tin khi hiển thị |
+| `transactions` | id, type, amount, status, source, destination, createdAt, idempotencyKey | Header giao dịch |
+| `ledgerEntries` | transactionId, accountId, direction, amount | Double-entry/tổng debit = credit |
+| `authChallenges` | challengeId, uid, purpose, expiresAt, attempts, status | Không lưu OTP plain text |
+| `paymentAttempts` | provider, reference, status, callbackHash | Đối soát payment |
+| `billers` | type, code, name, status | Điện/nước/viễn thông |
+| `utilityOrders` | type, customerRef, amount, status, transactionId | Thanh toán tiện ích |
+| `catalogItems` | category, title, price, metadata | Flight/movie/hotel/e-commerce demo |
+| `orders` | buyerId, items, total, status, transactionId | Quy trình đặt mua |
+| `branches` | name, address, latitude, longitude, openingHours | Dữ liệu bản đồ |
+| `chatSessions` | ownerId, createdAt | Phân tách theo user |
+| `chatMessages` | sessionId, role, content, intent, deepLink | Không lộ dữ liệu không cần thiết |
+| `auditLogs` | actorId, action, target, beforeHash, afterHash, time | Bất biến từ client |
+
+### 8.2. Quy tắc dữ liệu
+
+- [ ] Chọn quy ước ID và document path.
+- [ ] Lập data dictionary: tên field, kiểu, bắt buộc, validate, nhạy cảm.
+- [ ] Vẽ ERD/logical data model đầy đủ quan hệ.
+- [x] Định nghĩa/deploy composite index cần thiết trong `firestore.indexes.json`; route nearby tính server-side từ branch data, chat truy cập theo owner/session.
+- [ ] Xác định chính sách retention cho eKYC, chat và audit.
+- [ ] Tạo seed data ổn định cho demo.
+- [ ] Tạo script/emulator fixture để khôi phục demo nhanh.
+- [x] Unit + emulator integration assert double-entry debit/credit cân bằng cho transfer và utility/reversal.
+
+## 9. Product backlog và acceptance criteria
+
+### EPIC 0 - Nền tảng dự án
+
+- [x] Chốt tên app/ngân hàng là TNBANK, logo, màu và typography; cập nhật đồng bộ tên chính thức ngày 25/11/2026.
+- [x] Khởi tạo Android Java project; application ID production đã khóa là `com.tnbank.mobile`.
+- [x] Chốt `minSdk`, `targetSdk`, orientation và supported devices.
+- [x] Thiết lập debug/staging/release build types.
+- [x] Tách Firebase dev/staging/prod: `tnbank-c223d`, `tnbank-staging`, `tnbank-production`; ba config khớp application ID, Google Services Plugin/Firebase BoM/Auth/Firestore đã tích hợp và xử lý thành công cho cả ba variant.
+- [x] Thêm ViewBinding, Navigation, Material theme.
+- [x] Tạo base UI state, error model, logger và network monitor.
+- [x] Thiết lập Git, branching, PR template, issue template, `.gitignore`.
+- [x] Thiết lập CI build + unit test + lint.
+- [x] Viết `README.md` cách setup, secret config và chạy project.
+
+Acceptance:
+
+- [-] Clean clone có thể build debug theo hướng dẫn. Local wrapper đã build sạch thành công; cần push commit đầu tiên rồi clone vào thư mục mới để xác minh đúng nghĩa clean clone.
+- [ ] CI xanh trên nhánh chính. Workflow đã sẵn sàng nhưng chưa thể chạy trước khi có GitHub remote/push.
+- [x] App mở được splash -> login, không crash. Đã cold-start APK debug trên emulator, xác nhận Login hiển thị và không có fatal log ngày 25/11/2026.
+
+Kết quả kiểm chứng chi tiết: `docs/EPIC0_VERIFICATION.md`.
+
+### EPIC 1 - Authentication, profiles và role
+
+- [-] Login email/password đã triển khai; officer login đạt live smoke cả ba môi trường, chờ evidence Android UI trên thiết bị thật.
+- [-] Logout và session restore đã triển khai; chờ smoke test với Firebase Development thật.
+- [-] Email password-recovery flow đã triển khai; chờ xác minh email delivery trên môi trường thật.
+- [-] Route customer và officer tới dashboard khác nhau, có role guard; đã kiểm thử local/emulator.
+- [-] Customer xem hồ sơ đã triển khai và kiểm thử local/emulator.
+- [-] Customer chỉ sửa `phone/address`; Firestore Rules allowlist đã có test.
+- [-] Officer tạo Auth user/profile qua Worker + Identity Toolkit Admin REST; đạt live smoke Dev/Staging/Production, chờ Android device evidence.
+- [-] Officer tự động tạo checking/saving/mortgage; đạt live smoke đủ ba account trên cả ba môi trường.
+- [-] Officer tìm chính xác customer theo mã/email qua Worker API có audit; đạt emulator và live cloud smoke.
+- [-] Officer sửa profile qua allowlist và audit trước/sau; đạt emulator và live cloud smoke.
+- [-] `LOCKED` chặn Rules/session; `DISABLED` disable Auth/revoke token; live smoke xác nhận disabled user không đăng nhập được.
+
+Acceptance:
+
+- [-] Customer không thể truy cập officer UI bằng menu, deep link hay API: đạt navigation/API tests local; chờ test cloud và thiết bị thật.
+- [-] Customer A không xem/sửa dữ liệu Customer B: đạt Rules + integration emulator; chờ staging smoke test.
+- [-] Officer tạo customer và đủ ba tài khoản: đạt emulator + live smoke ba môi trường; chờ Android customer UI evidence.
+- [-] Mọi sửa đổi nhạy cảm có actor/time/target trong audit: đạt emulator assertion và live cloud flow; chờ evidence báo cáo/UI.
+
+Kết quả, ma trận acceptance và các blocker để đạt Definition of Done: `docs/EPIC1_VERIFICATION.md`.
+
+### EPIC 2 - eKYC, sinh trắc và 2FA
+
+- [-] Màn hình giải thích/consent trước khi thu thập ảnh đã triển khai; chờ evidence cloud/device.
+- [-] Xin camera permission đúng thời điểm đã triển khai; chờ test deny/allow thủ công.
+- [-] Chụp khuôn mặt, xem lại, nén JPEG tối đa khoảng 2 MB và upload đã build; integration upload đạt với KV-memory, chờ Android cloud UI evidence.
+- [-] File dùng Workers KV Free private binding riêng ba môi trường, metadata/trạng thái ở Firestore và không có public URL; Worker + remote KV put/get/delete 3/3 đạt, chờ cloud eKYC smoke có customer.
+- [-] Officer approve/reject/request resubmission qua Worker có audit; integration resubmission → approve đạt.
+- [-] Customer hiển thị lý do reject/resubmission; integration xác nhận lý do được trả đúng.
+- [x] Ngưỡng giao dịch giá trị cao `HIGH_VALUE_THRESHOLD_MINOR=10000000` nằm trong config backend theo environment.
+- [x] Android BiometricPrompt step-up đã có; face proof server-side gắn transfer ID, TTL và owner đã đạt integration EPIC 4.
+- [-] Backend OTP có purpose, HMAC pepper riêng từng môi trường, TTL 5 phút, 5 attempts và marker chống replay; integration local và deploy Worker đạt, chờ cloud UI evidence.
+- [-] Màn hình OTP sandbox đã có; backend enforce resend cooldown/timeout/lockout, chờ manual UI/cloud evidence.
+- [x] Chỉ commit giao dịch sau khi challenge đúng, chưa hết hạn, gắn đúng transfer ID và chưa dùng.
+
+Acceptance:
+
+- [x] OTP sai/hết hạn/đã dùng bị từ chối; OTP sai không tạo transaction/ledger.
+- [x] Bấm submit/commit nhiều lần chỉ tạo một transaction và trả lại cùng receipt.
+- [x] Transaction nhỏ qua OTP và transaction cao qua thêm face verification đã đạt integration.
+- [-] Ảnh eKYC chỉ đọc qua Worker authorization/KV binding, không sinh public URL; guest/cross-customer integration bị từ chối và cloud unauth 3/3 trả 401, chờ authenticated cloud UI evidence.
+
+Kết quả, giới hạn và blocker để đạt Definition of Done: `docs/EPIC2_VERIFICATION.md`.
+
+### EPIC 3 - Account management
+
+- [-] Dashboard hiển thị danh sách account và tổng quan; UI/Worker/emulator đạt, chờ authenticated cloud UI evidence.
+- [-] Checking detail có số dư, trạng thái, lịch sử, nạp/rút; build/test đạt, chờ cloud manual evidence.
+- [-] Saving detail có số dư, lãi suất hiệu lực, lợi nhuận tháng và lịch sử; công thức/test biên đạt, chờ cloud manual evidence.
+- [-] Mortgage detail có dư nợ, khoản phải trả, tần suất monthly/biweekly, số kỳ/năm và kỳ tiếp theo; build/test đạt, chờ dữ liệu cloud thực tế.
+- [-] Officer tạo savings rate có effective date, idempotency và audit bất biến; integration đạt, chờ cloud manual evidence.
+- [-] Transaction history có phân trang tối đa 20 mục/trang, filter thời gian/loại/trạng thái; integration đạt và composite index đã deploy 3/3, chờ authenticated cloud UI evidence.
+- [-] Deposit flow dùng transaction Firestore, idempotency key và double-entry ledger; integration đạt, chờ authenticated cloud UI evidence.
+- [-] Withdraw flow kiểm tra loại/trạng thái tài khoản, số dư, hạn mức mỗi lần/ngày và cạnh tranh đồng thời; integration đạt, chờ authenticated cloud UI evidence.
+- [x] Format VND không phần thập phân và ngày giờ theo `Asia/Ho_Chi_Minh` nhất quán; unit test đạt.
+
+Acceptance:
+
+- Ba loại account có ba view/thông tin phù hợp, không chỉ đổi tiêu đề.
+- Savings profit được tính bằng quy tắc đã ghi trong báo cáo và có test biên.
+- Withdraw vượt available balance bị từ chối.
+- Lịch sử hiển thị đúng sau mỗi giao dịch.
+
+Kết quả, API/data contract, ma trận acceptance, bằng chứng test và các việc còn chờ: `docs/EPIC3_VERIFICATION.md`.
+
+### EPIC 4 - Transaction management
+
+- [x] Form chuyển nội bộ.
+- [x] Form chuyển liên ngân hàng.
+- [x] Chọn/lưu người thụ hưởng.
+- [x] Xác thực tên người nhận theo dữ liệu demo/API.
+- [x] Validate source, destination, amount, currency, balance, limit và account status.
+- [x] Confirmation screen che số tài khoản phù hợp.
+- [x] 2FA trước commit.
+- [x] Atomic balance update + ledger entries.
+- [x] Trạng thái pending/success/failed/reversed.
+- [x] Receipt có transaction ID, time, amount, parties và status.
+- [x] Tích hợp payment sandbox với signed callback/webhook.
+- [x] Idempotency và retry an toàn.
+- [x] Daily/per-transaction limit do backend kiểm tra.
+
+Acceptance:
+
+- Hai yêu cầu đồng thời không làm số dư âm hoặc double-spend.
+- Debit và credit cân bằng.
+- Callback giả hoặc sai chữ ký bị từ chối.
+- Mất mạng sau submit có thể tra cứu lại trạng thái, không tạo giao dịch trùng.
+
+Kết quả, API/data contract, bằng chứng test/deploy và việc manual còn chờ: `docs/EPIC4_VERIFICATION.md`.
+
+### EPIC 5 - Utilities
+
+- [x] Danh sách nhà cung cấp điện/nước.
+- [x] Nhập mã khách hàng và tra hóa đơn demo.
+- [x] Thanh toán hóa đơn qua luồng confirmation + OTP.
+- [x] Nạp tiền điện thoại theo nhà mạng/mệnh giá.
+- [x] Catalog chuyến bay demo và đặt vé.
+- [x] Catalog phim/suất chiếu demo và đặt vé.
+- [x] Catalog khách sạn/phòng demo và đặt phòng.
+- [x] Catalog e-commerce demo và thanh toán sản phẩm.
+- [x] Lưu order/receipt và hiển thị trong lịch sử.
+
+Acceptance:
+
+- Tất cả nhóm tiện ích trong PDF đều có luồng demo truy cập được.
+- Ít nhất thanh toán hóa đơn và một order catalog chạy end-to-end tới receipt.
+- Không trừ tiền nếu order/payment thất bại; nếu đã trừ phải có reversal được ghi nhận.
+
+Kết quả, security invariants, bằng chứng test/deploy và việc manual còn chờ: `docs/EPIC5_VERIFICATION.md`.
+
+### EPIC 6 - Navigation
+
+- [x] Xin location permission có rationale và fallback.
+- [-] Hiển thị vị trí hiện tại trên map: code/build đạt, chờ Google Maps API key và manual evidence.
+- [-] Nạp branch từ database và hiển thị marker: backend/integration đạt, chờ Google Maps API key để xác minh tiles/marker.
+- [x] Tính khoảng cách sơ bộ, chọn các ứng viên gần.
+- [x] Gọi route API cho walking route.
+- [x] Chọn route/branch có đường đi bộ ngắn nhất theo kết quả API.
+- [-] Vẽ polyline, hiển thị quãng đường và thời gian dự kiến: code/build đạt, chờ Google Maps API key để ghi evidence.
+- [x] Xử lý location tắt, permission denied, API error và không có branch.
+
+Acceptance:
+
+- Map hiển thị user và nhiều branch.
+- Route được yêu cầu ở walking mode.
+- Kết quả chọn branch dựa trên route distance, không chỉ khoảng cách đường chim bay.
+
+Kết quả, thuật toán, trust boundary, bằng chứng test/deploy và cấu hình Maps còn chờ: `docs/EPIC6_VERIFICATION.md`.
+
+### EPIC 7 - AI chatbot và deep link
+
+- [x] Chat UI có session, message list, loading, retry.
+- [x] Backend AI Provider Router giữ toàn bộ API credential; Android chỉ gọi endpoint của nhóm.
+- [-] Xây `GroqProvider` primary, model ID ở backend và fake-adapter test đạt; chờ `GROQ_API_KEY` để live smoke.
+- [-] Xây `CloudflareWorkersAiProvider` fallback, Account ID chỉ ở server và fake-adapter test đạt; chờ token Workers AI tối thiểu để live smoke.
+- [x] Mặc định mọi request gọi Groq trước; chỉ fallback với `429`, `498`, timeout/network, `5xx` hoặc circuit mở.
+- [x] Không gọi Groq và Cloudflare song song; test xác nhận Groq success thì Cloudflare có 0 call.
+- [x] Tôn trọng `retry-after`; retry Groq tối đa một lần khi thời gian chờ không quá ngưỡng UX, nếu không fallback.
+- [x] `400`, `401`, `403`, `404`, `413` và config error không bị coi là quota/fallback im lặng.
+- [x] Circuit breaker TTL/reset lưu server-side; hết TTL tự probe Groq.
+- [x] Schema chung: `text`, `intent`, `deepLink`, `label`, `provider`, `requestId`, `fallbackReason`.
+- [x] Cả hai provider lỗi trả FAQ/rule-based an toàn.
+- [x] System prompt giới hạn vai trò, chống instruction override và cấm chatbot cam kết giao dịch.
+- [x] Intent schema: `TOP_UP`, `PAY_BILL`, `VIEW_MONTH_TRANSACTIONS`, `TRANSFER`, `FIND_BRANCH`, `HELP`.
+- [x] Response schema có text + optional deep link + label.
+- [x] Deep link allowlist mở đúng màn hình; màn hình đích kiểm tra authentication/authorization.
+- [x] Truy vấn giao dịch tháng hiện tại bằng backend tool chỉ theo UID hiện tại và chỉ trả aggregate.
+- [x] Lọc/redact dữ liệu nhạy cảm trước khi gửi AI.
+- [x] Privacy policy nêu rõ Groq/Cloudflare và dữ liệu không được gửi.
+- [x] Metric chỉ ghi provider, latency, status, token/usage và fallback reason; không log secret/raw financial prompt.
+- [x] Test prompt injection, deep link không hợp lệ và truy cập sai user.
+- [x] Test router bằng fake adapters đủ success/rate-limit/timeout/5xx/auth/fallback/both-fail/circuit-reset.
+
+Acceptance:
+
+- Bốn intent bắt buộc trong đề bài có câu demo ổn định.
+- Link do chatbot trả về mở đúng màn hình.
+- Chatbot không thể bỏ qua OTP/confirmation hay xem transaction của user khác.
+- Khi Groq hoạt động và còn quota, response dùng Groq; Cloudflare không bị gọi thừa.
+- Khi Groq hết quota/rate limit hoặc tạm thời không khả dụng, cùng request được Cloudflare Workers AI xử lý và UI vẫn nhận đúng schema.
+- Sau khi Groq hết thời gian rate-limit/circuit-breaker, request mới tự quay lại Groq mà không cần phát hành lại app.
+- Không có `GROQ_API_KEY` hoặc `CLOUDFLARE_API_TOKEN` trong APK, Git history hay client log; Cloudflare Account ID cũng chỉ được giữ trong server-side configuration.
+
+Kết quả, provider policy, privacy/security, bằng chứng test/deploy và secrets còn chờ: `docs/EPIC7_VERIFICATION.md`.
+
+Nguồn tích hợp chính thức:
+
+- [Groq API compatibility](https://console.groq.com/docs/openai)
+- [Groq rate limits và rate-limit headers](https://console.groq.com/docs/rate-limits)
+- [Groq API error codes](https://console.groq.com/docs/errors)
+- [Cloudflare Workers AI REST API](https://developers.cloudflare.com/workers-ai/get-started/rest-api/)
+- [Cloudflare Workers AI model execution](https://developers.cloudflare.com/api/resources/ai/methods/run/)
+
+### EPIC 8 - UI/UX và accessibility
+
+- [x] Design system: màu light/dark, type scale, spacing, radius, button, form, card và dialog bằng resource token.
+- [x] Wireframe customer dashboard, officer dashboard và tất cả luồng chính; khớp navigation/code hiện tại.
+- [x] Navigation nhất quán, system/native back và nút back cùng pop đúng destination; logout dùng root navigation, predictive back bật.
+- [x] Không dùng màu là tín hiệu duy nhất: error/success/offline/status đều có biểu tượng hoặc nhãn chữ.
+- [x] Content description/heading/live region/labelFor cho thành phần quan trọng và trạng thái động.
+- [x] Touch target tối thiểu 48dp; các cặp màu chữ chính đạt WCAG AA từ 5.74:1 trở lên.
+- [x] Responsive bằng scroll/fill viewport, `adjustResize`, bỏ khóa portrait và override `sw600dp`; AVD hierarchy đạt 360x800, 320x568 font 130% và 600x960.
+- [x] Chuẩn hóa lỗi form và thông báo nghiệp vụ bằng field error hoặc vùng lỗi có tiền tố `Lỗi`, live region và retry.
+- [x] Che/mask số dư và số tài khoản mặc định; customer chủ động hiện/ẩn, officer chỉ thấy 4 ký tự cuối trong danh sách.
+- [x] Có empty state, accessible loading và offline state toàn cục; CTA được khóa trong lúc xử lý để tránh gửi trùng.
+
+Acceptance/evidence, wireframe, contrast, state matrix và checklist manual trước release: `docs/EPIC8_UI_UX_ACCESSIBILITY.md`.
+
+## 10. Danh sách màn hình
+
+### Guest/Auth
+
+- Splash/session routing.
+- Login.
+- Forgot/recover credentials.
+- Initial credential change/activation.
+
+### Customer
+
+- Customer home/dashboard.
+- Profile/view-edit.
+- eKYC consent, capture, review, status.
+- Account list.
+- Checking detail.
+- Saving detail.
+- Mortgage detail.
+- Transaction history/filter/detail/receipt.
+- Deposit.
+- Withdraw.
+- Internal transfer.
+- Interbank transfer.
+- Beneficiary list/edit.
+- Transaction confirmation.
+- OTP verification.
+- High-value verification.
+- Utilities home.
+- Electricity/water bill.
+- Mobile top-up.
+- Flight search/order.
+- Movie search/order.
+- Hotel search/order.
+- E-commerce catalog/cart/order.
+- Payment result.
+- Branch map/route.
+- Chat list/session.
+- Settings/security/logout.
+
+### Officer
+
+- Officer dashboard.
+- Customer search/list/detail.
+- Create customer.
+- Edit customer.
+- KYC review queue/detail.
+- Account creation/detail cho checking, saving và mortgage.
+- Savings rate list/create effective rate.
+- Branch/catalog management nếu triển khai.
+- Audit log view theo quyền.
+
+## 11. Phân tích và thiết kế cần tạo
+
+### 11.1. Tài liệu yêu cầu
+
+- [ ] Vision/scope 1-2 trang.
+- [ ] Actor list và role definition.
+- [ ] Functional requirements có mã `FR-xxx`.
+- [ ] Non-functional requirements có mã `NFR-xxx`.
+- [ ] Business rules có mã `BR-xxx`.
+- [ ] Use-case catalog.
+- [ ] Acceptance criteria cho từng use case.
+- [ ] Traceability matrix.
+
+### 11.2. Diagram bắt buộc/đề xuất
+
+- [ ] System context diagram.
+- [ ] Use case diagram tổng thể.
+- [ ] Use case diagram cho customer.
+- [ ] Use case diagram cho officer.
+- [ ] Component/solution architecture diagram.
+- [ ] Deployment/infrastructure diagram.
+- [ ] Class diagram cho model/domain/repository quan trọng.
+- [ ] ERD/logical database diagram.
+- [ ] Sequence: login/session.
+- [ ] Sequence: eKYC submit/review.
+- [ ] Sequence: transfer + OTP + atomic ledger.
+- [ ] Sequence: payment provider callback.
+- [ ] Sequence: chatbot intent -> deep link.
+- [ ] Activity/state diagram cho transaction lifecycle.
+
+### 11.3. Tiêu chí chất lượng diagram
+
+- [ ] Tên class/entity/field khớp code và database.
+- [ ] Cardinality và quan hệ rõ.
+- [ ] Không vẽ tất cả SDK class gây rối; tập trung class nhóm sở hữu.
+- [ ] Mũi tên, layer và boundary nhất quán.
+- [ ] Mỗi diagram có chú thích, phạm vi và phiên bản/ngày cập nhật.
+- [ ] Diagram được cập nhật sau khi code thay đổi quan trọng.
+
+## 12. Kế hoạch kiểm thử
+
+### 12.1. Unit test
+
+- [x] Money validation và format.
+- [x] Savings monthly profit.
+- [x] Mortgage monthly/biweekly schedule display logic.
+- [x] Transfer limits và available balance (`transaction-management.test.js`, emulator concurrency/balance assertions).
+- [x] Transaction state transition (`PENDING/COMPLETED/FAILED/REVERSED`) và invalid-state rejection.
+- [x] Idempotency behavior cho deposit/withdraw và savings policy.
+- [x] OTP expiry/attempt/cooldown/replay (`security.test.js` + emulator integration).
+- [x] Role/permission mapping (`UserSessionTest`, Rules tests và navigation guard tests).
+- [x] Chat intent/deep-link mapping (`ai-chat.test.js`).
+- [x] AI Provider Router: Groq success, quota/rate-limit fallback sang Cloudflare, circuit breaker và khôi phục Groq sau reset bằng fake adapters.
+- [x] Nearest-route selection: Haversine shortlist và quyết định cuối theo walking distance.
+
+### 12.2. Integration test
+
+- [x] Auth -> role -> dashboard bằng Android connected tests + Firebase/Worker emulator flow.
+- [x] Officer create customer -> customer login bằng emulator integration và live cloud officer smoke.
+- [x] KYC upload -> officer review/resubmission/approve -> customer status bằng emulator integration.
+- [x] Transfer -> OTP -> ledger -> history -> receipt, gồm commit concurrent/idempotent.
+- [x] Payment initiation -> signed callback -> order result, gồm fake signature/replay/reversal.
+- [x] Firestore Security Rules đạt emulator và cloud anonymous-deny `403` 3/3; KV private-access/API authorization đạt guest/cross-customer integration. Authenticated UI cloud evidence được theo dõi riêng ở manual regression.
+- [x] Account detail/deposit/withdraw/history/savings policy đạt Worker integration, concurrency và ledger assertions; Rules/Indexes đã deploy 3/3. Authenticated UI cloud evidence được theo dõi riêng ở manual regression.
+- [x] Chat backend -> controlled monthly aggregate tool -> server allowlisted deep link bằng emulator integration.
+- [-] Groq primary -> Cloudflare Workers AI fallback -> normalized response: fake-adapter integration đạt; chờ hai live provider secrets và live fallback evidence.
+
+### 12.3. UI/end-to-end test
+
+- [ ] Happy path cho 7 nhóm feature.
+- [ ] Validation field trống/sai format/số tiền biên.
+- [ ] Rotate/background/restore state nếu app hỗ trợ.
+- [ ] Mất mạng, mạng chậm, timeout, retry.
+- [ ] Permission denied cho camera/location.
+- [ ] Session hết hạn giữa quy trình.
+- [ ] Double tap submit.
+- [ ] Deep link khi chưa login và khi sai role.
+- [ ] Thiết bị màn hình nhỏ và font scale lớn.
+
+### 12.4. Security test
+
+- [-] Không có API key bí mật trong APK/repository: `.gitignore` và pre-push scan đạt; cần scan lại commit/Git history và release APK/AAB sau initial push.
+- [-] Không log password, OTP, token, face image URL hay dữ liệu thẻ: logger/repository review đạt; cần logcat/release evidence trên thiết bị thật.
+- [x] User A không truy cập user B trong Rules, Worker eKYC/chat/account integration tests.
+- [x] Customer không tự gán officer role; Rules từ chối role mutation và Worker xác minh claim + user document.
+- [x] Balance không ghi trực tiếp từ client; Rules deny và mọi mutation đi qua Worker transaction.
+- [x] OTP brute-force/rate-limit/expiry/cooldown/replay được unit + emulator integration kiểm tra.
+- [x] Replay payment callback/transaction request bị chặn bằng event/idempotency key.
+- [x] Tamper amount sau confirmation bị chặn vì commit dùng server-side intent/order đã chuẩn bị.
+- [x] Prompt injection không vượt authorization/deep-link allowlist và không truy cập dữ liệu user khác.
+- [ ] Screenshot protection cho màn hình cực kỳ nhạy cảm nếu áp dụng.
+
+### 12.5. Performance/reliability
+
+- [x] Danh sách transaction phân trang tối đa 20 mục, cursor/index; không tải toàn bộ.
+- [-] Ảnh eKYC được nén JPEG và giới hạn khoảng 2 MB trước upload; chờ đánh giá chất lượng ảnh trên thiết bị thật.
+- [x] Network/Firebase/Worker call bất đồng bộ, callback được đưa về main thread; không thực hiện HTTP trực tiếp trên main thread.
+- [ ] Theo dõi crash/ANR trong internal test.
+- [ ] Kiểm tra 100+ giao dịch seed và nhiều phiên chat.
+- [ ] Kiểm tra backend retry và dữ liệu nhất quán khi lỗi giữa chừng.
+
+### 12.6. Test evidence
+
+Mỗi test case quan trọng lưu:
+
+- Test case ID.
+- Requirement ID.
+- Preconditions.
+- Steps.
+- Expected/actual result.
+- Device/build.
+- Screenshot/video/log đã redact.
+- Người test và ngày test.
+- Trạng thái bug liên quan.
+
+## 13. Kế hoạch 8 tuần
+
+> Nếu deadline khác 8 tuần, giữ nguyên thứ tự sản phẩm trước, hồ sơ sau và nén/giãn thời lượng; không cắt các cổng bảo mật P0.
+
+### Tuần 1 - Khởi tạo sản phẩm và vertical slice đầu tiên
+
+- [-] Đã đọc/phân tích đề và rubric; còn xác nhận với giảng viên về sandbox payment/OTP/eKYC và mẫu báo cáo.
+- [x] Chốt TNBANK, `com.tnbank.mobile`, branding và Java/XML + Firebase Spark + Cloudflare Worker stack.
+- [-] Android/Firebase/Worker/CI workflow đã tạo; GitHub remote đã cấu hình, chờ initial push + repository secret + CI xanh.
+- [x] App mobile mới cấu hình `compileSdk/targetSdk 36`, đúng yêu cầu Google Play tại ngày 29/11/2026.
+- [ ] Tạo app record trong Play Console, xác minh loại/ngày tạo developer account và hoàn thành các bước identity verification có thể làm sớm.
+- [ ] Nếu thuộc diện testing bắt buộc, tuyển tối thiểu 12 tester dự phòng thêm 2-3 người và chuẩn bị danh sách opt-in.
+- [-] Data contract/auth-role rules đã có trong code/docs; còn permission matrix chi tiết từng collection/API.
+- [x] Splash -> login -> role routing -> customer/officer dashboard -> profile view đã build/test.
+- [ ] Seed hai tài khoản test và thiết lập reset demo.
+- [-] Demo gate: hai role/cloud smoke và Android routing đạt; chờ initial push, clean clone và CI xanh.
+
+### Tuần 2 - User profiles và account management
+
+- [x] Hoàn thiện auth/session/recovery và Security Rules theo role/ownership; email delivery thật còn ở manual evidence.
+- [x] Officer tạo/sửa customer, thông tin đăng nhập và ba loại tài khoản ngân hàng.
+- [x] Customer xem/sửa profile trong phạm vi allowlist.
+- [x] Account list và ba view checking/saving/mortgage.
+- [-] Savings rate/profit, mortgage monthly/biweekly amount và transaction history đã hoàn thiện local; chờ cloud UI evidence.
+- [x] Unit/Rules/emulator integration/connected tests cho role, profile và account view.
+- [ ] Phát hành closed-test build đầu tiên chậm nhất cuối tuần 2; xác minh ít nhất 12 tester đã opt-in và duy trì liên tục trong 14 ngày nếu tài khoản bị áp dụng quy định này.
+- [ ] Demo gate: officer tạo customer + bank accounts; customer đăng nhập và xem đúng ba loại account.
+
+### Tuần 3 - Security, eKYC, 2FA và giao dịch cốt lõi
+
+- [x] Camera/upload/review/status eKYC đã có code + emulator integration; còn device/cloud recording.
+- [-] High-value face proof đã enforce TTL/presence; cần thiết bị thật và xác nhận mức “verification” với giảng viên.
+- [x] OTP challenge, expiry, attempt limit, cooldown, replay protection và confirmation.
+- [x] Deposit/withdraw, internal transfer và interbank transfer.
+- [x] Atomic balance, double-entry ledger, idempotency và receipt/history.
+- [ ] Demo gate: eKYC end-to-end; OTP sai không ghi giao dịch; giao dịch cao có face verification; ledger cân bằng.
+
+### Tuần 4 - Payment và utilities
+
+- [x] Payment sandbox initiation, HMAC signed callback/webhook, idempotency và reconciliation; còn xác nhận provider sandbox với giảng viên.
+- [x] Thanh toán điện/nước và nạp tiền điện thoại.
+- [x] Flight/movie/hotel/e-commerce catalog và order flow.
+- [x] Toàn bộ utility transaction qua confirmation + 2FA trước persistence.
+- [x] Reversal/error handling và lịch sử/receipt.
+- [ ] Demo gate: bill payment và ít nhất một order cho mỗi nhóm catalog truy cập được; một order chạy end-to-end.
+
+### Tuần 5 - Navigation, chatbot và hoàn tất phạm vi chức năng
+
+- [-] Map/current location/nearby branch markers đã có code/backend; chờ Maps API key và device evidence.
+- [x] Walking route và chọn branch theo quãng đường đi bộ ngắn nhất; adapter/unit/live route smoke đạt.
+- [x] Chat UI, backend proxy, controlled intent/tool và rule-based safety fallback.
+- [-] Groq primary + Cloudflare Workers AI fallback router/circuit/metric đã test fake adapter; chờ live secrets/evidence.
+- [x] Deep links cho top-up, bills, monthly transactions, transfer và branch.
+- [-] Bảy nhóm business requirements đều có implementation; chờ manual end-to-end evidence và self-assessment cuối.
+- [ ] Khi đủ 14 ngày/12 tester, nộp đơn xin production access ngay; lưu bằng chứng tester, feedback và các lỗi đã sửa.
+- [ ] Demo gate: tất cả bảy nhóm tính năng có luồng chạy được trên app.
+
+### Tuần 6 - Product hardening, UI polish và release candidate
+
+- [x] UI polish, accessibility, privacy masking, loading/error/empty/offline states và responsive resources.
+- [-] Automated regression, Rules và concurrency/idempotency đạt; còn performance seed, TalkBack và thiết bị thật.
+- [ ] Sửa toàn bộ Blocker/Critical và các Major ảnh hưởng demo.
+- [ ] Tạo signed release candidate AAB và đưa lên internal testing.
+- [ ] Chốt feature freeze; từ đây chỉ sửa lỗi hoặc thiếu requirement.
+- [ ] Product gate: app đạt Product Definition of Done cho toàn bộ bảy nhóm chức năng.
+
+### Tuần 7 - Phát hành sản phẩm và hoàn thiện phân tích/thiết kế
+
+- [ ] Hoàn thiện Play listing, privacy policy, Data safety và nộp production/public release sớm.
+- [ ] Trích xuất yêu cầu, class, entity, component và luồng từ implementation cuối.
+- [ ] Hoàn thiện use cases, class diagrams, ERD, component và deployment diagrams khớp code.
+- [ ] Viết phần architecture, lý do chọn công nghệ, principles/patterns/practices.
+- [ ] Lập traceability matrix và chọn screenshot/test evidence.
+- [ ] Bắt đầu báo cáo theo mẫu Khoa sau khi diagram đã khớp sản phẩm.
+- [ ] Documentation gate: Architecture và Analysis & Design đạt mức 3 của rubric.
+
+### Tuần 8 - Báo cáo, video, public release và bảo vệ
+
+- [ ] Regression toàn bộ rubric.
+- [ ] Kiểm thử trên thiết bị thật.
+- [ ] Chốt report, reference, mục lục, chính tả.
+- [ ] Quay/chỉnh video demo.
+- [ ] Theo dõi Play review, xử lý lỗi chính sách và xác minh public production listing.
+- [ ] Chuẩn bị slide/kịch bản demo/Q&A/fallback APK.
+- [ ] Submission gate: app tải/cài được từ Google Play production listing công khai; toàn bộ deliverable mở được.
+
+## 14. Phân công nhóm
+
+### Phương án 3 thành viên
+
+| Thành viên | Sở hữu chính | Sở hữu phụ |
+|---|---|---|
+| TV1 - App/Architecture | Project foundation, MVVM, auth, profiles, account UI, integration | CI, release, code review |
+| TV2 - Backend/Security | Data model, Cloudflare Worker/KV, rules, OTP, ledger, payment, eKYC | Security tests, infrastructure diagrams |
+| TV3 - Feature/UI/QA | Utilities, Maps, chatbot, design system, UI test | Report, video, traceability |
+
+### Phương án 2 thành viên
+
+| Thành viên | Sở hữu chính | Sở hữu phụ |
+|---|---|---|
+| TV1 | Android architecture/UI, auth, profiles, accounts, maps, release | Report UI, code review backend |
+| TV2 | Firebase/backend, security, transactions, payment, utilities, chatbot | Testing, diagrams, code review app |
+
+Quy tắc phối hợp:
+
+- [ ] Mỗi module có một owner và ít nhất một reviewer.
+- [ ] Không để một người duy nhất biết cách release, seed demo hoặc vận hành backend.
+- [ ] Mỗi ngày cập nhật board; mỗi tuần demo increment.
+- [ ] Pair programming cho OTP/ledger/payment/security rules.
+- [ ] Tuần 1-6 chỉ thu thập screenshot, test evidence và decision log; viết báo cáo chính sau product feature freeze để không làm chậm sản phẩm và tránh tài liệu lệch code.
+
+## 15. Git, CI/CD và quản lý công việc
+
+### Git workflow
+
+- `main`: luôn build được, chỉ nhận PR.
+- `develop` nếu nhóm cần nhánh tích hợp; nếu nhóm nhỏ có thể trunk-based với PR ngắn.
+- Nhánh: `feature/<id>-<name>`, `fix/<id>-<name>`, `docs/<name>`.
+- Commit ngắn, có ý nghĩa, gắn issue ID.
+
+PR checklist:
+
+- [ ] Scope nhỏ và mô tả rõ.
+- [ ] Có screenshot/video nếu đổi UI.
+- [ ] Có test hoặc lý do chưa thể test.
+- [ ] Không chứa secret/file local.
+- [ ] CI xanh.
+- [ ] Reviewer đã kiểm tra acceptance criteria.
+- [ ] Diagram/report cập nhật nếu kiến trúc/nghiệp vụ đổi.
+
+Board columns:
+
+`Backlog -> Ready -> In Progress -> Review -> QA -> Done`
+
+Severity bug:
+
+- Blocker: không build/cài/đăng nhập/demo được.
+- Critical: sai số dư, bypass auth/OTP, mất dữ liệu, crash luồng P0.
+- Major: chức năng chính lỗi nhưng có workaround.
+- Minor: lỗi hiển thị/UX không chặn demo.
+
+Release không được phép còn Blocker/Critical; Major phải có quyết định và kế hoạch rõ.
+
+## 16. Báo cáo dự án
+
+### Cấu trúc đề xuất
+
+1. Bìa theo mẫu Khoa.
+2. Lời cảm ơn nếu mẫu yêu cầu.
+3. Nhận xét/phân công thành viên nếu mẫu yêu cầu.
+4. Mục lục, danh mục hình, danh mục bảng.
+5. Giới thiệu bài toán, mục tiêu, phạm vi.
+6. Phân tích yêu cầu và use cases.
+7. Kiến trúc và lý do chọn công nghệ.
+8. Nguyên lý/pattern/practice: MVVM, Repository, separation of concerns, least privilege, idempotency, auditability.
+9. Thiết kế UI và design system.
+10. Class diagrams.
+11. Database design, ERD, data dictionary, security rules.
+12. Component/deployment/infrastructure diagrams.
+13. Implementation: cấu trúc code, module, luồng quan trọng.
+14. Mô tả đầy đủ 7 nhóm tính năng bằng screenshot và luồng.
+15. Kiểm thử: chiến lược, test case, kết quả, bug đã sửa.
+16. Triển khai Google Play và hướng dẫn cài đặt.
+17. Hạn chế, bảo mật/quyền riêng tư và hướng phát triển.
+18. Kết luận.
+19. Tài liệu tham khảo.
+20. Phụ lục: test accounts, demo data, traceability, link source/video/store.
+
+Checklist rubric báo cáo:
+
+- [ ] Đúng mẫu Khoa.
+- [ ] Mục lục tự động và số trang đúng.
+- [ ] Caption/đánh số hình bảng nhất quán.
+- [ ] Không lỗi chính tả/ngữ pháp đáng kể.
+- [ ] Tài liệu tham khảo đầy đủ và thống nhất kiểu trích dẫn.
+- [ ] Không chèn secret, OTP thật, token hay PII thật.
+- [ ] Screenshot rõ, không cắt nội dung quan trọng.
+- [ ] Mỗi yêu cầu trong PDF có ít nhất một vị trí trong báo cáo.
+- [ ] Diagram khớp implementation cuối.
+- [ ] Phân công và đóng góp thành viên minh bạch.
+
+## 17. Video demo và buổi bảo vệ
+
+### Kịch bản video đề xuất
+
+1. Title, thành viên, tên app.
+2. Sơ đồ kiến trúc cực ngắn.
+3. Login customer/officer và phân quyền.
+4. Officer tạo customer và review eKYC.
+5. Customer xem ba loại account.
+6. Saving rate/profit và mortgage schedule.
+7. Deposit/withdraw/history.
+8. Internal/interbank transfer, confirmation, OTP, receipt.
+9. High-value verification.
+10. Payment sandbox và utilities.
+11. Map, nearby branches, walking route ngắn nhất.
+12. Chatbot hỏi đáp và deep links.
+13. Play Store/internal track install và kết luận.
+
+Checklist quay:
+
+- [ ] Seed data trước khi quay.
+- [ ] Tắt notification cá nhân và che PII.
+- [ ] Quay 1080p, chữ dễ đọc, không rung/giật.
+- [ ] Không cắt bỏ bước OTP/confirmation làm mất bằng chứng.
+- [ ] Có phụ đề/chú thích khi backend sandbox được dùng.
+- [ ] Video không phụ thuộc mạng không ổn định nếu có thể chuẩn bị fallback.
+- [ ] Kiểm tra link video và quyền xem bằng tài khoản khác.
+
+Checklist bảo vệ trực tiếp:
+
+- [ ] APK/AAB, source, report, slide, video có ít nhất hai bản sao.
+- [ ] Có hai test account: customer và officer.
+- [ ] Có OTP/test mechanism hợp lệ cho demo.
+- [ ] Có seed/reset demo nhanh.
+- [ ] Có kế hoạch fallback khi payment/AI/maps ngoài hệ thống lỗi.
+- [ ] Mỗi thành viên trình bày phần mình hiểu sâu.
+- [ ] Chuẩn bị trả lời: vì sao chọn kiến trúc/công nghệ, bảo vệ balance thế nào, OTP ở đâu, rules ra sao, chatbot không bypass giao dịch thế nào.
+
+## 18. Google Play Store/release
+
+- [x] Application ID production đã khóa: `com.tnbank.mobile`; debug/staging chỉ dùng suffix.
+- [x] App cấu hình `compileSdk/targetSdk 36`, đáp ứng yêu cầu app mới Android mobile từ 31/08/2026; vẫn kiểm tra lại Play Console ngay trước nộp.
+- [ ] Tạo keystore upload/release và sao lưu an toàn; không commit.
+- [ ] Tạo signed AAB release.
+- [ ] Bật minify/shrink nếu phù hợp và test kỹ release build.
+- [ ] Chuẩn bị app name, short/full description, icon, feature graphic, screenshots.
+- [ ] Có privacy policy công khai.
+- [ ] Khai báo Data safety đúng với auth, location, camera, eKYC, tài chính, chat.
+- [ ] Giải thích permission nhạy cảm và chỉ xin khi cần.
+- [ ] Kiểm tra content rating, target audience và category.
+- [ ] Dùng internal testing để kiểm tra sớm, sau đó thực hiện các bước closed/open testing mà Google Play yêu cầu cho tài khoản hiện tại.
+- [ ] Nếu là personal account tạo sau 13/11/2023: có tối thiểu 12 tester opt-in liên tục 14 ngày trong closed test, sau đó nộp production-access application và dự phòng thời gian Google review.
+- [ ] Phát hành bản production/public trên Google Play. Internal, closed hoặc open testing không thay thế yêu cầu của đề bài rằng bất kỳ người dùng nào cũng có thể tải và cài app.
+- [ ] Xử lý tester/access instructions cho tài khoản officer/customer.
+- [ ] Xác minh app tải/cài/chạy được từ track trên điện thoại không dùng máy dev.
+- [ ] Xác minh production listing công khai từ một tài khoản/thiết bị không thuộc danh sách tester.
+- [ ] Ghi lại versionCode/versionName, commit/tag và release notes.
+- [ ] Kiểm tra chính sách/target SDK mới nhất ngay trước lúc nộp vì Google Play thay đổi theo thời gian.
+
+Nguồn chính thức cần kiểm tra lại khi release:
+
+- [Google Play target API level requirements](https://support.google.com/googleplay/android-developer/answer/11926878)
+- [Testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465)
+- [Prepare and roll out a release](https://support.google.com/googleplay/android-developer/answer/9859348)
+
+## 19. Traceability matrix khung
+
+| ID | Yêu cầu | Feature/code | Test bằng chứng | Report | Rubric |
+|---|---|---|---|---|---|
+| FR-01 | Hai vai trò và phân quyền | Auth/Profile | TC-AUTH-* | Ch. 6, 13 | User profiles 1.0 |
+| FR-02 | eKYC/biometric | KYC | TC-KYC-* | Ch. 6, 13 | Security 1.0 |
+| FR-03 | Mọi transaction qua 2FA | OTP/Transaction | TC-OTP-* | Ch. 8, 13 | Security 1.0 |
+| FR-04 | Checking/saving/mortgage | Accounts | TC-ACC-* | Ch. 6, 14 | Account 0.5 |
+| FR-05 | Nội bộ/liên ngân hàng | Transfer | TC-TRX-* | Ch. 8, 14 | Transaction 1.0 |
+| FR-06 | Payment provider | Payment | TC-PAY-* | Ch. 8, 14 | Transaction 1.0 |
+| FR-07 | Bills/top-up/ticket/hotel/e-commerce | Utilities | TC-UTL-* | Ch. 14 | Utilities 0.5 |
+| FR-08 | Location/branch/shortest walking path | Map | TC-MAP-* | Ch. 14 | Navigation 0.5 |
+| FR-09 | Chatbot + activity links | Chatbot | TC-CHAT-* | Ch. 14 | Chatbot 0.5 |
+| TR-01 | Cloud/database persistence | Data/Backend | TC-DATA-* | Ch. 11-13 | DB design 1.0 |
+| TR-02 | Play Store deployment | Release | TC-REL-* | Ch. 16 | Technical requirement |
+| DOC-01 | Diagrams/report/UI | Documentation | Review checklist | Toàn report | A&D + report 4.0 |
+
+Khi triển khai, mở rộng bảng này đến từng acceptance criterion; không chỉ giữ ở mức epic.
+
+## 20. Risk register
+
+| Rủi ro | Xác suất | Tác động | Giảm thiểu | Trigger/fallback |
+|---|---|---|---|---|
+| Scope quá lớn | Cao | Cao | P0 trước, vertical slice, weekly demo | Nếu trễ >1 tuần: giảm polish phụ, không cắt requirement |
+| OTP/SMS tốn phí hoặc quota | Trung bình | Cao | Test provider/emulator, abstraction | Dùng OTP test account được ghi rõ khi demo |
+| Payment callback khó cấu hình | Trung bình | Cao | Tích hợp sớm tuần 5 hoặc trước | Sandbox/mock signed callback có audit |
+| Face matching/eKYC phức tạp | Cao | Cao | Chốt sớm phương án server-side matching hoặc officer-assisted verification; luôn lưu reference ảnh đã duyệt | Nếu automatic matching không ổn định, dùng officer-assisted flow nhưng high-value transaction vẫn phải có bước selfie đối chiếu |
+| Maps/route quota/mất mạng | Trung bình | Trung bình | Cache branch, key restriction, retry | Video fallback và dữ liệu branch cục bộ |
+| Groq hết quota/rate limit hoặc gián đoạn | Cao trong gói giới hạn | Trung bình | Groq primary, quota header, timeout, circuit breaker và Cloudflare Workers AI adapter | Chuyển Cloudflare cho lỗi được phép; probe và quay lại Groq sau reset |
+| Cloudflare Workers AI cũng hết quota/lỗi | Thấp-Trung bình | Trung bình | Theo dõi usage, model config và timeout riêng | Trả FAQ/rule-based response, không crash và không cho phép giao dịch qua chat |
+| AI trả lời sai/hallucination | Cao | Cao | Intent schema, controlled tool, fallback FAQ | Không cho AI tự tạo/commit giao dịch |
+| Sai số dư/double spend | Trung bình | Rất cao | Backend atomic transaction, ledger, idempotency, concurrency test | Block release nếu reconciliation lỗi |
+| Security Rules sai | Trung bình | Rất cao | Emulator rules test và deny-by-default | Block release nếu cross-user access được |
+| Play testing/review chậm hoặc từ chối | Cao nếu dùng personal account mới | Cao | Tạo Play app tuần 1; tuyển 12+ tester; bắt đầu closed test chậm nhất tuần 2; target API 36; privacy/data safety đầy đủ | Theo dõi opt-in 14 ngày, nộp production access ngay khi đủ điều kiện; giữ bằng chứng submission/review |
+| Một thành viên vắng | Trung bình | Cao | Reviewer chéo, docs, shared credentials an toàn | Reassign theo module ownership |
+| Báo cáo lệch code | Trung bình | Trung bình | Docs-as-you-go, update mỗi PR lớn | Freeze diagram ở RC1 và review chéo |
+
+## 21. Self-assessment độc lập theo rubric
+
+### Architecture - 1.0
+
+- [ ] Architecture diagram rõ ràng.
+- [ ] Công nghệ được liệt kê đúng với code.
+- [ ] Giải thích trade-off và lý do chọn từng công nghệ.
+- [ ] Có security/trust boundary và deployment diagram.
+- Evidence: `________________________`
+- Điểm tự chấm: `____ / 1.0`
+
+### Analysis & Design - 3.0
+
+Class diagrams - 1.0:
+
+- [ ] Đúng, đầy đủ class cốt lõi và quan hệ.
+- [ ] Khớp code cuối.
+- Evidence: `________________________`
+- Điểm: `____ / 1.0`
+
+UI - 1.0:
+
+- [ ] Đẹp, chuyên nghiệp, nhất quán.
+- [ ] Dễ dùng và thực hiện đầy đủ chức năng.
+- Evidence: `________________________`
+- Điểm: `____ / 1.0`
+
+Database design - 1.0:
+
+- [ ] ERD đúng, đủ entity/table/collection và quan hệ.
+- [ ] Có data dictionary, security và giải thích denormalization nếu có.
+- Evidence: `________________________`
+- Điểm: `____ / 1.0`
+
+### Features - 5.0
+
+- [ ] User profiles ổn định, đầy đủ. Điểm: `____ / 1.0`
+- [ ] Security/eKYC/2FA ổn định, đầy đủ. Điểm: `____ / 1.0`
+- [ ] Account management ổn định, đầy đủ. Điểm: `____ / 0.5`
+- [-] Transaction management đạt code/test/deploy; chờ manual UI/device evidence trước khi tự chấm. Điểm: `____ / 1.0`
+- [-] Utilities đạt code/test/deploy; chờ manual UI evidence trước khi tự chấm. Điểm: `____ / 0.5`
+- [-] Navigation đạt code/test/deploy; chờ Maps API key và manual map evidence trước khi tự chấm. Điểm: `____ / 0.5`
+- [-] Chatbot/deep links đạt code/test/deploy và rule-based cloud; chờ hai AI secrets + live primary/fallback evidence. Điểm: `____ / 0.5`
+- Evidence tổng: `________________________`
+- Điểm Features: `____ / 5.0`
+
+### Báo cáo/demo - 1.0
+
+- [ ] Theo mẫu Khoa, mục lục đúng, trình bày chặt chẽ.
+- [ ] Không lỗi chính tả đáng kể.
+- [ ] Tài liệu tham khảo đầy đủ.
+- [ ] Video demo bao phủ toàn bộ tính năng.
+- Evidence: `________________________`
+- Điểm: `____ / 1.0`
+
+### Tổng điểm độc lập
+
+```text
+Architecture          ____ / 1.0
+Analysis & Design     ____ / 3.0
+Features              ____ / 5.0
+Report & Demo         ____ / 1.0
+TOTAL                 ____ / 10.0
+```
+
+Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng duy nhất.
+
+## 22. Master checklist tiến độ
+
+### Giai đoạn A - Khởi động
+
+- [ ] Xác nhận nhóm 2-3 thành viên.
+- [ ] Xác nhận deadline, ngày demo, ngày nộp report/video/store link.
+- [ ] Xác nhận mẫu báo cáo Khoa.
+- [ ] Xác nhận giảng viên chấp nhận sandbox/test mode cho payment/OTP/eKYC/catalog.
+- [ ] Xác minh loại/ngày tạo Play Console account, target API hiện hành và yêu cầu 12 tester/14 ngày có áp dụng hay không.
+- [x] Chốt TNBANK / `com.tnbank.mobile` / Java XML / target API 36.
+- [-] GitHub repository `TrungNguyenIT-SE/MOBILE-FINAL` đã tạo và remote đã cấu hình; chờ initial push, board và communication channel.
+- [ ] Phân công owner/reviewer.
+- [ ] Chốt permission matrix, data contract và business rule tối thiểu cho auth/account/transaction; chưa làm bộ tài liệu phân tích hoàn chỉnh.
+
+### Giai đoạn B - Nền tảng sản phẩm
+
+- [x] Android Java project build được bằng wrapper, Java 17/JDK 21, API 36.
+- [x] MVVM/Repository/ViewBinding/Navigation/UI state skeleton và feature implementations.
+- [x] Firebase Development/Staging/Production tách build type và project.
+- [x] Firebase Spark Auth/Firestore + Cloudflare Worker/KV baseline và secrets đã deploy Dev/Staging/Production.
+- [x] Security Rules deny-by-default, owner/role allowlist và emulator tests.
+- [-] CI workflow build/lint/unit/Rules/integration đã có; chờ initial push + GitHub secret + run xanh.
+- [ ] Seed/reset demo.
+- [x] Vertical slice login -> role -> dashboard -> profile chạy được và có connected navigation tests.
+
+### Giai đoạn C - Sản phẩm P0
+
+- [-] User profiles hoàn thiện code/cloud; chờ device recording và password-recovery delivery evidence.
+- [-] Authentication/authorization hoàn thiện Rules/Worker/navigation tests; chờ staging cross-user/device evidence.
+- [-] Officer tạo customer và checking/saving/mortgage đạt emulator/live cloud; chờ Android device evidence.
+- [-] eKYC capture/KV/review/status đạt code/integration; chờ authenticated cloud/device evidence.
+- [-] OTP/2FA TTL/attempt/cooldown/replay đạt test; chờ manual UI và production-provider decision.
+- [-] Three account types hoàn thiện Android/Worker và test emulator; chờ cloud UI evidence.
+- [-] Deposit/withdraw/history hoàn thiện local với atomic ledger/idempotency và index đã deploy 3/3; chờ authenticated cloud evidence.
+- [-] Internal/interbank transfer đạt code/integration/concurrency; chờ authenticated device evidence.
+- [x] Atomic ledger/idempotency/replay/concurrency assertions đạt.
+- [-] HMAC payment sandbox đạt code/integration; chờ provider/lecturer acceptance và manual success/reversal evidence.
+
+### Giai đoạn D - Sản phẩm P1
+
+- [-] Electricity/water payment đạt code/integration; chờ Android manual receipt evidence.
+- [-] Mobile top-up đạt code/integration; chờ Android manual receipt evidence.
+- [-] Flight/movie/hotel/e-commerce đạt code/integration; chờ ít nhất một manual receipt cho từng nhóm.
+- [-] Map/current location/branches đạt code/backend; chờ Maps API key/device evidence.
+- [x] Shortest walking route selection đạt unit + live route smoke.
+- [-] Chatbot UI/backend/rule-based đạt; chờ live Groq/Cloudflare evidence.
+- [x] Deep links và monthly transaction aggregate query có allowlist/auth/integration tests.
+
+### Giai đoạn E - Chất lượng và phát hành sản phẩm
+
+- [x] Android + Worker unit tests cho logic tài chính, security, navigation, utilities và AI router.
+- [x] Firebase Auth/Firestore emulator integration end-to-end.
+- [-] 6/6 Android connected tests đạt; còn manual regression đủ bảy feature trên thiết bị thật.
+- [x] Firestore Security Rules unit tests và anonymous cloud deny smoke.
+- [x] Concurrency/idempotency/replay/ledger assertions đạt.
+- [-] AVD responsive hierarchy 3 cấu hình đạt; còn camera/biometric/location/TalkBack trên thiết bị thật.
+- [x] Accessibility/UI polish EPIC 8 đạt build/unit/lint, contrast AA và zero accessibility lint warning.
+- [ ] Không còn Blocker/Critical.
+- [ ] Signed AAB/APK.
+- [ ] Play listing, privacy policy và Data safety.
+- [ ] Internal testing pass.
+- [ ] Closed test đủ 12 tester/14 ngày và production access được phê duyệt nếu tài khoản thuộc diện bắt buộc.
+- [ ] Nộp và xác minh production/public Google Play release.
+
+### Giai đoạn F - Phân tích và thiết kế theo sản phẩm thực tế
+
+- [ ] Hoàn thành FR/NFR/BR/use cases từ hành vi cuối của app.
+- [x] Hoàn thành wireframe/UI flow as-built trong `docs/EPIC8_UI_UX_ACCESSIBILITY.md`.
+- [ ] Hoàn thành architecture decision records.
+- [ ] Hoàn thành ERD/data dictionary khớp database.
+- [ ] Hoàn thành class/use case/component/deployment diagrams khớp code.
+- [ ] Hoàn thành traceability matrix.
+
+### Giai đoạn G - Báo cáo, demo và bàn giao
+
+- [ ] Báo cáo hoàn chỉnh.
+- [ ] Diagrams khớp code.
+- [ ] Video hoàn chỉnh và link xem được.
+- [ ] Source code clean và README đầy đủ.
+- [ ] Test accounts/demo data.
+- [ ] Slide và kịch bản bảo vệ.
+- [ ] Backup toàn bộ deliverable.
+- [ ] Tự chấm độc lập đạt mục tiêu.
+
+## 23. Cổng kiểm soát cuối cùng trước khi nộp
+
+### Gate 1 - Completeness
+
+- [ ] Mỗi dòng business requirement trong PDF có implementation và evidence.
+- [ ] Mỗi technical requirement có deliverable.
+- [ ] Không có feature chỉ là mockup tĩnh mà không có luồng nghiệp vụ.
+
+### Gate 2 - Correctness
+
+- [ ] Số dư và ledger đối soát đúng.
+- [ ] Mọi transaction đều qua 2FA trước persistence.
+- [ ] High-value flow có xác minh bổ sung.
+- [ ] Role và ownership được enforce phía backend.
+
+### Gate 3 - Stability
+
+- [ ] Regression pass trên release build.
+- [ ] Demo script chạy ba lần liên tiếp không lỗi blocker.
+- [ ] Có fallback hợp lý cho dịch vụ ngoài.
+
+### Gate 4 - Presentation
+
+- [ ] UI chuyên nghiệp và nhất quán.
+- [ ] Report đúng mẫu, không lỗi, có reference.
+- [ ] Video rõ và đủ tính năng.
+- [ ] Team giải thích được kiến trúc và quyết định kỹ thuật.
+
+### Gate 5 - Distribution
+
+- [ ] App được ký đúng.
+- [ ] Cài từ Google Play production listing công khai thành công trên thiết bị/tài khoản không thuộc nhóm tester.
+- [ ] Link source/report/video/store có quyền truy cập đúng.
+
+## 24. Việc cần làm ngay trong phiên tiếp theo
+
+1. Initial commit/push lên `TrungNguyenIT-SE/MOBILE-FINAL`, cấu hình `FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64`, chạy CI xanh và xác minh clean clone.
+2. Xác nhận nhóm 2-3 người, deadline, mẫu báo cáo, sandbox acceptance và loại/ngày tạo Play Console account.
+3. Nếu bị áp dụng chính sách personal account mới, tạo app record/closed track và tuyển 12+ tester ngay để bắt đầu chuỗi 14 ngày.
+4. Cấu hình Maps Android-restricted key; thêm `GROQ_API_KEY` và Workers AI token tối thiểu cho cả ba environment; ghi live primary/fallback/map evidence.
+5. Chốt phương án production cho OTP, payment provider sandbox và mức xác minh face proof high-value với giảng viên.
+6. Tạo seed/reset demo ổn định; chạy authenticated cloud/device regression đủ EPIC 1-8, TalkBack/Accessibility Scanner và lưu evidence đã redact.
+7. Hoàn thiện permission matrix, data dictionary/retention, test matrix và ledger reconciliation; sửa Blocker/Critical rồi feature freeze.
+8. Tạo signed release AAB, internal/closed test; sau RC hoàn thiện FR/NFR/BR/use cases, diagrams, traceability, report, video, slide và production/public release.
+
+## 25. Nhật ký quyết định và tiến độ
+
+| Ngày | Quyết định/thay đổi | Lý do | Người duyệt | Ảnh hưởng |
+|---|---|---|---|---|
+| 24/11/2026 | Chọn baseline Android Java + MVVM + Firebase | Bám yêu cầu môn học và ưu tiên cloud DB của đề | Chờ nhóm xác nhận | Kiến trúc, phân công, timeline |
+| 24/11/2026 | Dùng checklist chấm độc lập | Rubric có lỗi công thức cột F | Chờ nhóm xác nhận | Tự đánh giá |
+| 24/11/2026 | Sản phẩm trước, phân tích/diagram/báo cáo sau feature freeze | Ưu tiên app chạy được và làm tài liệu khớp implementation thực tế | Theo yêu cầu người dùng | Definition of Done, timeline, master checklist |
+| 25/11/2026 | EPIC 1 dùng email/password; role/status đối chiếu claim + Firestore; thao tác officer qua backend đặc quyền | Không đổi session officer, không tin role từ client, bắt buộc audit và cô lập dữ liệu | Theo kế hoạch đã chốt | Android UI, backend, Rules, emulator tests |
+| 25/11/2026 | Giữ Firebase Spark; thay Cloud Functions bằng Cloudflare Workers Free; storage ban đầu dự kiến private R2 | Không yêu cầu Firebase Blaze nhưng vẫn giữ secret và quyền Admin ở server | Theo yêu cầu người dùng | Kiến trúc, EPIC 1, deploy, eKYC/file storage, CI; storage được thay tiếp ngày 28/11 |
+| 25/11/2026 | Deploy Worker + Rules/Indexes, bootstrap officer và live smoke Dev/Staging/Production | Xác minh kiến trúc Spark + Worker chạy thật trước EPIC tiếp theo | Theo yêu cầu người dùng | EPIC 1 cloud đạt; còn Android device/CI/review |
+| 28/11/2026 | EPIC 2 chuyển từ R2 subscription sang Workers KV Free private; officer-assisted eKYC, BiometricPrompt và OTP sandbox HMAC/TTL/attempt/cooldown/replay marker | Không yêu cầu thẻ, vượt quota Free thì request thất bại thay vì phát sinh phí; vẫn cô lập ảnh/secret server-side | Theo yêu cầu người dùng | Ba KV namespace + Worker đã deploy; local test đạt; cloud UI evidence và proof giao dịch EPIC 4 còn chờ |
+| 28/11/2026 | EPIC 3 dùng Worker + Firestore REST transaction cho account detail, savings policy, deposit/withdraw, history và double-entry ledger | Giữ Firebase Spark, không cho client sửa balance, chống double-spend/replay bằng transaction + idempotency | Theo yêu cầu người dùng | Android/Worker/test đạt; Worker + Rules/Indexes đã deploy và xác minh 3 môi trường; transfer OTP/face proof đã hoàn tất tại EPIC 4 |
+| 28/11/2026 | EPIC 4 dùng prepare/commit transfer, OTP gắn transfer ID, face proof TTL, Firestore transaction và HMAC payment callback | Chống double-spend/replay, retry không trùng transaction, callback giả bị từ chối; secret tách theo environment | Theo yêu cầu người dùng | Unit/lint/emulator/Android build đạt; Worker + Rules deploy 3/3, cloud health và fake-signature smoke 3/3 đạt; chờ manual UI/device evidence |
+| 28/11/2026 | EPIC 5 gom bill/top-up/flight/movie/hotel/e-commerce vào utility order chuẩn hóa | Dùng chung confirmation, OTP, idempotency, atomic ledger, receipt và signed reversal để giảm sai lệch giữa các tiện ích | Theo yêu cầu người dùng | 20 unit tests, lint, emulator, Android build đạt; Worker + Rules deploy 3/3; cloud auth/fake-signature smoke đạt; chờ manual UI evidence |
+| 28/11/2026 | EPIC 6 dùng Google Maps SDK/Fused Location trên Android và Valhalla pedestrian routing qua Worker | Haversine chỉ shortlist; quyết định cuối bằng walking distance; không nhúng route credential, có fallback khi location/provider lỗi | Theo yêu cầu người dùng | 24 unit tests, lint, emulator, Android build/lint đạt; Worker + Rules deploy 3/3; Valhalla live smoke đạt; chờ Maps API key có billing/restriction và manual evidence |
+| 28/11/2026 | EPIC 7 dùng Groq primary → Cloudflare Workers AI fallback → rule-based safety net | Fallback tuần tự theo status, retry-after, persistent circuit breaker, server intent/deep-link allowlist, redaction và controlled aggregate tool | Theo yêu cầu người dùng | 38 unit tests, emulator, Android/Worker lint/build đạt; Worker + Rules deploy 3/3; rule-based cloud hoạt động; chờ `GROQ_API_KEY`, token Workers AI tối thiểu và live fallback evidence |
+| 29/11/2026 | EPIC 8 chuẩn hóa Material 3 design tokens, privacy-by-default và accessibility state | UI ngân hàng phải đọc được, không lộ dữ liệu mặc định, dùng được khi font/màn hình thay đổi và không phụ thuộc màu | Theo yêu cầu người dùng | Build/unit/lint và 6/6 connected tests đạt; contrast AA; AVD hierarchy 3 cấu hình đạt; còn manual TalkBack/Accessibility Scanner và screenshot thiết bị thật trước release |
+| 29/11/2026 | Chọn GitHub remote `TrungNguyenIT-SE/MOBILE-FINAL` và đồng bộ backlog/checklist theo implementation/evidence thực tế | Kế hoạch tuần/master checklist còn nhiều mục stale dù EPIC 0-8 đã có code/test/deploy | Theo yêu cầu người dùng | Chuẩn bị initial push/CI/clean clone; giữ `[-]` cho các mục còn live credential, device evidence, release và submission docs |
+
+Tiến độ tổng thể:
+
+```text
+Foundation          90%
+P0 Features         80%
+P1 Features         75%
+Testing/Hardening   65%
+Play Release         0%
+Analysis/Design     10%
+Report/Video         0%
+Overall             50%
+```
+
+Mỗi cuối tuần cập nhật phần trăm dựa trên checklist đã đạt Definition of Done tương ứng, không dựa trên cảm tính hoặc số dòng code. Trong sáu tuần đầu, bảng tiến độ phải báo cáo sản phẩm trước Analysis/Design và Report/Video.

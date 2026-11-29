@@ -1,0 +1,95 @@
+package com.tnbank.mobile.ui.customer;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
+
+import com.google.android.material.snackbar.Snackbar;
+import com.tnbank.mobile.R;
+import com.tnbank.mobile.core.model.UiState;
+import com.tnbank.mobile.databinding.FragmentCustomerProfileBinding;
+import com.tnbank.mobile.domain.model.CustomerProfile;
+import com.tnbank.mobile.domain.model.UserRole;
+import com.tnbank.mobile.ui.navigation.RootNavigator;
+
+public final class CustomerProfileFragment extends Fragment {
+    private FragmentCustomerProfileBinding binding;
+    private CustomerProfileViewModel viewModel;
+    private boolean updateRequested;
+
+    @Nullable
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
+        binding = FragmentCustomerProfileBinding.inflate(inflater, container, false);
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        super.onViewCreated(view, state);
+        if (!RootNavigator.requireRole(this, UserRole.CUSTOMER)) return;
+        viewModel = new ViewModelProvider(this).get(CustomerProfileViewModel.class);
+        binding.saveButton.setOnClickListener(ignored -> save());
+        binding.backButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this).navigateUp());
+        viewModel.getState().observe(getViewLifecycleOwner(), this::render);
+        viewModel.load();
+    }
+
+    private void save() {
+        String phone = textOf(binding.phoneInput.getText());
+        String address = textOf(binding.addressInput.getText());
+        binding.phoneLayout.setError(null);
+        binding.addressLayout.setError(null);
+        if (!phone.matches("^\\+[1-9]\\d{7,14}$")) {
+            binding.phoneLayout.setError(getString(R.string.validation_phone));
+            return;
+        }
+        if (address.length() < 5 || address.length() > 200) {
+            binding.addressLayout.setError(getString(R.string.validation_required));
+            return;
+        }
+        updateRequested = true;
+        viewModel.update(phone, address);
+    }
+
+    private void render(UiState<CustomerProfile> state) {
+        boolean loading = state.getStatus() == UiState.Status.LOADING;
+        binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
+        binding.saveButton.setEnabled(!loading);
+        if (state.getStatus() == UiState.Status.ERROR) {
+            binding.errorText.setText(getString(R.string.error_message_format,
+                    state.getError().getUserMessage()));
+            binding.errorText.setVisibility(View.VISIBLE);
+        } else if (state.getStatus() == UiState.Status.SUCCESS) {
+            binding.errorText.setVisibility(View.GONE);
+            binding.contentGroup.setVisibility(View.VISIBLE);
+            CustomerProfile profile = state.getData();
+            binding.customerIdText.setText(getString(R.string.customer_id_label, profile.getCustomerId()));
+            binding.fullNameText.setText(profile.getFullName());
+            binding.dateOfBirthText.setText(profile.getDateOfBirth());
+            binding.phoneInput.setText(profile.getPhone());
+            binding.addressInput.setText(profile.getAddress());
+            if (updateRequested) {
+                updateRequested = false;
+                Snackbar.make(binding.getRoot(), R.string.profile_updated, Snackbar.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    private static String textOf(CharSequence value) {
+        return value == null ? "" : value.toString().trim();
+    }
+
+    @Override
+    public void onDestroyView() {
+        binding = null;
+        super.onDestroyView();
+    }
+}

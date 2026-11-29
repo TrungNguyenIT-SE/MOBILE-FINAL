@@ -1,0 +1,27 @@
+{
+  "name": "tnbank-cloudflare-worker",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy:dev": "wrangler deploy --env=\"\"",
+    "deploy:staging": "wrangler deploy --env staging",
+    "deploy:prod": "wrangler deploy --env production",
+    "test": "node --test test/validation.test.js test/firestore-codec.test.js test/security.test.js test/accounting.test.js test/transaction-management.test.js test/utility-management.test.js test/navigation-management.test.js test/ai-chat.test.js",
+    "test:rules": "firebase emulators:exec --only firestore \"node --test test/firestore-rules.test.js\" --project demo-tnbank",
+    "test:integration": "firebase emulators:exec --only auth,firestore \"node --test test/emulator-integration.test.js\" --project demo-tnbank",
+    "lint": "eslint .",
+    "smoke:cloud": "node scripts/cloud-smoke.js",
+    "bootstrap:officer": "node scripts/bootstrap-officer.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@firebase/rules-unit-testing": "6.0.0",
+    "eslint": "10.15.0",
+    "firebase": "13.4.0",
+    "firebase-admin": "14.5.1",
+    "firebase-tools": "15.37.0",
+    "wrangler": "^4.168.0"
+  }
+}

@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main_nav_graph"
+    app:startDestination="@id/splashFragment">
+
+    <fragment
+        android:id="@+id/splashFragment"
+        android:name="com.tnbank.mobile.ui.splash.SplashFragment"
+        android:label="@string/app_name">
+        <action
+            android:id="@+id/action_splashFragment_to_loginFragment"
+            app:destination="@id/loginFragment"
+            app:enterAnim="@anim/fade_in"
+            app:exitAnim="@anim/fade_out"
+            app:popUpTo="@id/splashFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="com.tnbank.mobile.ui.auth.LoginFragment"
+        android:label="@string/login_title" />
+
+    <fragment
+        android:id="@+id/customerDashboardFragment"
+        android:name="com.tnbank.mobile.ui.customer.CustomerDashboardFragment"
+        android:label="@string/customer_dashboard_title">
+        <deepLink app:uri="tnbank://accounts" />
+        <action
+            android:id="@+id/action_customerDashboardFragment_to_customerProfileFragment"
+            app:destination="@id/customerProfileFragment" />
+        <action
+            android:id="@+id/action_customerDashboardFragment_to_securityFragment"
+            app:destination="@id/securityFragment" />
+        <action
+            android:id="@+id/action_customerDashboardFragment_to_accountDetailFragment"
+            app:destination="@id/accountDetailFragment" />
+        <action
+            android:id="@+id/action_customerDashboardFragment_to_transferFragment"
+            app:destination="@id/transferFragment" />
+        <action
+            android:id="@+id/action_customerDashboardFragment_to_utilitiesFragment"
+            app:destination="@id/utilitiesFragment" />
+        <action
+            android:id="@+id/action_customerDashboardFragment_to_branchMapFragment"
+            app:destination="@id/branchMapFragment" />
+        <action
+            android:id="@+id/action_customerDashboardFragment_to_chatFragment"
+            app:destination="@id/chatFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/customerProfileFragment"
+        android:name="com.tnbank.mobile.ui.customer.CustomerProfileFragment"
+        android:label="@string/profile_title" />
+
+    <fragment
+        android:id="@+id/officerDashboardFragment"
+        android:name="com.tnbank.mobile.ui.officer.OfficerDashboardFragment"
+        android:label="@string/officer_dashboard_title">
+        <action
+            android:id="@+id/action_officerDashboardFragment_to_kycReviewFragment"
+            app:destination="@id/kycReviewFragment" />
+        <action
+            android:id="@+id/action_officerDashboardFragment_to_savingsPolicyFragment"
+            app:destination="@id/savingsPolicyFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/securityFragment"
+        android:name="com.tnbank.mobile.ui.security.SecurityFragment"
+        android:label="@string/security_ekyc" />
+
+    <fragment
+        android:id="@+id/kycReviewFragment"
+        android:name="com.tnbank.mobile.ui.security.KycReviewFragment"
+        android:label="@string/kyc_review" />
+
+    <fragment
+        android:id="@+id/accountDetailFragment"
+        android:name="com.tnbank.mobile.ui.accounts.AccountDetailFragment"
+        android:label="@string/account_detail_title">
+        <argument
+            android:name="accountId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/savingsPolicyFragment"
+        android:name="com.tnbank.mobile.ui.accounts.SavingsPolicyFragment"
+        android:label="@string/savings_policy" />
+
+    <fragment android:id="@+id/transferFragment"
+        android:name="com.tnbank.mobile.ui.transactions.TransferFragment"
+        android:label="@string/transfer_title">
+        <deepLink app:uri="tnbank://transfer" />
+    </fragment>
+
+    <fragment android:id="@+id/utilitiesFragment"
+        android:name="com.tnbank.mobile.ui.utilities.UtilitiesFragment"
+        android:label="@string/utilities_title">
+        <argument android:name="category" app:argType="string" android:defaultValue="" />
+        <deepLink app:uri="tnbank://utilities/{category}" />
+    </fragment>
+
+    <fragment android:id="@+id/branchMapFragment"
+        android:name="com.tnbank.mobile.ui.navigation.BranchMapFragment"
+        android:label="@string/branch_map_title">
+        <deepLink app:uri="tnbank://branches" />
+    </fragment>
+
+    <fragment android:id="@+id/chatFragment"
+        android:name="com.tnbank.mobile.ui.chat.ChatFragment"
+        android:label="@string/chat_title" />
+
+</navigation>

@@ -1,0 +1,141 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function currentUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function activeUser() {
+      return signedIn()
+        && currentUser().status == 'ACTIVE'
+        && currentUser().role == request.auth.token.role;
+    }
+
+    function isOwner(uid) {
+      return activeUser() && request.auth.uid == uid;
+    }
+
+    function isOfficer() {
+      return activeUser() && request.auth.token.role == 'OFFICER';
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update, delete: if false;
+    }
+
+    match /customerProfiles/{uid} {
+      allow read: if isOwner(uid);
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['phone', 'address', 'updatedAt'])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() >= 8
+        && request.resource.data.phone.size() <= 16
+        && request.resource.data.address is string
+        && request.resource.data.address.size() >= 5
+        && request.resource.data.address.size() <= 200
+        && request.resource.data.updatedAt == request.time;
+      allow create, delete: if false;
+    }
+
+    match /officerProfiles/{uid} {
+      allow read: if isOwner(uid) && isOfficer();
+      allow create, update, delete: if false;
+    }
+
+    match /bankAccounts/{accountId} {
+      allow read: if activeUser() && resource.data.ownerId == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /transactions/{transactionId} {
+      allow read, write: if false;
+    }
+
+    match /ledgerEntries/{entryId} {
+      allow read, write: if false;
+    }
+
+    match /savingsPolicies/{policyId} {
+      allow read, write: if false;
+    }
+
+    match /mortgageSchedules/{scheduleId} {
+      allow read, write: if false;
+    }
+
+    match /transferIntents/{transferId} {
+      allow read, write: if false;
+    }
+
+    match /beneficiaries/{beneficiaryId} {
+      allow read, write: if false;
+    }
+
+    match /faceVerifications/{verificationId} {
+      allow read, write: if false;
+    }
+
+    match /paymentIntents/{paymentId} {
+      allow read, write: if false;
+    }
+
+    match /webhookEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /utilityOrders/{orderId} {
+      allow read, write: if false;
+    }
+
+    match /utilityProviderEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /branches/{branchId} {
+      allow read, write: if false;
+    }
+
+    match /chatSessions/{sessionId} { allow read, write: if false; }
+    match /chatMessages/{messageId} { allow read, write: if false; }
+    match /aiMetrics/{metricId} { allow read, write: if false; }
+    match /systemState/{stateId} { allow read, write: if false; }
+
+    match /auditLogs/{logId} {
+      allow read: if isOfficer();
+      allow create, update, delete: if false;
+    }
+
+    match /operationKeys/{operationId} {
+      allow read, write: if false;
+    }
+
+    // eKYC images are private Workers KV values. Metadata, OTP hashes and one-time
+    // consumption markers are available only through the authenticated Worker.
+    match /kycSubmissions/{submissionId} {
+      allow read, write: if false;
+    }
+
+    match /authChallenges/{challengeId} {
+      allow read, write: if false;
+    }
+
+    match /challengeConsumptions/{challengeId} {
+      allow read, write: if false;
+    }
+
+    match /otpRateLimits/{uid} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

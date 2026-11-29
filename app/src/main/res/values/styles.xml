@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ShapeAppearance.TNBank.Small" parent="ShapeAppearance.Material3.Corner.Small">
+        <item name="cornerSize">@dimen/radius_sm</item>
+    </style>
+
+    <style name="ShapeAppearance.TNBank.Medium" parent="ShapeAppearance.Material3.Corner.Medium">
+        <item name="cornerSize">@dimen/radius_md</item>
+    </style>
+
+    <style name="ShapeAppearance.TNBank.Large" parent="ShapeAppearance.Material3.Corner.Large">
+        <item name="cornerSize">@dimen/radius_lg</item>
+    </style>
+
+    <style name="ThemeOverlay.TNBank.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.TNBank.Large</item>
+    </style>
+
+    <style name="Widget.TNBank.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="cornerRadius">@dimen/radius_md</item>
+    </style>
+
+    <style name="Widget.TNBank.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">@dimen/touch_target_min</item>
+        <item name="cornerRadius">@dimen/radius_md</item>
+    </style>
+
+    <style name="Widget.TNBank.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">@dimen/radius_md</item>
+        <item name="boxCornerRadiusTopEnd">@dimen/radius_md</item>
+        <item name="boxCornerRadiusBottomStart">@dimen/radius_md</item>
+        <item name="boxCornerRadiusBottomEnd">@dimen/radius_md</item>
+        <item name="errorEnabled">true</item>
+    </style>
+
+    <style name="TextAppearance.TNBank.ScreenTitle" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.TNBank.SectionTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textColor">?attr/colorOnSurface</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.TNBank.Supporting" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/tnbank_text_secondary</item>
+    </style>
+
+    <style name="TextAppearance.TNBank.Error" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/tnbank_error</item>
+    </style>
+
+    <style name="Widget.TNBank.Status.Error" parent="">
+        <item name="android:background">@color/tnbank_error_container</item>
+        <item name="android:textColor">@color/tnbank_on_error_container</item>
+        <item name="android:padding">@dimen/space_md</item>
+        <item name="android:accessibilityLiveRegion">assertive</item>
+    </style>
+
+    <style name="Widget.TNBank.Status.Warning" parent="">
+        <item name="android:background">@color/tnbank_warning_container</item>
+        <item name="android:textColor">@color/tnbank_on_warning_container</item>
+        <item name="android:padding">@dimen/space_md</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+    </style>
+
+    <style name="Widget.TNBank.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="shapeAppearance">@style/ShapeAppearance.TNBank.Medium</item>
+    </style>
+</resources>

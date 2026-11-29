@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "tnbank-c223d",
+    "dev": "tnbank-c223d",
+    "staging": "tnbank-staging",
+    "prod": "tnbank-production"
+  }
+}

@@ -1,0 +1,40 @@
+# Android/Gradle
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing and secrets
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+.env
+.env.*
+!.env.example
+
+# Environment-specific Firebase configuration
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+
+# Local tooling
+.tmp_tools/
+**/node_modules/
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+service-account*.json
+serviceAccount*.json
+.dev.vars
+.wrangler/

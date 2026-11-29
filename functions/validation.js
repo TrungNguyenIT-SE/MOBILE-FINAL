@@ -1,0 +1,92 @@
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\+[1-9]\d{7,14}$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
+
+function requireString(value, field, min, max) {
+  if (typeof value !== "string") {
+    throw new Error(`${field} must be a string`);
+  }
+  const normalized = value.trim();
+  if (normalized.length < min || normalized.length > max) {
+    throw new Error(`${field} length is invalid`);
+  }
+  return normalized;
+}
+
+export function normalizeEmail(value) {
+  const email = requireString(value, "email", 5, 254).toLowerCase();
+  if (!EMAIL_PATTERN.test(email)) {
+    throw new Error("email is invalid");
+  }
+  return email;
+}
+
+export function normalizePhone(value) {
+  const phone = requireString(value, "phone", 8, 16).replace(/[\s-]/g, "");
+  if (!PHONE_PATTERN.test(phone)) {
+    throw new Error("phone must use E.164 format");
+  }
+  return phone;
+}
+
+function normalizeDate(value) {
+  const date = requireString(value, "dateOfBirth", 10, 10);
+  if (!DATE_PATTERN.test(date)) {
+    throw new Error("dateOfBirth must use YYYY-MM-DD");
+  }
+  const [year, month, day] = date.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  const currentYear = new Date().getUTCFullYear();
+  if (year < 1900 || year > currentYear || parsed.getUTCFullYear() !== year ||
+      parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+    throw new Error("dateOfBirth is not a valid calendar date");
+  }
+  return date;
+}
+
+function validatePassword(value) {
+  const password = requireString(value, "temporaryPassword", 12, 128);
+  if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) ||
+      !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+    throw new Error("temporaryPassword does not satisfy the password policy");
+  }
+  return password;
+}
+
+export function validateCustomerInput(data) {
+  const requestId = requireString(data.requestId, "requestId", 16, 64);
+  if (!REQUEST_ID_PATTERN.test(requestId)) {
+    throw new Error("requestId contains unsupported characters");
+  }
+  return {
+    requestId,
+    email: normalizeEmail(data.email),
+    temporaryPassword: validatePassword(data.temporaryPassword),
+    fullName: requireString(data.fullName, "fullName", 2, 100),
+    dateOfBirth: normalizeDate(data.dateOfBirth),
+    phone: normalizePhone(data.phone),
+    address: requireString(data.address, "address", 5, 200),
+  };
+}
+
+export function validateProfilePatch(data) {
+  const patch = {};
+  if (Object.prototype.hasOwnProperty.call(data, "fullName")) {
+    patch.fullName = requireString(data.fullName, "fullName", 2, 100);
+  }
+  if (Object.prototype.hasOwnProperty.call(data, "dateOfBirth")) {
+    patch.dateOfBirth = normalizeDate(data.dateOfBirth);
+  }
+  if (Object.prototype.hasOwnProperty.call(data, "phone")) {
+    patch.phone = normalizePhone(data.phone);
+  }
+  if (Object.prototype.hasOwnProperty.call(data, "address")) {
+    patch.address = requireString(data.address, "address", 5, 200);
+  }
+  if (Object.keys(patch).length === 0) {
+    throw new Error("profile patch is empty");
+  }
+  return patch;
+}
+

@@ -1,0 +1,71 @@
+name = "tnbank-api-dev"
+main = "index.js"
+compatibility_date = "2026-11-25"
+workers_dev = true
+preview_urls = false
+
+[vars]
+FIREBASE_PROJECT_ID = "tnbank-c223d"
+OTP_DEMO_MODE = "true"
+HIGH_VALUE_THRESHOLD_MINOR = "10000000"
+MAX_DEPOSIT_MINOR = "100000000"
+MAX_WITHDRAWAL_MINOR = "20000000"
+DAILY_WITHDRAWAL_MINOR = "50000000"
+MAX_TRANSFER_MINOR = "50000000"
+DAILY_TRANSFER_MINOR = "100000000"
+ROUTE_API_BASE_URL = "https://valhalla1.openstreetmap.de"
+GROQ_MODEL = "openai/gpt-oss-20b"
+CLOUDFLARE_ACCOUNT_ID = "ce87b710079e38663547056cd3bd1629"
+CLOUDFLARE_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+GROQ_CIRCUIT_TTL_MS = "60000"
+GROQ_SHORT_RETRY_MS = "1000"
+
+[[kv_namespaces]]
+binding = "KYC_IMAGES"
+id = "7f8babc1bbd04c7cb2414990b397533c"
+
+[env.staging]
+name = "tnbank-api-staging"
+preview_urls = false
+[env.staging.vars]
+FIREBASE_PROJECT_ID = "tnbank-staging"
+OTP_DEMO_MODE = "true"
+HIGH_VALUE_THRESHOLD_MINOR = "10000000"
+MAX_DEPOSIT_MINOR = "100000000"
+MAX_WITHDRAWAL_MINOR = "20000000"
+DAILY_WITHDRAWAL_MINOR = "50000000"
+MAX_TRANSFER_MINOR = "50000000"
+DAILY_TRANSFER_MINOR = "100000000"
+ROUTE_API_BASE_URL = "https://valhalla1.openstreetmap.de"
+GROQ_MODEL = "openai/gpt-oss-20b"
+CLOUDFLARE_ACCOUNT_ID = "ce87b710079e38663547056cd3bd1629"
+CLOUDFLARE_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+GROQ_CIRCUIT_TTL_MS = "60000"
+GROQ_SHORT_RETRY_MS = "1000"
+
+[[env.staging.kv_namespaces]]
+binding = "KYC_IMAGES"
+id = "201b4e7e0072402aa87e5f9acbe69c56"
+
+[env.production]
+name = "tnbank-api-production"
+preview_urls = false
+[env.production.vars]
+FIREBASE_PROJECT_ID = "tnbank-production"
+OTP_DEMO_MODE = "false"
+HIGH_VALUE_THRESHOLD_MINOR = "10000000"
+MAX_DEPOSIT_MINOR = "100000000"
+MAX_WITHDRAWAL_MINOR = "20000000"
+DAILY_WITHDRAWAL_MINOR = "50000000"
+MAX_TRANSFER_MINOR = "50000000"
+DAILY_TRANSFER_MINOR = "100000000"
+ROUTE_API_BASE_URL = "https://valhalla1.openstreetmap.de"
+GROQ_MODEL = "openai/gpt-oss-20b"
+CLOUDFLARE_ACCOUNT_ID = "ce87b710079e38663547056cd3bd1629"
+CLOUDFLARE_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct"
+GROQ_CIRCUIT_TTL_MS = "60000"
+GROQ_SHORT_RETRY_MS = "1000"
+
+[[env.production.kv_namespaces]]
+binding = "KYC_IMAGES"
+id = "c4a8701ea188422db8bb3277d4d655eb"
