@@ -29,6 +29,7 @@ Ngày xác minh: 29/11/2026.
 - Firebase Emulator integration: 1/1 đạt; seed 5 branch, đánh giá 3 route và chọn branch có walking distance ngắn hơn dù không dựa vào thứ tự Haversine.
 - Worker ESLint: đạt.
 - Android `assembleDebug`, `assembleStaging`, `testDebugUnitTest`, `lintDebug`: đạt sau chuyển đổi MapLibre.
+- [GitHub Actions run #5](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46249253109) đạt trên commit `379a530`: Android build/unit/lint, Worker unit/lint và Firebase emulator integration đều xanh.
 - Connected instrumentation tests đạt 6/6; debug APK cold-start thành công và `libmaplibre.so` nạp trên emulator x86_64, không có fatal/native crash.
 - Static scan xác nhận không còn `play-services-maps`, `com.google.android.geo.API_KEY`, `MAPS_API_KEY` hoặc `google_maps_key` trong source/config hoạt động.
 - Valhalla live smoke trả distance, time và encoded shape cho route đi bộ TP.HCM.
