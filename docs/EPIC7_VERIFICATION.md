@@ -42,6 +42,7 @@ Ngày xác minh: 28/11/2026.
 - Live primary route trả `provider=GROQ`, có nội dung và không cần fallback.
 - Live fallback route với circuit Groq mở trả `provider=CLOUDFLARE`, `fallbackReason=GROQ_CIRCUIT_OPEN` và có nội dung.
 - Deployment sau cập nhật model: Dev `c93f6d25-43e3-4915-a316-e51b675ef6a2`, Staging `96162c38-c22c-4212-baff-582f7c1549d4`, Production `aeadefaf-bf13-4b56-97e0-f23d914df4b3`.
+- GitHub Actions run #4 cho commit live-AI `8cf0cfb` xanh toàn bộ Worker/Rules/integration/Android build và artifacts.
 
 ## Live provider credentials và smoke
 

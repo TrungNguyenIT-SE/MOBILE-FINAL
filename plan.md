@@ -4,7 +4,7 @@
 > Nền tảng: Android native, Java, XML  
 > Quy mô nhóm: 2-3 thành viên  
 > Ngày lập kế hoạch: 24/11/2026  
-> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone và GitHub Actions run #3 attempt 2 đều xanh. Groq primary + Cloudflare Workers AI fallback đã cấu hình/deploy/smoke live cả ba environment. Còn manual authenticated cloud/device/TalkBack evidence, Google Maps API key, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.  
+> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone và [GitHub Actions run #4](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46246653936) đều xanh. Groq primary + Cloudflare Workers AI fallback đã cấu hình/deploy/smoke live cả ba environment. Còn manual authenticated cloud/device/TalkBack evidence, Google Maps API key, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.  
 > Nguồn yêu cầu: [FinalProject_2026_2027.pdf](./FinalProject_2026_2027.pdf) và [Marking.xlsx](./Marking.xlsx)
 
 ## 1. Mục đích của tài liệu
@@ -1129,7 +1129,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 - [x] Firebase Development/Staging/Production tách build type và project.
 - [x] Firebase Spark Auth/Firestore + Cloudflare Worker/KV baseline và secrets đã deploy Dev/Staging/Production.
 - [x] Security Rules deny-by-default, owner/role allowlist và emulator tests.
-- [x] CI workflow build/lint/unit/Rules/integration đã xanh tại run #3 attempt 2; Actions secret Firebase debug đã cấu hình và APK/report artifact đã upload.
+- [x] CI workflow build/lint/unit/Rules/integration đã xanh tại run #3 attempt 2 và run #4 sau cấu hình live AI; Actions secret Firebase debug đã cấu hình và APK/report artifact đã upload.
 - [ ] Seed/reset demo.
 - [x] Vertical slice login -> role -> dashboard -> profile chạy được và có connected navigation tests.
 
@@ -1254,7 +1254,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 28/11/2026 | EPIC 6 dùng Google Maps SDK/Fused Location trên Android và Valhalla pedestrian routing qua Worker | Haversine chỉ shortlist; quyết định cuối bằng walking distance; không nhúng route credential, có fallback khi location/provider lỗi | Theo yêu cầu người dùng | 24 unit tests, lint, emulator, Android build/lint đạt; Worker + Rules deploy 3/3; Valhalla live smoke đạt; chờ Maps API key có billing/restriction và manual evidence |
 | 28/11/2026 | EPIC 7 dùng Groq primary → Cloudflare Workers AI fallback → rule-based safety net | Fallback tuần tự theo status, retry-after, persistent circuit breaker, server intent/deep-link allowlist, redaction và controlled aggregate tool | Theo yêu cầu người dùng | 38 unit tests/lint đạt; secrets có ở 3/3 environment; live Groq và circuit-open Cloudflare fallback đạt; thay model Cloudflare đã deprecated bằng `@cf/google/gemma-4-26b-a4b-it`; Worker deploy/health 3/3 đạt; còn authenticated Android/device evidence |
 | 29/11/2026 | EPIC 8 chuẩn hóa Material 3 design tokens, privacy-by-default và accessibility state | UI ngân hàng phải đọc được, không lộ dữ liệu mặc định, dùng được khi font/màn hình thay đổi và không phụ thuộc màu | Theo yêu cầu người dùng | Build/unit/lint và 6/6 connected tests đạt; contrast AA; AVD hierarchy 3 cấu hình đạt; còn manual TalkBack/Accessibility Scanner và screenshot thiết bị thật trước release |
-| 29/11/2026 | Chọn GitHub remote `TrungNguyenIT-SE/MOBILE-FINAL`, initial push commit `4e19450` và đồng bộ backlog/checklist theo implementation/evidence thực tế | Kế hoạch tuần/master checklist còn nhiều mục stale dù EPIC 0-8 đã có code/test/deploy | Theo yêu cầu người dùng | Clean clone và Actions run #3 attempt 2 xanh; live AI hoàn tất sau đó; giữ `[-]` cho Maps credential, authenticated device evidence, release và submission docs |
+| 29/11/2026 | Chọn GitHub remote `TrungNguyenIT-SE/MOBILE-FINAL`, initial push commit `4e19450` và đồng bộ backlog/checklist theo implementation/evidence thực tế | Kế hoạch tuần/master checklist còn nhiều mục stale dù EPIC 0-8 đã có code/test/deploy | Theo yêu cầu người dùng | Clean clone, Actions run #3 và run #4 sau live AI đều xanh; giữ `[-]` cho Maps credential, authenticated device evidence, release và submission docs |
 
 Tiến độ tổng thể:
 
