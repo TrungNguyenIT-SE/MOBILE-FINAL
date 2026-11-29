@@ -31,6 +31,7 @@ import com.tnbank.mobile.domain.model.Branch;
 import com.tnbank.mobile.domain.model.RoutePoint;
 import com.tnbank.mobile.domain.model.UserRole;
 
+import org.maplibre.android.MapLibre;
 import org.maplibre.android.annotations.MarkerOptions;
 import org.maplibre.android.annotations.PolylineOptions;
 import org.maplibre.android.camera.CameraUpdateFactory;
@@ -66,6 +67,9 @@ public final class BranchMapFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        // Keep native map initialization scoped to the feature that needs it so app
+        // startup and authentication do not depend on the map renderer.
+        MapLibre.getInstance(requireContext().getApplicationContext());
         binding = FragmentBranchMapBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }

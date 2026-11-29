@@ -37,8 +37,6 @@ public final class RootNavigator {
                 && controller.getCurrentDestination().getId() == destination) return;
         NavOptions options = new NavOptions.Builder()
                 .setPopUpTo(controller.getGraph().getStartDestinationId(), true)
-                .setEnterAnim(R.anim.fade_in)
-                .setExitAnim(R.anim.fade_out)
                 .build();
         controller.navigate(destination, null, options);
     }

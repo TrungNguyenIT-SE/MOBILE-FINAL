@@ -5,6 +5,7 @@ Ngày xác minh: 29/11/2026.
 ## Phạm vi triển khai
 
 - Android MapLibre Native 13.7.1 + Fused Location Provider; không cần Google Cloud Billing hoặc Maps API key.
+- MapLibre được khởi tạo lazy khi mở màn hình chi nhánh, không tải native map renderer trong luồng khởi động/đăng nhập.
 - Basemap demo dùng style `https://demotiles.maplibre.org/style.json` với dữ liệu OpenStreetMap; UI hiển thị attribution `© OpenStreetMap contributors · MapLibre` và mở trang bản quyền khi chạm.
 - Xin `ACCESS_FINE_LOCATION` khi mở màn hình, có rationale, từ chối vẫn dùng fallback trung tâm TP.HCM.
 - Nhận biết location service đang tắt và mở màn hình Settings; xử lý null/current-location error.
@@ -31,6 +32,7 @@ Ngày xác minh: 29/11/2026.
 - Android `assembleDebug`, `assembleStaging`, `testDebugUnitTest`, `lintDebug`: đạt sau chuyển đổi MapLibre.
 - [GitHub Actions run #5](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46249253109) đạt trên commit `379a530`: Android build/unit/lint, Worker unit/lint và Firebase emulator integration đều xanh.
 - Connected instrumentation tests đạt 6/6; debug APK cold-start thành công và `libmaplibre.so` nạp trên emulator x86_64, không có fatal/native crash.
+- Regression khởi động màn hình đen trên AVD API 36 đã được sửa bằng cách bỏ fade animation ở root navigation; cold-start hiển thị Login không cần tương tác và 6/6 connected tests vẫn đạt.
 - Static scan xác nhận không còn `play-services-maps`, `com.google.android.geo.API_KEY`, `MAPS_API_KEY` hoặc `google_maps_key` trong source/config hoạt động.
 - Valhalla live smoke trả distance, time và encoded shape cho route đi bộ TP.HCM.
 - Worker/Firestore Rules đã deploy Dev/Staging/Production; cloud health và unauthenticated route/branch checks đạt 3/3.
