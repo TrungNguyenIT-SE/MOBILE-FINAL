@@ -397,7 +397,7 @@ Checklist:
 Acceptance:
 
 - [x] Clean clone từ GitHub đã cài dependency, đạt 38/38 Worker unit test + lint và Android `testDebugUnitTest lintDebug assembleDebug` ngày 29/11/2026 sau khi cấp local Firebase debug config/SDK path theo hướng dẫn.
-- [-] GitHub Actions run #1 đã phát hiện `setup-android@v3` không tương thích Node.js 24; workflow đã nâng lên v4. Chờ run kế tiếp, cấu hình repository secret `FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64` và xác nhận CI xanh.
+- [-] GitHub Actions run #1 phát hiện `setup-android@v3` không tương thích Node.js 24; run #2 qua Android setup nhưng phát hiện Node 22/npm 10 không khớp Firebase engine/lockfile. Workflow đã nâng Android action v4 và khóa Node 24.13/npm 11; chờ run kế tiếp, repository secret `FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64` và CI xanh.
 - [x] App mở được splash -> login, không crash. Đã cold-start APK debug trên emulator, xác nhận Login hiển thị và không có fatal log ngày 25/11/2026.
 
 Kết quả kiểm chứng chi tiết: `docs/EPIC0_VERIFICATION.md`.
@@ -1129,7 +1129,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 - [x] Firebase Development/Staging/Production tách build type và project.
 - [x] Firebase Spark Auth/Firestore + Cloudflare Worker/KV baseline và secrets đã deploy Dev/Staging/Production.
 - [x] Security Rules deny-by-default, owner/role allowlist và emulator tests.
-- [-] CI workflow build/lint/unit/Rules/integration đã được trigger; run #1 dừng ở `setup-android@v3` và đã sửa bằng v4; chờ GitHub secret `FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64` + run xanh.
+- [-] CI workflow build/lint/unit/Rules/integration đã được trigger; run #1 sửa Android action v3 → v4, run #2 sửa Node 22/npm 10 → Node 24.13/npm 11; chờ GitHub secret `FIREBASE_DEBUG_GOOGLE_SERVICES_JSON_BASE64` + run xanh.
 - [ ] Seed/reset demo.
 - [x] Vertical slice login -> role -> dashboard -> profile chạy được và có connected navigation tests.
 
