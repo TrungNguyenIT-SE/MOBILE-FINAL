@@ -39,12 +39,15 @@ Ngày xác minh: 28/11/2026.
 - Firebase Emulator integration đạt: session/history, redaction persisted, monthly summary, deep links và cross-user denial.
 - Worker ESLint đạt; Android assemble/unit/lint đạt.
 - Worker + Firestore Rules deploy Dev/Staging/Production; health và unauthenticated chat smoke đạt 3/3.
+- Live primary route trả `provider=GROQ`, có nội dung và không cần fallback.
+- Live fallback route với circuit Groq mở trả `provider=CLOUDFLARE`, `fallbackReason=GROQ_CIRCUIT_OPEN` và có nội dung.
+- Deployment sau cập nhật model: Dev `c93f6d25-43e3-4915-a316-e51b675ef6a2`, Staging `96162c38-c22c-4212-baff-582f7c1549d4`, Production `aeadefaf-bf13-4b56-97e0-f23d914df4b3`.
 
-## Live provider credentials còn thiếu
+## Live provider credentials và smoke
 
-Hiện cả ba Worker chưa có `GROQ_API_KEY` và `CLOUDFLARE_API_TOKEN`. Vì vậy cloud chat đang trả `RULE_BASED` an toàn; không giả lập rằng live AI đã chạy.
+Ngày 29/11/2026, cả ba Worker đã có `GROQ_API_KEY` và `CLOUDFLARE_API_TOKEN`. Live provider smoke xác nhận Groq `openai/gpt-oss-20b` và Cloudflare Workers AI `@cf/google/gemma-4-26b-a4b-it` đều trả nội dung; model Cloudflare cũ `@cf/meta/llama-3.1-8b-instruct` đã bị loại bỏ và trả HTTP 410 nên không còn được sử dụng.
 
-Sau khi tạo Groq API key và Cloudflare token có quyền **Account → Workers AI → Read** tối thiểu, cấu hình riêng từng environment:
+Cloudflare token dùng quyền giới hạn **Workers AI → Read** và **Workers AI → Edit**. Khi xoay vòng khóa, cấu hình riêng từng environment bằng các lệnh sau:
 
 ```powershell
 cd functions
@@ -56,12 +59,13 @@ npx wrangler secret put GROQ_API_KEY --env production
 npx wrangler secret put CLOUDFLARE_API_TOKEN --env production
 ```
 
-Không lưu giá trị vào `wrangler.toml`, `local.properties`, APK, Git hoặc ảnh chụp báo cáo. Sau khi cấu hình cần smoke:
+Không lưu giá trị vào `wrangler.toml`, `local.properties`, APK, Git hoặc ảnh chụp báo cáo. Smoke ngày 29/11/2026 đạt:
 
 1. Groq success → `provider=GROQ`, Cloudflare không có request.
 2. Groq quota/rate limit → `provider=CLOUDFLARE`, có `fallbackReason`.
-3. Chờ hơn 60 giây → request mới tự probe Groq.
-4. Kiểm tra metric không chứa prompt/PII.
+3. Circuit mở → live Cloudflare xử lý thành công; unit test xác nhận hết TTL request mới tự probe Groq.
+4. Secret list của cả ba environment có đủ hai tên secret nhưng không hiển thị giá trị.
+5. Health và unauthenticated chat denial đạt 3/3 sau deploy; authenticated Android/device evidence vẫn thực hiện ở regression cuối.
 
 Tài liệu chính thức:
 
