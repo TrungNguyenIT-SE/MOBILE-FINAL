@@ -33,6 +33,7 @@ Ngày xác minh: 29/11/2026.
 - [GitHub Actions run #5](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46249253109) đạt trên commit `379a530`: Android build/unit/lint, Worker unit/lint và Firebase emulator integration đều xanh.
 - Connected instrumentation tests đạt 6/6; debug APK cold-start thành công và `libmaplibre.so` nạp trên emulator x86_64, không có fatal/native crash.
 - Regression khởi động màn hình đen trên AVD API 36 đã được sửa bằng cách bỏ fade animation ở root navigation; cold-start hiển thị Login không cần tương tác và 6/6 connected tests vẫn đạt.
+- [GitHub Actions run #6](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46250456922) đạt trên commit sửa lỗi `e48957f`.
 - Static scan xác nhận không còn `play-services-maps`, `com.google.android.geo.API_KEY`, `MAPS_API_KEY` hoặc `google_maps_key` trong source/config hoạt động.
 - Valhalla live smoke trả distance, time và encoded shape cho route đi bộ TP.HCM.
 - Worker/Firestore Rules đã deploy Dev/Staging/Production; cloud health và unauthenticated route/branch checks đạt 3/3.
