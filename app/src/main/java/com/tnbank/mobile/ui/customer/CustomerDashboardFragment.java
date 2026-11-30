@@ -5,14 +5,12 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
-import androidx.core.content.ContextCompat;
 
 import com.google.android.material.card.MaterialCardView;
 import com.tnbank.mobile.R;
@@ -22,6 +20,7 @@ import com.tnbank.mobile.domain.model.BankAccount;
 import com.tnbank.mobile.domain.account.AccountDisplayRules;
 import com.tnbank.mobile.domain.model.CustomerHomeData;
 import com.tnbank.mobile.domain.model.UserRole;
+import com.tnbank.mobile.ui.accounts.AccountCardFactory;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 import com.tnbank.mobile.ui.common.FeedbackRenderer;
 import com.tnbank.mobile.ui.security.KycStatusText;
@@ -120,72 +119,18 @@ public final class CustomerDashboardFragment extends Fragment {
         NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("vi-VN"));
         long totalBalance = 0L;
         for (BankAccount account : data.getAccounts()) {
-            totalBalance += account.getBalanceMinor();
+            if (!"MORTGAGE".equals(account.getType())) totalBalance += account.getBalanceMinor();
             String amount = sensitiveVisible
                     ? currency.format(account.getBalanceMinor()) : getString(R.string.masked_balance);
             String accountNumber = sensitiveVisible
                     ? account.getAccountNumber() : AccountDisplayRules.maskAccountNumber(account.getAccountNumber());
 
-            MaterialCardView card = new MaterialCardView(requireContext());
+            MaterialCardView card = AccountCardFactory.create(
+                    requireContext(), account, accountNumber, amount);
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             cardParams.bottomMargin = dp(12);
             card.setLayoutParams(cardParams);
-            card.setRadius(dp(20));
-            card.setCardElevation(dp(1));
-            card.setStrokeWidth(dp(1));
-            card.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.tnbank_outline_variant));
-            card.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.tnbank_surface_container));
-            card.setClickable(true);
-            card.setFocusable(true);
-            card.setContentDescription(getString(R.string.account_accessibility_summary,
-                    account.getType(), account.getStatus(), accountNumber, amount));
-
-            LinearLayout content = new LinearLayout(requireContext());
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(dp(20), dp(18), dp(20), dp(18));
-
-            TextView type = new TextView(requireContext());
-            type.setText(account.getType() + "  •  " + account.getStatus());
-            type.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
-            type.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_teal));
-            type.setTypeface(type.getTypeface(), android.graphics.Typeface.BOLD);
-            content.addView(type);
-
-            TextView balance = new TextView(requireContext());
-            balance.setText(amount);
-            balance.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
-            balance.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_text));
-            balance.setTypeface(balance.getTypeface(), android.graphics.Typeface.BOLD);
-            LinearLayout.LayoutParams balanceParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            balanceParams.topMargin = dp(10);
-            balance.setLayoutParams(balanceParams);
-            content.addView(balance);
-
-            TextView number = new TextView(requireContext());
-            number.setText(accountNumber);
-            number.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-            number.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_text_secondary));
-            LinearLayout.LayoutParams numberParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            numberParams.topMargin = dp(6);
-            number.setLayoutParams(numberParams);
-            content.addView(number);
-
-            if ("CHECKING".equals(account.getType())) {
-                TextView hint = new TextView(requireContext());
-                hint.setText(R.string.checking_account_tap_hint);
-                hint.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelMedium);
-                hint.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_teal));
-                LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                hintParams.topMargin = dp(12);
-                hint.setLayoutParams(hintParams);
-                content.addView(hint);
-            }
-
-            card.addView(content);
             card.setOnClickListener(ignored -> {
                 Bundle arguments = new Bundle();
                 arguments.putString("accountId", account.getId());

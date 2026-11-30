@@ -235,7 +235,7 @@ public final class OfficerDashboardFragment extends Fragment {
         StringBuilder accounts = new StringBuilder();
         for (BankAccount account : overview.getAccounts()) {
             if (accounts.length() > 0) accounts.append('\n');
-            accounts.append(account.getType()).append(" • ")
+            accounts.append(AccountDisplayRules.typeLabel(account.getType())).append(" • ")
                     .append(AccountDisplayRules.maskAccountNumber(account.getAccountNumber()));
         }
         binding.customerAccountsText.setText(accounts.toString());

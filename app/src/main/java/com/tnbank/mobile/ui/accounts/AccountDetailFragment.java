@@ -164,10 +164,15 @@ public final class AccountDetailFragment extends Fragment {
         BankAccount account = detail.getAccount();
         String accountNumber = sensitiveVisible ? account.getAccountNumber()
                 : AccountDisplayRules.maskAccountNumber(account.getAccountNumber());
-        String balance = sensitiveVisible ? AccountDisplayRules.formatVnd(account.getBalanceMinor())
+        long displayedAmount = "MORTGAGE".equals(account.getType())
+                ? detail.getOutstandingPrincipalMinor() : account.getBalanceMinor();
+        String balance = sensitiveVisible ? AccountDisplayRules.formatVnd(displayedAmount)
                 : getString(R.string.masked_balance);
-        binding.commonText.setText(getString(R.string.account_common_detail,
-                account.getType(), account.getStatus(), accountNumber, balance));
+        int summaryTemplate = "MORTGAGE".equals(account.getType())
+                ? R.string.mortgage_common_detail : R.string.account_common_detail;
+        binding.commonText.setBackgroundResource(AccountCardFactory.backgroundFor(account.getType()));
+        binding.commonText.setText(getString(summaryTemplate, AccountDisplayRules.typeLabel(account.getType()),
+                AccountDisplayRules.statusLabel(account.getStatus()), accountNumber, balance));
         binding.checkingGroup.setVisibility("CHECKING".equals(account.getType()) ? View.VISIBLE : View.GONE);
         binding.savingGroup.setVisibility("SAVING".equals(account.getType()) ? View.VISIBLE : View.GONE);
         binding.mortgageGroup.setVisibility("MORTGAGE".equals(account.getType()) ? View.VISIBLE : View.GONE);
@@ -184,7 +189,7 @@ public final class AccountDetailFragment extends Fragment {
             binding.mortgageText.setText(getString(R.string.mortgage_detail,
                     AccountDisplayRules.formatVnd(detail.getOutstandingPrincipalMinor()),
                     AccountDisplayRules.formatVnd(detail.getScheduledPaymentMinor()),
-                    detail.getPaymentFrequency(), payments,
+                    AccountDisplayRules.paymentFrequencyLabel(detail.getPaymentFrequency()), payments,
                     detail.getNextDueDate().isEmpty() ? "—" : detail.getNextDueDate()));
         }
     }
@@ -203,7 +208,8 @@ public final class AccountDetailFragment extends Fragment {
             params.bottomMargin = dp(10);
             row.setLayoutParams(params);
             row.setText(getString(R.string.transaction_item,
-                    transaction.getType(), transaction.getStatus(),
+                    AccountDisplayRules.transactionTypeLabel(transaction.getType()),
+                    AccountDisplayRules.transactionStatusLabel(transaction.getStatus()),
                     AccountDisplayRules.formatTimestamp(transaction.getCreatedAt()),
                     AccountDisplayRules.formatVnd(transaction.getAmountMinor()),
                     AccountDisplayRules.formatVnd(transaction.getBalanceAfterMinor())));

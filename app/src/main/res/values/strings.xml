@@ -42,6 +42,12 @@
     <string name="ekyc_resubmission_required">Cần bổ sung hồ sơ</string>
     <string name="ekyc_status_unknown">Chưa xác định</string>
     <string name="accounts_title">Tài khoản ngân hàng</string>
+    <string name="account_card_bank_label">TNBANK PERSONAL</string>
+    <string name="checking_card_balance">Số dư khả dụng</string>
+    <string name="saving_card_balance">Số dư tiết kiệm</string>
+    <string name="mortgage_card_caption">Khoản vay của bạn</string>
+    <string name="mortgage_card_action">Xem dư nợ và lịch trả nợ</string>
+    <string name="account_card_detail_action">Chi tiết  →</string>
     <string name="accounts_empty">Chưa có tài khoản ngân hàng.</string>
     <string name="account_summary">%1$s • %2$s\nSố tài khoản: %3$s\nSố dư: %4$s</string>
     <string name="phone_hint">Số điện thoại (0… hoặc +84…)</string>
@@ -110,6 +116,7 @@
     <string name="refresh">Làm mới</string>
     <string name="account_detail_title">Chi tiết tài khoản</string>
     <string name="account_common_detail">%1$s • %2$s\nSố tài khoản: %3$s\nSố dư: %4$s</string>
+    <string name="mortgage_common_detail">%1$s • %2$s\nMã khoản vay: %3$s\nDư nợ còn lại: %4$s</string>
     <string name="checking_actions_title">Nạp và rút tiền Checking</string>
     <string name="amount_vnd_hint">Số tiền VND nguyên</string>
     <string name="deposit">Nạp tiền</string>

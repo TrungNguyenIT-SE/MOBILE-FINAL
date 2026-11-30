@@ -1,16 +1,13 @@
 package com.tnbank.mobile.ui.accounts;
 
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -82,42 +79,12 @@ public final class AccountListFragment extends Fragment {
                     : AccountDisplayRules.maskAccountNumber(account.getAccountNumber());
             String amount = sensitiveVisible ? AccountDisplayRules.formatVnd(account.getBalanceMinor())
                     : getString(R.string.masked_balance);
-            MaterialCardView card = new MaterialCardView(requireContext());
+            MaterialCardView card = AccountCardFactory.create(
+                    requireContext(), account, number, amount);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = dp(12);
             card.setLayoutParams(params);
-            card.setRadius(dp(20));
-            card.setCardElevation(dp(1));
-            card.setStrokeWidth(dp(1));
-            card.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.tnbank_outline_variant));
-            card.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.tnbank_surface_container));
-            card.setClickable(true);
-            card.setFocusable(true);
-            card.setContentDescription(getString(R.string.account_accessibility_summary,
-                    account.getType(), account.getStatus(), number, amount));
-
-            LinearLayout content = new LinearLayout(requireContext());
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(dp(20), dp(18), dp(20), dp(18));
-            TextView type = text(account.getType() + "  •  " + account.getStatus(), true);
-            type.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_teal));
-            content.addView(type);
-            TextView balance = text(amount, true);
-            balance.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
-            LinearLayout.LayoutParams balanceParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            balanceParams.topMargin = dp(10);
-            balance.setLayoutParams(balanceParams);
-            content.addView(balance);
-            TextView accountNumber = text(number, false);
-            accountNumber.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_text_secondary));
-            LinearLayout.LayoutParams numberParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            numberParams.topMargin = dp(6);
-            accountNumber.setLayoutParams(numberParams);
-            content.addView(accountNumber);
-            card.addView(content);
             card.setOnClickListener(ignored -> {
                 Bundle arguments = new Bundle();
                 arguments.putString("accountId", account.getId());
@@ -125,15 +92,6 @@ public final class AccountListFragment extends Fragment {
             });
             binding.accountsContainer.addView(card);
         }
-    }
-
-    private TextView text(String value, boolean bold) {
-        TextView text = new TextView(requireContext());
-        text.setText(value);
-        text.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
-        text.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_text));
-        if (bold) text.setTypeface(text.getTypeface(), Typeface.BOLD);
-        return text;
     }
 
     private int dp(int value) {

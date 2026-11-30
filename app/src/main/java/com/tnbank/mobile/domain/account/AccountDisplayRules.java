@@ -53,4 +53,40 @@ public final class AccountDisplayRules {
         if ("BIWEEKLY".equals(frequency)) return 26;
         throw new IllegalArgumentException("Unsupported frequency");
     }
+
+    public static String typeLabel(String type) {
+        if ("CHECKING".equals(type)) return "Tài khoản thanh toán";
+        if ("SAVING".equals(type)) return "Tài khoản tiết kiệm";
+        if ("MORTGAGE".equals(type)) return "Khoản vay thế chấp";
+        return "Tài khoản ngân hàng";
+    }
+
+    public static String statusLabel(String status) {
+        if ("ACTIVE".equals(status)) return "Đang hoạt động";
+        if ("LOCKED".equals(status)) return "Tạm khóa";
+        if ("DISABLED".equals(status)) return "Ngừng hoạt động";
+        if ("CLOSED".equals(status)) return "Đã đóng";
+        return "Chưa xác định";
+    }
+
+    public static String paymentFrequencyLabel(String frequency) {
+        if ("MONTHLY".equals(frequency)) return "Hằng tháng";
+        if ("BIWEEKLY".equals(frequency)) return "Mỗi hai tuần";
+        return "Theo lịch hợp đồng";
+    }
+
+    public static String transactionTypeLabel(String type) {
+        if ("DEPOSIT".equals(type)) return "Nạp tiền";
+        if ("WITHDRAW".equals(type)) return "Rút tiền";
+        if ("TRANSFER".equals(type)) return "Chuyển khoản";
+        return type == null || type.isEmpty() ? "Giao dịch" : type;
+    }
+
+    public static String transactionStatusLabel(String status) {
+        if ("COMPLETED".equals(status)) return "Thành công";
+        if ("PENDING".equals(status)) return "Đang xử lý";
+        if ("FAILED".equals(status)) return "Thất bại";
+        if ("REVERSED".equals(status)) return "Đã hoàn tiền";
+        return status == null || status.isEmpty() ? "Chưa xác định" : status;
+    }
 }

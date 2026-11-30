@@ -450,7 +450,7 @@ Kết quả, giới hạn và blocker để đạt Definition of Done: `docs/EPI
 
 ### EPIC 3 - Account management
 
-- [-] Dashboard hiển thị danh sách account và tổng quan; UI/Worker/emulator đạt, chờ authenticated cloud UI evidence.
+- [-] Dashboard và trang Tài khoản hiển thị ba thẻ premium đồng bộ nhưng có nhận diện riêng: thanh toán navy/teal, tiết kiệm emerald, khoản vay thế chấp tím than; tên loại/trạng thái đều được Việt hóa, số nhạy cảm che mặc định và Mortgage không bị cộng nhầm vào tổng tài sản. UI/Worker/emulator đạt, chờ authenticated cloud UI evidence.
 - [-] Checking detail có số dư, trạng thái, lịch sử, nạp/rút; Customer Home có CTA `Nạp tiền vào Checking` và account card có chỉ dẫn để khách hàng tự tạo số dư qua đúng deposit transaction/ledger, tuyệt đối không gán balance ở Android hoặc sửa tay Firestore. Build/test đạt, chờ cloud manual evidence.
 - [-] Saving detail có số dư, lãi suất hiệu lực, lợi nhuận tháng và lịch sử; công thức/test biên đạt, chờ cloud manual evidence.
 - [-] Mortgage detail có dư nợ, khoản phải trả, tần suất monthly/biweekly, số kỳ/năm và kỳ tiếp theo; build/test đạt, chờ dữ liệu cloud thực tế.
@@ -631,7 +631,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [x] Native Android Splash và in-app Splash dùng cùng brand background/mark tương phản cao, giữ session routing và không còn màn hình trắng/logo chìm; in-app Splash có entrance animation và thời gian hiển thị tối thiểu 1,8 giây ở mỗi lần cold launch để nhận diện thương hiệu không bị lướt qua khi khôi phục session nhanh.
 - [x] Login dùng gradient brand riêng, logo nằm trên white/gold plate nên không hòa vào nền; trust/security cues, password visibility, recover flow, lỗi/loading và edge-to-edge đúng system bar.
 - [x] App shell xử lý inset theo destination và bottom navigation 5 mục thật: Tổng quan, Tài khoản, Thanh toán, Trợ lý, Cá nhân; thanh cao 80dp, icon 24dp và dùng item padding mặc định Material để không cắt nhãn hay chiếm quá nhiều vùng nội dung.
-- [-] Customer Home có greeting, balance hero che mặc định, mã khách hàng/eKYC tách thành hai identity card và status backend được Việt hóa, sáu quick-action card có icon, account cards và banner; còn avatar/notification, carousel, spending insight và recent transactions khi bổ sung data contract.
+- [-] Customer Home có greeting, balance hero che mặc định, mã khách hàng/eKYC tách thành hai identity card và status backend được Việt hóa, sáu quick-action card có icon và ba account card premium theo từng loại. `CHECKING/SAVING/MORTGAGE` chỉ giữ trong data contract; UI hiển thị `Tài khoản thanh toán/Tài khoản tiết kiệm/Khoản vay thế chấp`, status tiếng Việt, màu/icon/nội dung riêng và không cộng Mortgage vào tổng tài sản. Còn avatar/notification, carousel, spending insight và recent transactions khi bổ sung data contract.
 - [x] Banner dùng artwork không chữ; title/body/CTA được dựng bằng Android view.
 - [-] Home giữ loading/empty/error/offline và layout ổn định; còn pull-to-refresh và skeleton.
 

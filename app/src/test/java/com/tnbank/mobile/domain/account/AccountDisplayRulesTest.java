@@ -41,4 +41,16 @@ public final class AccountDisplayRulesTest {
         assertEquals("••••", AccountDisplayRules.maskAccountNumber(""));
         assertEquals("••••", AccountDisplayRules.maskAccountNumber(null));
     }
+
+    @Test
+    public void accountTypesAndStatusesUseFriendlyVietnameseLabels() {
+        assertEquals("Tài khoản thanh toán", AccountDisplayRules.typeLabel("CHECKING"));
+        assertEquals("Tài khoản tiết kiệm", AccountDisplayRules.typeLabel("SAVING"));
+        assertEquals("Khoản vay thế chấp", AccountDisplayRules.typeLabel("MORTGAGE"));
+        assertEquals("Đang hoạt động", AccountDisplayRules.statusLabel("ACTIVE"));
+        assertEquals("Hằng tháng", AccountDisplayRules.paymentFrequencyLabel("MONTHLY"));
+        assertEquals("Mỗi hai tuần", AccountDisplayRules.paymentFrequencyLabel("BIWEEKLY"));
+        assertEquals("Nạp tiền", AccountDisplayRules.transactionTypeLabel("DEPOSIT"));
+        assertEquals("Thành công", AccountDisplayRules.transactionStatusLabel("COMPLETED"));
+    }
 }
