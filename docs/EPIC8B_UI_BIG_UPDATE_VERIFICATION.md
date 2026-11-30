@@ -65,7 +65,8 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
 - Danh sách chi nhánh demo cục bộ hiển thị ngay khi Worker/DNS lỗi; route API lỗi sẽ dựng tuyến và ETA ước tính đến chi nhánh gần nhất với cảnh báo rõ, không giả là route chính xác.
 - Vị trí người dùng/tham chiếu dùng marker tâm tròn navy/teal; chi nhánh dùng ghim vàng có biểu tượng ngân hàng. Legend trên map giúp phân biệt mà không chỉ dựa vào màu; vector được rasterize sang bitmap trước khi giao cho MapLibre.
 - Chat có assistant avatar, actionable suggestion chips, privacy cue và deep-link state; nhãn `Bạn`/`TNBANK Assistant` nằm ngoài bubble, provider routing nội bộ không hiển thị cho người dùng, giá trị chuỗi `null` không còn sinh nút hành động.
-- Officer có brand workspace riêng và quick action; create/search/update/KYC/rate flow giữ nguyên IDs và logic.
+- Officer có brand banner và lưới 4 thẻ nghiệp vụ có icon; create/search form ẩn mặc định, chỉ mở một khu vực theo lựa chọn và giữ state khi xoay màn hình. Create/search/update/KYC/rate contract và role guard không đổi.
+- Password reset dùng branded Material dialog, inline validation + feedback banner và privacy copy; Android đặt Firebase Auth language code `vi`. Template email phía Firebase có checklist riêng trong `docs/FIREBASE_PASSWORD_RESET_BRANDING.md`.
 - Customer Profile có branded hero, avatar initials, identity card và contact card; KYC Review và Savings Policy nhận container/token/component mới.
 
 ## 2. File chính

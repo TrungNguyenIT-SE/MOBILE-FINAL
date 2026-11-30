@@ -10,16 +10,16 @@ import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
-import com.google.android.material.textfield.TextInputEditText;
 import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.di.AppContainer;
 import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentLoginBinding;
+import com.tnbank.mobile.databinding.DialogPasswordResetBinding;
 import com.tnbank.mobile.ui.common.FeedbackRenderer;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 
@@ -66,7 +66,7 @@ public final class LoginFragment extends Fragment {
         });
         viewModel.getRecoveryState().observe(getViewLifecycleOwner(), state -> {
             if (state.getStatus() == UiState.Status.SUCCESS) {
-                Snackbar.make(binding.getRoot(), R.string.password_reset_sent, Snackbar.LENGTH_LONG).show();
+                FeedbackRenderer.success(binding.loginError, R.string.password_reset_sent);
             } else if (state.getStatus() == UiState.Status.ERROR) {
                 showLoginError(state.getError().getUserMessage());
             }
@@ -105,26 +105,38 @@ public final class LoginFragment extends Fragment {
     }
 
     private void showRecoveryDialog() {
-        TextInputEditText input = new TextInputEditText(requireContext());
-        input.setHint(R.string.email_hint);
-        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
-                | android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        input.setText(textOf(binding.emailInput.getText()));
-        int padding = (int) (24 * getResources().getDisplayMetrics().density);
-        input.setPadding(padding, padding / 2, padding, padding / 2);
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.password_reset_title)
-                .setView(input)
+        DialogPasswordResetBinding reset = DialogPasswordResetBinding.inflate(getLayoutInflater());
+        reset.resetEmailInput.setText(textOf(binding.emailInput.getText()));
+        AlertDialog dialog = new MaterialAlertDialogBuilder(requireContext())
+                .setView(reset.getRoot())
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.password_reset_action, (dialog, which) -> {
-                    String email = textOf(input.getText());
-                    if (Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                        viewModel.sendPasswordReset(email);
-                    } else {
-                        FeedbackRenderer.warning(binding.loginError, R.string.error_email_invalid);
-                    }
-                })
-                .show();
+                .setPositiveButton(R.string.password_reset_action, null)
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            View submit = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            submit.setOnClickListener(button -> {
+                String email = textOf(reset.resetEmailInput.getText());
+                reset.resetEmailLayout.setError(null);
+                FeedbackRenderer.hide(reset.resetFeedback);
+                if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                    reset.resetEmailLayout.setError(getString(R.string.error_email_invalid));
+                    FeedbackRenderer.warning(reset.resetFeedback, R.string.error_email_invalid);
+                    reset.resetEmailInput.requestFocus();
+                    return;
+                }
+                viewModel.sendPasswordReset(email);
+                dialog.dismiss();
+            });
+            reset.resetEmailInput.setOnEditorActionListener((input, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_DONE) {
+                    submit.performClick();
+                    return true;
+                }
+                return false;
+            });
+            reset.resetEmailInput.requestFocus();
+        });
+        dialog.show();
     }
 
     private void setLoading(boolean loading) {

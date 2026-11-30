@@ -18,6 +18,9 @@
     <string name="password_reset_title">Khôi phục mật khẩu</string>
     <string name="password_reset_action">Gửi email</string>
     <string name="password_reset_sent">Nếu tài khoản hợp lệ, hướng dẫn khôi phục đã được gửi.</string>
+    <string name="password_reset_secure_label">Khôi phục an toàn</string>
+    <string name="password_reset_description">Nhập email đã đăng ký với TNBANK. Chúng tôi sẽ gửi liên kết để bạn tạo mật khẩu mới.</string>
+    <string name="password_reset_privacy">Vì lý do bảo mật, TNBANK không xác nhận email có tồn tại hay không.</string>
     <string name="offline_message">Thiết bị đang ngoại tuyến. Vui lòng kiểm tra kết nối.</string>
     <string name="retry">Thử lại</string>
     <string name="logout">Đăng xuất</string>
@@ -263,6 +266,14 @@
     <string name="transfer_step_amount">02  SỐ TIỀN VÀ NỘI DUNG</string>
     <string name="transfer_step_confirm">03  XÁC NHẬN VÀ BẢO MẬT</string>
     <string name="officer_workspace_subtitle">Không gian vận hành an toàn cho nhân viên ngân hàng</string>
+    <string name="officer_workspace_eyebrow">TNBANK OPERATIONS</string>
+    <string name="officer_functions_title">Chọn nghiệp vụ</string>
+    <string name="officer_functions_description">Mỗi khu vực được tách riêng để thao tác nhanh và giảm nhầm lẫn.</string>
+    <string name="officer_create_short">Tạo khách hàng</string>
+    <string name="officer_manage_short">Tìm &amp; quản lý</string>
+    <string name="officer_kyc_short">Duyệt eKYC</string>
+    <string name="officer_policy_short">Lãi suất tiết kiệm</string>
+    <string name="officer_form_close">Đóng khu vực</string>
     <string name="chat_welcome_title">Tôi có thể hỗ trợ gì cho bạn?</string>
     <string name="chat_welcome_body">Hỏi về giao dịch, hóa đơn, chuyển tiền hoặc chi nhánh gần nhất.</string>
     <string name="chat_suggestion_transfer">Chuyển tiền thế nào?</string>

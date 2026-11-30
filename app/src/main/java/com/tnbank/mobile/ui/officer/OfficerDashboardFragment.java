@@ -35,9 +35,14 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 
 public final class OfficerDashboardFragment extends Fragment {
+    private static final String STATE_ACTIVE_SECTION = "officer_active_section";
+    private static final String SECTION_NONE = "NONE";
+    private static final String SECTION_CREATE = "CREATE";
+    private static final String SECTION_SEARCH = "SEARCH";
     private FragmentOfficerDashboardBinding binding;
     private OfficerDashboardViewModel viewModel;
     private CustomerOverview selectedCustomer;
+    private String activeSection = SECTION_NONE;
 
     @Nullable
     @Override
@@ -51,11 +56,21 @@ public final class OfficerDashboardFragment extends Fragment {
         super.onViewCreated(view, state);
         if (!RootNavigator.requireRole(this, UserRole.OFFICER)) return;
         viewModel = new ViewModelProvider(this).get(OfficerDashboardViewModel.class);
+        if (state != null) {
+            activeSection = state.getString(STATE_ACTIVE_SECTION, SECTION_NONE);
+        }
         bindActions();
+        applyActiveSection(false);
         observeState();
     }
 
     private void bindActions() {
+        binding.createCustomerMenuButton.setOnClickListener(
+                ignored -> showSection(SECTION_CREATE));
+        binding.searchCustomerMenuButton.setOnClickListener(
+                ignored -> showSection(SECTION_SEARCH));
+        binding.closeCreateFormButton.setOnClickListener(ignored -> showSection(SECTION_NONE));
+        binding.closeSearchFormButton.setOnClickListener(ignored -> showSection(SECTION_NONE));
         binding.createButton.setOnClickListener(ignored -> createCustomer());
         binding.createDobInput.setOnClickListener(ignored -> showDatePicker(true));
         binding.createDobLayout.setEndIconOnClickListener(ignored -> showDatePicker(true));
@@ -74,6 +89,34 @@ public final class OfficerDashboardFragment extends Fragment {
             AppContainer.getAuthRepository().signOut();
             RootNavigator.navigateRoot(this, R.id.loginFragment);
         });
+    }
+
+    private void showSection(String section) {
+        activeSection = section;
+        applyActiveSection(true);
+    }
+
+    private void applyActiveSection(boolean moveFocus) {
+        if (binding == null) return;
+        boolean createVisible = SECTION_CREATE.equals(activeSection);
+        boolean searchVisible = SECTION_SEARCH.equals(activeSection);
+        binding.createFormGroup.setVisibility(createVisible ? View.VISIBLE : View.GONE);
+        binding.searchFormGroup.setVisibility(searchVisible ? View.VISIBLE : View.GONE);
+        View target = createVisible ? binding.createFormGroup
+                : searchVisible ? binding.searchFormGroup : null;
+        if (target != null && moveFocus) {
+            target.setFocusable(true);
+            target.post(() -> {
+                target.requestFocus();
+                binding.getRoot().smoothScrollTo(0, Math.max(0, target.getTop() - dp(12)));
+            });
+        } else if (target == null && moveFocus) {
+            binding.createCustomerMenuButton.requestFocus();
+        }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private void observeState() {
@@ -304,6 +347,12 @@ public final class OfficerDashboardFragment extends Fragment {
 
     private static String textOf(CharSequence value) {
         return value == null ? "" : value.toString().trim();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(STATE_ACTIVE_SECTION, activeSection);
     }
 
     @Override

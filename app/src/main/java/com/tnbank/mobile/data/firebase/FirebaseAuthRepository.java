@@ -97,6 +97,7 @@ public final class FirebaseAuthRepository implements AuthRepository {
 
     @Override
     public void sendPasswordReset(String email, ResultCallback<Boolean> callback) {
+        auth.setLanguageCode("vi");
         auth.sendPasswordResetEmail(email.trim().toLowerCase(Locale.ROOT))
                 .addOnSuccessListener(unused -> callback.onSuccess(Boolean.TRUE))
                 .addOnFailureListener(error -> callback.onError(FirebaseErrorMapper.map((Exception) error)));

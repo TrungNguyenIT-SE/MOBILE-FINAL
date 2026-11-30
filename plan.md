@@ -653,7 +653,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 
 **Pha 5 - Officer workspace**
 
-- [-] Officer Home có branded workspace riêng và quick action; còn KPI card/action queue từ dữ liệu backend.
+- [-] Officer Home có branded workspace/banner riêng và lưới 4 nghiệp vụ có icon: Tạo khách hàng, Tìm &amp; quản lý, Duyệt eKYC, Lãi suất tiết kiệm. Hai form lớn ẩn mặc định và chỉ mở theo lựa chọn; còn KPI card/action queue từ dữ liệu backend.
 - [-] Customer search/result giữ che dữ liệu, error/loading và management action; còn list/filter/status chip.
 - [ ] Tách form tạo/sửa customer thành wizard theo nhóm thông tin; ngày sinh dùng date picker và hiển thị `dd/MM/yyyy`.
 - [-] KYC review, account/rate management đã dùng premium section và touch target; audit log UI vẫn chờ data contract.
@@ -1349,6 +1349,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 30/11/2026 | Thay basemap lỗi DNS bằng OpenFreeMap vector primary → CARTO raster fallback | `tile.openstreetmap.org` trả NXDOMAIN trên cả Windows và AVD dù Internet/DNS khác vẫn hoạt động, nên MapLibre chỉ render background + marker | Host/AVD DNS, HTTP probe, MapLibre native log và screenshot người dùng | Hai provider không key đã probe HTTP 200; thêm timeout, automatic failover, lỗi/retry riêng; authenticated AVD log xác nhận style/sprite/font/vector tile HTTP 200 và screenshot có đường/nhãn TP.HCM |
 | 30/11/2026 | Polish Map/Bottom navigation/Chat/Utilities theo phản hồi trực quan | Marker cùng màu khó phân biệt, bottom bar chật, provider/role lẫn vào nội dung chat, banner tiện ích bị chữ đè | Theo phản hồi và screenshot của người dùng | Hai marker khác hình/màu + legend; bottom bar chốt 80dp sau khi loại padding gây cắt; mã khách hàng/eKYC thành hai card và Việt hóa status; location thiết bị không còn bị ép về TP.HCM; speaker label tách bubble, ẩn provider/CTA `null`, banner artwork-only; unit/lint/assemble và connected tests 6/6 đạt |
 | 30/11/2026 | Chuẩn hóa feedback form và lỗi nghiệp vụ | Chữ đỏ rời rạc khó quét, không phân biệt lỗi/cảnh báo/thành công/thông tin | Theo yêu cầu người dùng | `FeedbackRenderer` và bộ banner semantic có icon/title/body/accessibility đã áp dụng cho sai mật khẩu, thiếu số dư, validation, OTP/eKYC, account/history, map/chat và officer; unit/lint/assemble đạt, connected test chờ mở lại AVD |
+| 30/11/2026 | Tái cấu trúc Officer workspace và password-reset UX | Officer cũ hiển thị toàn bộ form dài cùng lúc; dialog reset password mặc định không đồng bộ brand | Theo yêu cầu người dùng | Officer có banner + lưới 4 thẻ icon, form contextual đóng/mở và giữ state khi rotate; reset dialog dùng logo/copy/privacy/validation TNBANK, Firebase email ưu tiên `vi`, có checklist branding template theo từng môi trường; unit/lint/assemble đạt |
 
 Tiến độ tổng thể:
 
