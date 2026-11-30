@@ -7,6 +7,8 @@ import android.location.Location;
 import android.location.LocationManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -44,19 +46,33 @@ public final class BranchMapFragment extends Fragment {
     private static final double FALLBACK_LAT = 10.7769;
     private static final double FALLBACK_LON = 106.7009;
     private static final double SERVICE_RADIUS_METERS = 120_000.0;
-    private static final String OSM_RASTER_STYLE = "{\"version\":8,\"name\":\"TNBANK OSM\"," +
-            "\"sources\":{\"osm\":{\"type\":\"raster\",\"tiles\":[" +
-            "\"https://tile.openstreetmap.org/{z}/{x}/{y}.png\"],\"tileSize\":256," +
-            "\"maxzoom\":19,\"attribution\":\"© OpenStreetMap contributors\"}}," +
+    private static final long PRIMARY_STYLE_TIMEOUT_MS = 12_000L;
+    private static final String PRIMARY_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+    private static final String FALLBACK_RASTER_STYLE = "{\"version\":8,\"name\":\"TNBANK CARTO\"," +
+            "\"sources\":{\"carto\":{\"type\":\"raster\",\"tiles\":[" +
+            "\"https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png\"],\"tileSize\":256," +
+            "\"maxzoom\":20,\"attribution\":\"© OpenStreetMap contributors © CARTO\"}}," +
             "\"layers\":[{\"id\":\"offline-background\",\"type\":\"background\"," +
             "\"paint\":{\"background-color\":\"#DDEEF2\"}}," +
-            "{\"id\":\"osm\",\"type\":\"raster\",\"source\":\"osm\"}]}";
+            "{\"id\":\"carto\",\"type\":\"raster\",\"source\":\"carto\"}]}";
     private static final String OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright";
 
     private FragmentBranchMapBinding binding;
     private BranchMapViewModel viewModel;
     private MapLibreMap map;
     private boolean styleReady;
+    private boolean usingFallbackStyle;
+    private final Handler mapHandler = new Handler(Looper.getMainLooper());
+    private final Runnable primaryStyleTimeout = () -> {
+        if (binding != null && map != null && !styleReady && !usingFallbackStyle) {
+            loadFallbackStyle();
+        }
+    };
+    private final Runnable fallbackStyleTimeout = () -> {
+        if (binding != null && usingFallbackStyle && !styleReady) {
+            showBasemapError();
+        }
+    };
     private FusedLocationProviderClient locationClient;
     private double currentLat = FALLBACK_LAT;
     private double currentLon = FALLBACK_LON;
@@ -91,16 +107,17 @@ public final class BranchMapFragment extends Fragment {
         locationClient = LocationServices.getFusedLocationProviderClient(requireActivity());
 
         binding.mapLibreMap.onCreate(savedInstanceState);
+        binding.mapLibreMap.addOnDidFailLoadingMapListener(error -> {
+            if (!usingFallbackStyle) {
+                loadFallbackStyle();
+            }
+        });
         binding.mapLibreMap.getMapAsync(value -> {
             map = value;
             map.getUiSettings().setLogoEnabled(false);
             map.getUiSettings().setAttributionEnabled(false);
             map.getUiSettings().setRotateGesturesEnabled(false);
-            map.setStyle(new Style.Builder().fromJson(OSM_RASTER_STYLE), style -> {
-                styleReady = true;
-                render(viewModel.getState().getValue());
-                requestLocation();
-            });
+            loadPrimaryStyle();
         });
         binding.mapAttribution.setContentDescription(getString(R.string.map_attribution_content_description));
         binding.mapAttribution.setOnClickListener(ignored -> startActivity(
@@ -112,8 +129,53 @@ public final class BranchMapFragment extends Fragment {
             viewModel.load();
             requestLocation();
         });
+        binding.mapStyleRetryButton.setOnClickListener(ignored -> loadPrimaryStyle());
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
         viewModel.load();
+    }
+
+    private void loadPrimaryStyle() {
+        if (map == null || binding == null) return;
+        mapHandler.removeCallbacks(primaryStyleTimeout);
+        mapHandler.removeCallbacks(fallbackStyleTimeout);
+        styleReady = false;
+        usingFallbackStyle = false;
+        binding.mapTileError.setVisibility(View.GONE);
+        binding.mapProgress.setVisibility(View.VISIBLE);
+        map.setStyle(PRIMARY_STYLE, style -> onStyleReady());
+        mapHandler.postDelayed(primaryStyleTimeout, PRIMARY_STYLE_TIMEOUT_MS);
+    }
+
+    private void loadFallbackStyle() {
+        if (map == null || binding == null || usingFallbackStyle) return;
+        mapHandler.removeCallbacks(primaryStyleTimeout);
+        mapHandler.removeCallbacks(fallbackStyleTimeout);
+        styleReady = false;
+        usingFallbackStyle = true;
+        binding.mapTileError.setVisibility(View.GONE);
+        binding.mapProgress.setVisibility(View.VISIBLE);
+        map.setStyle(new Style.Builder().fromJson(FALLBACK_RASTER_STYLE), style -> onStyleReady());
+        mapHandler.postDelayed(fallbackStyleTimeout, PRIMARY_STYLE_TIMEOUT_MS);
+    }
+
+    private void onStyleReady() {
+        if (binding == null) return;
+        mapHandler.removeCallbacks(primaryStyleTimeout);
+        mapHandler.removeCallbacks(fallbackStyleTimeout);
+        styleReady = true;
+        binding.mapProgress.setVisibility(View.GONE);
+        binding.mapTileError.setVisibility(View.GONE);
+        binding.mapAttribution.setText(usingFallbackStyle
+                ? R.string.map_attribution_carto : R.string.map_attribution_openfreemap);
+        render(viewModel.getState().getValue());
+        requestLocation();
+    }
+
+    private void showBasemapError() {
+        if (binding == null) return;
+        styleReady = false;
+        binding.mapProgress.setVisibility(View.GONE);
+        binding.mapTileError.setVisibility(View.VISIBLE);
     }
 
     private void requestLocation() {
@@ -196,7 +258,9 @@ public final class BranchMapFragment extends Fragment {
         if (binding == null || state == null) {
             return;
         }
-        binding.mapProgress.setVisibility(state.loading ? View.VISIBLE : View.GONE);
+        if (styleReady) {
+            binding.mapProgress.setVisibility(state.loading ? View.VISIBLE : View.GONE);
+        }
         boolean hasError = !state.error.isEmpty();
         binding.mapError.setText(hasError ? getString(R.string.error_message_format, state.error) : "");
         binding.mapError.setVisibility(hasError ? View.VISIBLE : View.GONE);
@@ -305,6 +369,8 @@ public final class BranchMapFragment extends Fragment {
         if (binding != null) {
             binding.mapLibreMap.onDestroy();
         }
+        mapHandler.removeCallbacks(primaryStyleTimeout);
+        mapHandler.removeCallbacks(fallbackStyleTimeout);
         map = null;
         styleReady = false;
         binding = null;

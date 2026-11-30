@@ -518,7 +518,7 @@ Kết quả, security invariants, bằng chứng test/deploy và việc manual c
 
 - [x] Xin location permission có rationale và fallback.
 - [-] Hiển thị vị trí hiện tại trên MapLibre: code/build, 6/6 connected tests và native cold-start đạt, không cần key; chờ manual map-screen evidence.
-- [-] Nạp branch từ database và hiển thị marker: backend/integration/build đạt, chờ xác minh trực quan MapLibre tiles/marker trong authenticated session.
+- [x] Nạp branch từ database và hiển thị marker: backend/integration/build đạt; authenticated AVD evidence xác nhận OpenFreeMap vector tiles, tên đường/khu vực TP.HCM và marker hiển thị đồng thời.
 - [x] Tính khoảng cách sơ bộ, chọn các ứng viên gần.
 - [x] Gọi route API cho walking route.
 - [x] Chọn route/branch có đường đi bộ ngắn nhất theo kết quả API.
@@ -647,7 +647,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 
 - [-] Utilities có banner, nhóm dịch vụ, source/quote/OTP/receipt/history rõ; còn favorites/recent/search catalog.
 - [x] eKYC/2FA có 3 step card, consent, capture/review, biometric, OTP và status/error state dễ quét.
-- [-] MapLibre có premium header/full-height card, OSM raster, guard tọa độ giả lập ngoài vùng phục vụ, camera TP.HCM, nền offline + branch seed và route ước tính dự phòng; còn bottom sheet chi tiết chi nhánh và online-tile evidence khi AVD DNS ổn định.
+- [-] MapLibre có premium header/full-height card, OpenFreeMap vector primary → CARTO raster fallback, timeout/retry riêng, guard tọa độ ngoài vùng phục vụ, camera TP.HCM, offline branch seed và route ước tính; online tile + marker evidence đã đạt, còn bottom sheet chi tiết chi nhánh.
 - [x] Chat dùng assistant avatar, suggestion chips có hành động, bubble rõ vai trò, loading/provider/error và deep-link card.
 - [-] Profile đã có branded identity hero, avatar initials, identity/contact cards; Security đã chia step card; còn session-management UI và gom logout vào Profile.
 
@@ -891,7 +891,7 @@ Mỗi test case quan trọng lưu:
 
 ### Tuần 5 - Navigation, chatbot và hoàn tất phạm vi chức năng
 
-- [-] MapLibre/current location/nearby branch markers đã có code/backend, không cần key; chờ device evidence.
+- [-] MapLibre online tiles + nearby branch markers đã có authenticated AVD evidence, không cần key; current-location thực trong vùng phục vụ và walking polyline vẫn chờ device evidence.
 - [x] Walking route và chọn branch theo quãng đường đi bộ ngắn nhất; adapter/unit/live route smoke đạt.
 - [x] Chat UI, backend proxy, controlled intent/tool và rule-based safety fallback.
 - [x] Groq primary + Cloudflare Workers AI fallback router/circuit/metric đã test fake adapter; hai live provider, circuit-open fallback và deploy 3/3 đạt.
@@ -1236,7 +1236,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 - [-] Electricity/water payment đạt code/integration; chờ Android manual receipt evidence.
 - [-] Mobile top-up đạt code/integration; chờ Android manual receipt evidence.
 - [-] Flight/movie/hotel/e-commerce đạt code/integration; chờ ít nhất một manual receipt cho từng nhóm.
-- [-] MapLibre/current location/branches đạt code/backend và không cần key; chờ device evidence.
+- [-] MapLibre/OpenFreeMap tiles + branch markers đạt authenticated AVD evidence và không cần key; còn current-location thực trong vùng phục vụ + route polyline device evidence.
 - [x] Shortest walking route selection đạt unit + live route smoke.
 - [-] Chatbot UI/backend và live Groq/Cloudflare routing đạt; chờ authenticated Android deep-link/device regression.
 - [x] Deep links và monthly transaction aggregate query có allowlist/auth/integration tests.
@@ -1316,7 +1316,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 1. Tạo GitHub Project board/branch protection, thêm thành viên, phân công owner/reviewer và chốt communication channel; repository, secret, clean clone và CI đã hoàn tất.
 2. Xác nhận nhóm 2-3 người, deadline, mẫu báo cáo, sandbox acceptance và loại/ngày tạo Play Console account.
 3. Nếu bị áp dụng chính sách personal account mới, tạo app record/closed track và tuyển 12+ tester ngay để bắt đầu chuỗi 14 ngày.
-4. Chạy MapLibre/OSM manual emulator/device evidence cho tiles, attribution, markers, location, polyline và Valhalla route; không còn Google Billing/API key. Groq + Workers AI đã hoàn tất.
+4. Hoàn tất device evidence còn lại cho current location trong vùng phục vụ, polyline và Valhalla route; OpenFreeMap tiles/attribution/markers trên authenticated AVD đã đạt, không cần Google Billing/API key. Groq + Workers AI đã hoàn tất.
 5. Chốt phương án production cho OTP, payment provider sandbox và mức xác minh face proof high-value với giảng viên.
 6. Tạo seed/reset demo ổn định; chạy authenticated cloud/device regression đủ EPIC 1-8, TalkBack/Accessibility Scanner và lưu evidence đã redact.
 7. Rà soát `npm audit` (production hiện 0; toàn bộ cây gồm dev tool còn 14 moderate, 5 high), cập nhật dependency an toàn; hoàn thiện permission matrix, data dictionary/retention, test matrix và ledger reconciliation; sửa Blocker/Critical rồi feature freeze.
@@ -1346,6 +1346,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 30/11/2026 | Lập EPIC 8B UI/UX Big Update và art direction nguyên bản cho TNBANK | UI hiện tại đạt baseline chức năng/accessibility nhưng chưa có hierarchy, component và hình ảnh ở mức sản phẩm ngân hàng số cao cấp | Theo yêu cầu người dùng | Ưu tiên Login, Customer Home và Transfer trước; bổ sung asset manifest, prompt logo/banner/background, quality gate và rollout đến Officer; trạng thái chưa triển khai |
 | 30/11/2026 | Triển khai premium vertical slice EPIC 8B bằng Java/XML, asset WebP và Material Components | Nâng hierarchy/brand/trải nghiệm nhưng giữ nguyên repository, role, OTP và transaction boundary | Theo yêu cầu người dùng | App shell 5 mục, Account List destination, Splash/Login/Home/Transfer/Utilities/Security/Map/Chat/Officer đã nâng cấp; unit/lint/assemble và 6/6 connected tests đạt; còn manual authenticated/responsive/TalkBack evidence và polish nâng cao |
 | 30/11/2026 | Visual remediation EPIC 8B v2 cho Splash/Login/Home/Profile/Transfer/Map | Ảnh AVD cho thấy native Splash trắng/logo khuất, logo Login thiếu tương phản, nhiều màn hình còn phẳng và camera map fit tọa độ AVD ngoài Việt Nam | Theo phản hồi và 6 screenshot của người dùng | Đồng bộ native/in-app Splash, white/gold logo plate, premium identity/stepper/action card, OSM raster + 120km service guard + offline branch/route fallback; unit/lint/assemble và 6/6 connected tests đạt, có emulator evidence v2 |
+| 30/11/2026 | Thay basemap lỗi DNS bằng OpenFreeMap vector primary → CARTO raster fallback | `tile.openstreetmap.org` trả NXDOMAIN trên cả Windows và AVD dù Internet/DNS khác vẫn hoạt động, nên MapLibre chỉ render background + marker | Host/AVD DNS, HTTP probe, MapLibre native log và screenshot người dùng | Hai provider không key đã probe HTTP 200; thêm timeout, automatic failover, lỗi/retry riêng; authenticated AVD log xác nhận style/sprite/font/vector tile HTTP 200 và screenshot có đường/nhãn TP.HCM |
 
 Tiến độ tổng thể:
 

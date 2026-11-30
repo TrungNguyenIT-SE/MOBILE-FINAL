@@ -55,7 +55,9 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
 
 - Security/eKYC hiển thị ba step card: identity/eKYC, device biometric, two-factor authentication.
 - Consent, camera, review, rejection, biometric và OTP state giữ nguyên.
-- MapLibre dùng OSM raster style có attribution, premium header/full-height card và màu nền offline thay cho GL surface đen.
+- MapLibre dùng OpenFreeMap Liberty vector primary, CARTO light raster fallback, attribution theo provider, premium header/full-height card và màu nền offline thay cho GL surface đen.
+- `tile.openstreetmap.org` đã bị loại vì probe ngày 30/11/2026 xác nhận NXDOMAIN trên cả Windows và AVD. Primary/fallback mới đều phân giải được và trả HTTP 200 trên chính mạng kiểm thử.
+- Có timeout 12 giây, automatic provider failover, loading và lỗi/nút tải lại basemap riêng.
 - Tọa độ AVD ngoài bán kính phục vụ 120 km được chuyển về fallback TP.HCM; camera không còn fit từ Hoa Kỳ sang Việt Nam rồi hiển thị bản đồ toàn cầu.
 - Danh sách chi nhánh demo cục bộ hiển thị ngay khi Worker/DNS lỗi; route API lỗi sẽ dựng tuyến và ETA ước tính đến chi nhánh gần nhất với cảnh báo rõ, không giả là route chính xác.
 - Chat có assistant avatar, actionable suggestion chips, privacy cue, bubble/provider/error/deep-link state.
@@ -99,6 +101,7 @@ Các bằng chứng:
 - Profile v2 đã được kiểm tra trực quan trên AVD; screenshot không commit vì chứa tên, customer ID, số điện thoại và địa chỉ của tài khoản dev.
 - [`transfer_final.png`](evidence/ui_big_update/transfer_final.png): Transfer v2 có branded header và stepper.
 - [`map_final_offline.png`](evidence/ui_big_update/map_final_offline.png): Map v2 khi AVD mất DNS; nền sáng, camera TP.HCM và marker fallback vẫn hoạt động.
+- [`map_provider_fixed.png`](evidence/ui_big_update/map_provider_fixed.png): authenticated AVD evidence sau sửa provider; có đường, sông, nhãn TP.HCM và branch marker, native requests HTTP 200.
 - [`login_edge_to_edge.png`](evidence/ui_big_update/login_edge_to_edge.png): Login trước remediation v2, dùng đối chiếu inset.
 - `app/build/reports/lint-results-debug.html`: lint report local, không commit build output.
 - `app/build/reports/androidTests/connected`: connected-test report local.
@@ -122,7 +125,7 @@ Các bằng chứng:
 - [ ] Kiểm tra 320dp, 360dp, 600dp, landscape/multi-window; font 130% và 200%.
 - [ ] Chạy TalkBack focus order và Accessibility Scanner trên các luồng tiền/security.
 - [ ] Kiểm tra launcher mask circle/squircle/teardrop và logo 24dp/48dp.
-- [ ] Chụp Map online-tile + route thật khi AVD/device có DNS ổn định; evidence hiện tại chủ ý chứng minh offline degradation.
+- [x] Map online-tile + marker evidence đã đạt trên authenticated AVD sau đổi OpenFreeMap; còn route polyline/current-location thực trên thiết bị trong vùng phục vụ.
 - [ ] Profile scroll/memory bằng thiết bị thật hoặc profiler; xác nhận ảnh không gây OOM.
 
 ### Polish/data contract còn thiếu

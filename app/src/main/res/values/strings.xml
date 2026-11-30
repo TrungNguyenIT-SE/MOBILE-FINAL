@@ -174,8 +174,12 @@
     <string name="find_shortest_walking_route">Tìm tuyến đi bộ ngắn nhất</string>
     <string name="route_result">Chi nhánh: %1$s\nQuãng đường đi bộ: %2$.2f km\nThời gian dự kiến: %3$d phút</string>
     <string name="route_result_estimated">%1$s\nKhoảng cách ước tính: %2$.2f km · khoảng %3$d phút đi bộ</string>
-    <string name="map_attribution">© OpenStreetMap contributors · MapLibre</string>
+    <string name="map_attribution_openfreemap">© OpenStreetMap contributors · OpenFreeMap · MapLibre</string>
+    <string name="map_attribution_carto">© OpenStreetMap contributors · CARTO · MapLibre</string>
     <string name="map_attribution_content_description">Mở thông tin bản quyền dữ liệu bản đồ OpenStreetMap</string>
+    <string name="map_basemap_error_title">Không tải được nền bản đồ</string>
+    <string name="map_basemap_error_body">Kiểm tra Internet hoặc DNS rồi thử tải lại. Danh sách chi nhánh vẫn được giữ an toàn.</string>
+    <string name="map_reload_basemap">Tải lại nền bản đồ</string>
     <string name="chat_title">Trợ lý TNBANK</string>
     <string name="chat_privacy_notice">Không nhập OTP, mật khẩu, số tài khoản đầy đủ hoặc thông tin eKYC. Nội dung đã lọc có thể được xử lý bởi Groq hoặc Cloudflare Workers AI.</string>
     <string name="chat_hint">Hỏi về nạp tiền, hóa đơn, giao dịch, chuyển tiền, chi nhánh…</string>

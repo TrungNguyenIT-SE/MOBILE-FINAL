@@ -6,7 +6,9 @@ Ngày xác minh: 29/11/2026.
 
 - Android MapLibre Native 13.7.1 + Fused Location Provider; không cần Google Cloud Billing hoặc Maps API key.
 - MapLibre được khởi tạo lazy khi mở màn hình chi nhánh, không tải native map renderer trong luồng khởi động/đăng nhập.
-- Basemap demo dùng style `https://demotiles.maplibre.org/style.json` với dữ liệu OpenStreetMap; UI hiển thị attribution `© OpenStreetMap contributors · MapLibre` và mở trang bản quyền khi chạm.
+- Basemap dùng OpenFreeMap Liberty vector style làm primary; sau 12 giây hoặc style-load failure tự chuyển CARTO light raster. Cả hai không cần API key; attribution đổi theo provider và mở trang bản quyền OpenStreetMap khi chạm.
+- Root cause ngày 30/11/2026: `tile.openstreetmap.org` trả NXDOMAIN trên cả host và AVD, trong khi Internet và các hostname khác vẫn hoạt động. Endpoint này đã bị loại khỏi app thay vì che lỗi bằng background fallback.
+- Basemap có loading, provider failover và lỗi/retry riêng; branch/location API error không còn bị đánh đồng với lỗi tile.
 - Xin `ACCESS_FINE_LOCATION` khi mở màn hình, có rationale, từ chối vẫn dùng fallback trung tâm TP.HCM.
 - Nhận biết location service đang tắt và mở màn hình Settings; xử lý null/current-location error.
 - Branch được nạp qua Worker từ collection `branches`; lần truy cập đầu Worker seed idempotent năm branch demo vào Firestore.
@@ -58,6 +60,6 @@ Tài liệu tham chiếu:
 
 ## Manual evidence còn chờ
 
-- MapLibre tiles/style và marker hiển thị trên emulator/device.
+- [x] OpenFreeMap vector style/tiles, tên đường TP.HCM và marker hiển thị trên authenticated AVD; native HTTP log trả 200.
 - Permission allow/deny, location tắt, fallback, nhiều marker, polyline và route-result video.
 - Xác nhận attribution hiển thị/mở đúng trang bản quyền; không có request Google Maps hoặc yêu cầu API key.

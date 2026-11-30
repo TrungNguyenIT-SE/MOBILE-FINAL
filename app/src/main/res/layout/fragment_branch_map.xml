@@ -29,10 +29,43 @@
                     android:text="@string/location_requesting" android:textColor="@color/tnbank_text" android:textSize="12sp" />
                 <ProgressBar android:id="@+id/mapProgress" android:layout_width="40dp" android:layout_height="40dp"
                     android:layout_gravity="center" android:contentDescription="@string/loading_content_description"
-                    android:visibility="gone" />
+                    android:visibility="visible" />
+                <LinearLayout
+                    android:id="@+id/mapTileError"
+                    android:layout_width="280dp"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_section_card"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="18dp"
+                    android:visibility="gone">
+                    <TextView
+                        style="@style/TextAppearance.Material3.TitleMedium"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/map_basemap_error_title"
+                        android:textColor="@color/tnbank_text"
+                        android:textStyle="bold" />
+                    <TextView
+                        style="@style/TextAppearance.TNBank.Supporting"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:text="@string/map_basemap_error_body" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/mapStyleRetryButton"
+                        style="@style/Widget.TNBank.Button.Outlined"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/map_reload_basemap" />
+                </LinearLayout>
                 <TextView android:id="@+id/mapAttribution" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_gravity="bottom|end" android:background="#EFFFFFFF" android:minHeight="36dp"
-                    android:paddingHorizontal="10dp" android:paddingVertical="7dp" android:text="@string/map_attribution"
+                    android:paddingHorizontal="10dp" android:paddingVertical="7dp" android:text="@string/map_attribution_openfreemap"
                     android:textAppearance="?attr/textAppearanceBodySmall" />
             </FrameLayout>
         </com.google.android.material.card.MaterialCardView>
