@@ -2,6 +2,8 @@
 
 Ngày kiểm chứng: 25/11/2026.
 
+Bổ sung kiểm chứng Android form: 30/11/2026.
+
 ## Phạm vi hoàn thành local
 
 - Authentication, session restore, password recovery và role/status routing.
@@ -12,6 +14,8 @@ Ngày kiểm chứng: 25/11/2026.
 - Tạo CHECKING/SAVING/MORTGAGE, audit và idempotency reservation.
 - Firestore Rules deny-by-default, cross-customer isolation, lock/disable flow.
 - Android đã bỏ Firebase Functions SDK; gọi HTTPS Worker bằng Firebase ID token.
+- Form Officer dùng lịch chọn ngày sinh, hiển thị `dd/MM/yyyy` nhưng chuyển về ISO `yyyy-MM-dd` trước khi gọi Worker; ngày tương lai/ngày không tồn tại bị chặn.
+- Số điện thoại Việt Nam dạng `0xxxxxxxxx` được chuẩn hóa sang E.164 `+84xxxxxxxxx`; lỗi email, mật khẩu, họ tên, ngày sinh, điện thoại và địa chỉ hiển thị ngay tại đúng trường.
 
 ## Kết quả tự động
 
@@ -28,6 +32,7 @@ Ngày kiểm chứng: 25/11/2026.
 | Android instrumentation | 4/4 pass sau thay transport | Navigation/role guard trên emulator Android 17/API 37 |
 | Android lint | 0 errors, 24 warnings | Không có lỗi chặn build |
 | APK/build variants | Pass | Debug, staging và release |
+| Android customer input regression | Pass | 14/14 JVM tests, lint, 6/6 connected tests; date picker và `dd/MM/yyyy` xác minh trực quan trên AVD API 36 |
 
 Firebase CLI trên Windows vẫn có thể trả mã `1` ở bước shutdown emulator sau khi test đã báo pass và script code 0; assertion không thất bại.
 
@@ -38,6 +43,7 @@ Firebase CLI trên Windows vẫn có thể trả mã `1` ở bước shutdown em
 | Customer không vào officer UI/API | Đạt | Navigation guard + Worker token/role/status check |
 | Customer A không xem/sửa Customer B | Đạt | Rules + integration |
 | Officer tạo customer và customer thấy ba account | Đạt | Worker/Auth/Firestore emulator integration |
+| Officer nhập ngày sinh/số điện thoại Việt Nam trên Android | Đạt | Calendar picker, strict date conversion và phone normalization unit/device evidence |
 | Sửa đổi nhạy cảm có actor/time/target | Đạt | Audit assertions |
 | Double request không tạo user/account trùng | Đạt | Concurrent idempotency test |
 

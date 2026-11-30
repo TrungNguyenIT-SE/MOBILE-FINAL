@@ -30,10 +30,11 @@
     <string name="accounts_title">Tài khoản ngân hàng</string>
     <string name="accounts_empty">Chưa có tài khoản ngân hàng.</string>
     <string name="account_summary">%1$s • %2$s\nSố tài khoản: %3$s\nSố dư: %4$s</string>
-    <string name="phone_hint">Số điện thoại dạng +84…</string>
+    <string name="phone_hint">Số điện thoại (0… hoặc +84…)</string>
     <string name="address_hint">Địa chỉ</string>
     <string name="full_name_hint">Họ và tên</string>
-    <string name="date_of_birth_hint">Ngày sinh (YYYY-MM-DD)</string>
+    <string name="date_of_birth_hint">Ngày sinh (dd/MM/yyyy)</string>
+    <string name="select_birth_date">Mở lịch chọn ngày sinh</string>
     <string name="save_changes">Lưu thay đổi</string>
     <string name="back">Quay lại</string>
     <string name="profile_updated">Đã cập nhật hồ sơ.</string>
@@ -54,6 +55,10 @@
     <string name="validation_required">Vui lòng nhập đầy đủ thông tin.</string>
     <string name="validation_phone">Số điện thoại phải ở dạng quốc tế, ví dụ +84912345678.</string>
     <string name="validation_password_policy">Mật khẩu cần ít nhất 12 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.</string>
+    <string name="validation_full_name">Họ và tên phải có ít nhất 2 ký tự.</string>
+    <string name="validation_birth_date">Hãy chọn ngày sinh hợp lệ theo định dạng ngày/tháng/năm.</string>
+    <string name="validation_phone_vietnam">Nhập số Việt Nam gồm 10 chữ số bắt đầu bằng 0 hoặc dạng +84.</string>
+    <string name="validation_address">Địa chỉ phải có ít nhất 5 ký tự, ví dụ: TP.HCM.</string>
     <string name="security_ekyc">eKYC, sinh trắc và 2FA</string>
     <string name="ekyc_consent_title">Đồng ý thu thập ảnh eKYC</string>
     <string name="ekyc_consent_body">TNBANK sử dụng ảnh selfie để xác minh danh tính và hỗ trợ kiểm tra giao dịch rủi ro cao. Ảnh được lưu riêng tư, chỉ customer sở hữu và officer được phân quyền có thể truy cập qua API.</string>

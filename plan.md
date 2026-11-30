@@ -420,7 +420,7 @@ Acceptance:
 
 - [-] Customer không thể truy cập officer UI bằng menu, deep link hay API: đạt navigation/API tests local; chờ test cloud và thiết bị thật.
 - [-] Customer A không xem/sửa dữ liệu Customer B: đạt Rules + integration emulator; chờ staging smoke test.
-- [-] Officer tạo customer và đủ ba tài khoản: đạt emulator + live smoke ba môi trường; chờ Android customer UI evidence.
+- [-] Officer tạo customer và đủ ba tài khoản: đạt emulator + live smoke ba môi trường; Android form đã có lịch `dd/MM/yyyy`, chuyển ISO cho backend, tự chuẩn hóa số `0…` sang `+84…` và báo lỗi từng trường; chờ evidence tạo thành công end-to-end từ Android UI.
 - [-] Mọi sửa đổi nhạy cảm có actor/time/target trong audit: đạt emulator assertion và live cloud flow; chờ evidence báo cáo/UI.
 
 Kết quả, ma trận acceptance và các blocker để đạt Definition of Done: `docs/EPIC1_VERIFICATION.md`.
@@ -1257,6 +1257,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 29/11/2026 | Chọn GitHub remote `TrungNguyenIT-SE/MOBILE-FINAL`, initial push commit `4e19450` và đồng bộ backlog/checklist theo implementation/evidence thực tế | Kế hoạch tuần/master checklist còn nhiều mục stale dù EPIC 0-8 đã có code/test/deploy | Theo yêu cầu người dùng | Clean clone, Actions run #3, run #4 sau live AI và run #5 sau chuyển MapLibre đều xanh; giữ `[-]` cho authenticated map/device evidence, release và submission docs |
 | 29/11/2026 | Chuyển Google Maps SDK sang MapLibre Native + OpenStreetMap style, giữ Fused Location + Valhalla | Google Cloud Billing yêu cầu nạp trước tối thiểu 800.000 VND; mục tiêu dự án là không phát sinh phí | Theo yêu cầu người dùng | Loại bỏ Google key/billing/dependency/manifest; thêm MapLibre 13.7.1, attribution và lifecycle; automated test + CI run #5 đạt; chờ device/map-screen evidence cuối |
 | 29/11/2026 | Khởi tạo MapLibre lazy tại màn hình bản đồ và bỏ fade animation ở root navigation | AVD API 36 tạo đủ Login view nhưng transition bị kẹt, giữ app surface đen đến khi người dùng chạm | Logcat + WindowManager/SurfaceFlinger + cold-start screenshot | Login hiển thị ngay sau cold start, không crash/ANR; unit, assemble, lint, connected tests 6/6 và Actions run #6 đạt |
+| 30/11/2026 | Chuẩn hóa form Officer tạo/sửa customer: lịch ngày sinh `dd/MM/yyyy`, ISO ở API, số Việt Nam → E.164 và lỗi theo từng trường | Dữ liệu trong ảnh bị chặn vì địa chỉ `hcm` dưới 5 ký tự; số `036…` chưa ở E.164 nhưng UI cũ chỉ báo lỗi chung | Theo yêu cầu người dùng + device diagnosis | 14/14 unit, build, lint, 6/6 connected tests và calendar/device evidence đạt; không đổi Worker contract |
 
 Tiến độ tổng thể:
 

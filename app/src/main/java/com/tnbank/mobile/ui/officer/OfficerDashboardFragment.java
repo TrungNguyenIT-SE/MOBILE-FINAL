@@ -1,5 +1,6 @@
 package com.tnbank.mobile.ui.officer;
 
+import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.util.Patterns;
 import android.view.LayoutInflater;
@@ -17,6 +18,7 @@ import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.di.AppContainer;
 import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentOfficerDashboardBinding;
+import com.tnbank.mobile.domain.customer.CustomerInputRules;
 import com.tnbank.mobile.domain.model.BankAccount;
 import com.tnbank.mobile.domain.account.AccountDisplayRules;
 import com.tnbank.mobile.domain.model.CustomerOverview;
@@ -28,6 +30,8 @@ import com.tnbank.mobile.ui.navigation.RootNavigator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 public final class OfficerDashboardFragment extends Fragment {
     private FragmentOfficerDashboardBinding binding;
@@ -52,6 +56,10 @@ public final class OfficerDashboardFragment extends Fragment {
 
     private void bindActions() {
         binding.createButton.setOnClickListener(ignored -> createCustomer());
+        binding.createDobInput.setOnClickListener(ignored -> showDatePicker(true));
+        binding.createDobLayout.setEndIconOnClickListener(ignored -> showDatePicker(true));
+        binding.editDobInput.setOnClickListener(ignored -> showDatePicker(false));
+        binding.editDobLayout.setEndIconOnClickListener(ignored -> showDatePicker(false));
         binding.searchButton.setOnClickListener(ignored -> searchCustomer());
         binding.updateButton.setOnClickListener(ignored -> updateCustomer());
         binding.activateButton.setOnClickListener(ignored -> setStatus(UserStatus.ACTIVE));
@@ -109,25 +117,41 @@ public final class OfficerDashboardFragment extends Fragment {
     }
 
     private void createCustomer() {
+        clearCreateErrors();
         String email = textOf(binding.createEmailInput.getText());
         String password = textOf(binding.createPasswordInput.getText());
         String fullName = textOf(binding.createFullNameInput.getText());
         String dob = textOf(binding.createDobInput.getText());
-        String phone = textOf(binding.createPhoneInput.getText());
+        String phone = CustomerInputRules.normalizeVietnamPhone(
+                textOf(binding.createPhoneInput.getText()));
         String address = textOf(binding.createAddressInput.getText());
-        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches() || fullName.length() < 2
-                || !dob.matches("^\\d{4}-\\d{2}-\\d{2}$") || address.length() < 5) {
-            binding.createStatusText.setText(R.string.validation_required);
-            return;
-        }
-        if (!phone.matches("^\\+[1-9]\\d{7,14}$")) {
-            binding.createStatusText.setText(R.string.validation_phone);
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            binding.createEmailLayout.setError(getString(R.string.error_email_invalid));
             return;
         }
         if (password.length() < 12 || !password.matches(".*[a-z].*")
                 || !password.matches(".*[A-Z].*") || !password.matches(".*\\d.*")
                 || !password.matches(".*[^A-Za-z0-9].*")) {
-            binding.createStatusText.setText(R.string.validation_password_policy);
+            binding.createPasswordLayout.setError(getString(R.string.validation_password_policy));
+            return;
+        }
+        if (fullName.length() < 2) {
+            binding.createFullNameLayout.setError(getString(R.string.validation_full_name));
+            return;
+        }
+        try {
+            dob = CustomerInputRules.toBackendDate(dob);
+        } catch (IllegalArgumentException error) {
+            binding.createDobLayout.setError(getString(R.string.validation_birth_date));
+            return;
+        }
+        if (!CustomerInputRules.isE164Phone(phone)) {
+            binding.createPhoneLayout.setError(getString(R.string.validation_phone_vietnam));
+            return;
+        }
+        binding.createPhoneInput.setText(phone);
+        if (address.length() < 5) {
+            binding.createAddressLayout.setError(getString(R.string.validation_address));
             return;
         }
         Map<String, Object> input = new HashMap<>();
@@ -168,20 +192,35 @@ public final class OfficerDashboardFragment extends Fragment {
         }
         binding.customerAccountsText.setText(accounts.toString());
         binding.editFullNameInput.setText(profile.getFullName());
-        binding.editDobInput.setText(profile.getDateOfBirth());
+        binding.editDobInput.setText(CustomerInputRules.toDisplayDate(profile.getDateOfBirth()));
         binding.editPhoneInput.setText(profile.getPhone());
         binding.editAddressInput.setText(profile.getAddress());
     }
 
     private void updateCustomer() {
         if (selectedCustomer == null) return;
+        clearEditErrors();
         String fullName = textOf(binding.editFullNameInput.getText());
         String dob = textOf(binding.editDobInput.getText());
-        String phone = textOf(binding.editPhoneInput.getText());
+        String phone = CustomerInputRules.normalizeVietnamPhone(textOf(binding.editPhoneInput.getText()));
         String address = textOf(binding.editAddressInput.getText());
-        if (fullName.length() < 2 || !dob.matches("^\\d{4}-\\d{2}-\\d{2}$")
-                || !phone.matches("^\\+[1-9]\\d{7,14}$") || address.length() < 5) {
-            Snackbar.make(binding.getRoot(), R.string.validation_required, Snackbar.LENGTH_LONG).show();
+        if (fullName.length() < 2) {
+            binding.editFullNameLayout.setError(getString(R.string.validation_full_name));
+            return;
+        }
+        try {
+            dob = CustomerInputRules.toBackendDate(dob);
+        } catch (IllegalArgumentException error) {
+            binding.editDobLayout.setError(getString(R.string.validation_birth_date));
+            return;
+        }
+        if (!CustomerInputRules.isE164Phone(phone)) {
+            binding.editPhoneLayout.setError(getString(R.string.validation_phone_vietnam));
+            return;
+        }
+        binding.editPhoneInput.setText(phone);
+        if (address.length() < 5) {
+            binding.editAddressLayout.setError(getString(R.string.validation_address));
             return;
         }
         Map<String, Object> patch = new HashMap<>();
@@ -190,6 +229,55 @@ public final class OfficerDashboardFragment extends Fragment {
         patch.put("phone", phone);
         patch.put("address", address);
         viewModel.update(selectedCustomer.getProfile().getUid(), patch);
+    }
+
+    private void showDatePicker(boolean createMode) {
+        String currentText = textOf(createMode
+                ? binding.createDobInput.getText() : binding.editDobInput.getText());
+        LocalDate initialDate;
+        try {
+            initialDate = CustomerInputRules.parseBirthDate(currentText);
+        } catch (IllegalArgumentException error) {
+            initialDate = LocalDate.now().minusYears(18);
+        }
+        DatePickerDialog dialog = new DatePickerDialog(
+                requireContext(),
+                (picker, year, month, day) -> {
+                    String displayDate = CustomerInputRules.formatDisplayDate(
+                            LocalDate.of(year, month + 1, day));
+                    if (createMode) {
+                        binding.createDobInput.setText(displayDate);
+                        binding.createDobLayout.setError(null);
+                    } else {
+                        binding.editDobInput.setText(displayDate);
+                        binding.editDobLayout.setError(null);
+                    }
+                },
+                initialDate.getYear(),
+                initialDate.getMonthValue() - 1,
+                initialDate.getDayOfMonth()
+        );
+        dialog.getDatePicker().setMinDate(LocalDate.of(1900, 1, 1)
+                .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());
+        dialog.getDatePicker().setMaxDate(System.currentTimeMillis());
+        dialog.show();
+    }
+
+    private void clearCreateErrors() {
+        binding.createStatusText.setText("");
+        binding.createEmailLayout.setError(null);
+        binding.createPasswordLayout.setError(null);
+        binding.createFullNameLayout.setError(null);
+        binding.createDobLayout.setError(null);
+        binding.createPhoneLayout.setError(null);
+        binding.createAddressLayout.setError(null);
+    }
+
+    private void clearEditErrors() {
+        binding.editFullNameLayout.setError(null);
+        binding.editDobLayout.setError(null);
+        binding.editPhoneLayout.setError(null);
+        binding.editAddressLayout.setError(null);
     }
 
     private void setStatus(UserStatus status) {

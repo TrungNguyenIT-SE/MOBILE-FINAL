@@ -15,6 +15,7 @@ import com.google.android.material.snackbar.Snackbar;
 import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentCustomerProfileBinding;
+import com.tnbank.mobile.domain.customer.CustomerInputRules;
 import com.tnbank.mobile.domain.model.CustomerProfile;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
@@ -73,7 +74,7 @@ public final class CustomerProfileFragment extends Fragment {
             CustomerProfile profile = state.getData();
             binding.customerIdText.setText(getString(R.string.customer_id_label, profile.getCustomerId()));
             binding.fullNameText.setText(profile.getFullName());
-            binding.dateOfBirthText.setText(profile.getDateOfBirth());
+            binding.dateOfBirthText.setText(CustomerInputRules.toDisplayDate(profile.getDateOfBirth()));
             binding.phoneInput.setText(profile.getPhone());
             binding.addressInput.setText(profile.getAddress());
             if (updateRequested) {
