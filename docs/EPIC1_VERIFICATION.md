@@ -32,7 +32,7 @@ Bổ sung kiểm chứng Android form: 30/11/2026.
 | Android instrumentation | 4/4 pass sau thay transport | Navigation/role guard trên emulator Android 17/API 37 |
 | Android lint | 0 errors, 24 warnings | Không có lỗi chặn build |
 | APK/build variants | Pass | Debug, staging và release |
-| Android customer input regression | Pass | 14/14 JVM tests, lint, 6/6 connected tests; date picker và `dd/MM/yyyy` xác minh trực quan trên AVD API 36 |
+| Android customer input regression | Pass | 14/14 JVM tests, lint, 6/6 connected tests; date picker và `dd/MM/yyyy` xác minh trực quan trên AVD API 36; [Actions run #7](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46334471017) xanh |
 
 Firebase CLI trên Windows vẫn có thể trả mã `1` ở bước shutdown emulator sau khi test đã báo pass và script code 0; assertion không thất bại.
 
