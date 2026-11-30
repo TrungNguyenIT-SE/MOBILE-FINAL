@@ -4,6 +4,18 @@ Ngày lập: 30/11/2026
 Trạng thái: kế hoạch đã chốt, chưa triển khai  
 Phạm vi: Android Java/XML, Material Components, Customer và Officer  
 
+## 0. Trạng thái bộ nhận diện đã tạo
+
+Ngày tạo: 30/11/2026
+
+Công cụ: image generation tích hợp, sau đó tối ưu WebP bằng `cwebp`
+
+- Đã tạo đủ 10 nhóm asset trong manifest: logo master, launcher foreground, Login background, Home hero, ba banner, hai empty state và AI assistant avatar; empty-transaction và AI avatar có thêm bản sửa v3 sau visual QA.
+- PNG master được lưu tại [`design/brand/generated`](../design/brand/generated/README.md); bản WebP production đã được đặt trong `app/src/main/res/drawable-nodpi` với hậu tố `_v2`.
+- Các asset chưa được kích hoạt trong layout/theme hiện tại. Đây là chủ ý để không thay nhận diện đang chạy trước khi vector hóa logo, kiểm tra launcher mask và triển khai component kit.
+- Prompt thực thi giữ nguyên nội dung các mục 8-11, được chuẩn hóa thêm theo schema `logo-brand`, `stylized-concept` hoặc `ads-marketing`; tất cả đều dùng logo master v2 làm identity reference cho các ảnh tiếp theo.
+- Trạng thái hiện tại là **generated + optimized, pending UI integration/device approval**.
+
 ## 1. Kết quả cần đạt
 
 Đợt cập nhật này biến UI hiện tại từ một bản chức năng thành sản phẩm demo ngân hàng số có chất lượng trình bày cao. Mục tiêu không phải sao chép một ngân hàng cụ thể mà là áp dụng những pattern tốt: hierarchy rõ, thao tác tài chính nhanh, cá nhân hóa có kiểm soát, cảm giác an toàn và đầy đủ trạng thái.

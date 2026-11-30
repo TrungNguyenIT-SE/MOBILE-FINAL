@@ -619,10 +619,10 @@ Tài liệu triển khai chi tiết, đặc tả asset và prompt tạo ảnh: [
 **Pha 1 - Brand foundation và component kit**
 
 - [ ] Chuẩn hóa token semantic cho light/dark: primary, secondary, accent, surface, container, text, outline, success, warning, error và disabled.
-- [ ] Tạo logo master, adaptive app icon, splash mark và biến thể đơn sắc; kiểm tra ở 24dp, 48dp và launcher mask.
+- [-] Đã tạo PNG logo master và adaptive app icon v2; còn vector hóa, tạo/kiểm tra biến thể đơn sắc, splash mark ở 24dp/48dp và launcher mask trước khi thay asset hiện tại.
 - [ ] Tạo component dùng chung: premium top bar, balance hero, account card, quick action, section header, status chip, transaction row, banner card, skeleton, empty/error state và bottom navigation.
 - [ ] Chuyển icon chức năng sang một hệ vector thống nhất; không dùng emoji hoặc ảnh raster làm icon nút.
-- [ ] Tích hợp asset WebP/vector đúng kích thước, có dark variant khi cần và không chứa chữ do AI sinh.
+- [-] Đã tạo và đưa 10 WebP production v2 không chứa chữ vào `drawable-nodpi`; còn gắn vào layout/component, kiểm tra crop/light-dark và duyệt asset trên thiết bị trước khi kích hoạt.
 
 **Pha 2 - Demo impact: App shell, Login và Customer Home**
 
