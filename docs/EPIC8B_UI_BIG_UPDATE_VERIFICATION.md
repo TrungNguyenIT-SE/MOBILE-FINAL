@@ -25,7 +25,7 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
   - Thanh toán → Utilities/Payments.
   - Trợ lý → AI Chat.
   - Cá nhân → Customer Profile.
-- Bottom navigation cao 88dp, icon 24dp và padding dọc 10dp để nhãn/touch target thoáng hơn trên màn hình 1080x2400.
+- Bottom navigation cao 80dp, icon 24dp và dùng item padding mặc định Material; nhãn không bị cắt và viewport nội dung không bị thu hẹp quá mức.
 - Account Detail/Security/Map và màn hình Officer không hiển thị customer bottom navigation sai role/context.
 
 ### Guest/Auth
@@ -38,6 +38,7 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
 ### Customer Home và Account
 
 - Customer Home có branded balance hero, customer/KYC context, mask mặc định và total balance từ dữ liệu repository.
+- Mã khách hàng và eKYC nằm trong hai identity card có nhãn/value tách biệt; các mã `NOT_SUBMITTED`, `SUBMITTED`, `APPROVED`, `REJECTED`, `RESUBMISSION_REQUIRED` được ánh xạ sang nội dung tiếng Việt thay vì hiển thị raw backend code.
 - Sáu quick action giữ nguyên navigation/role checks.
 - Sáu quick action có icon vector, white surface, outline/elevation và touch target 88dp thay cho các khối tonal phẳng.
 - Account item được render thành accessible premium card bằng dữ liệu thật.
@@ -59,7 +60,7 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
 - MapLibre dùng OpenFreeMap Liberty vector primary, CARTO light raster fallback, attribution theo provider, premium header/full-height card và màu nền offline thay cho GL surface đen.
 - `tile.openstreetmap.org` đã bị loại vì probe ngày 30/11/2026 xác nhận NXDOMAIN trên cả Windows và AVD. Primary/fallback mới đều phân giải được và trả HTTP 200 trên chính mạng kiểm thử.
 - Có timeout 12 giây, automatic provider failover, loading và lỗi/nút tải lại basemap riêng.
-- Tọa độ AVD ngoài bán kính phục vụ 120 km được chuyển về fallback TP.HCM; camera không còn fit từ Hoa Kỳ sang Việt Nam rồi hiển thị bản đồ toàn cầu.
+- Tọa độ do thiết bị/AVD cung cấp luôn được tôn trọng. Nếu ngoài bán kính phục vụ 120 km, camera zoom vào vị trí đó, hiển thông báo và khóa route; chỉ dùng fallback TP.HCM khi quyền/location provider không cung cấp được tọa độ.
 - Danh sách chi nhánh demo cục bộ hiển thị ngay khi Worker/DNS lỗi; route API lỗi sẽ dựng tuyến và ETA ước tính đến chi nhánh gần nhất với cảnh báo rõ, không giả là route chính xác.
 - Vị trí người dùng/tham chiếu dùng marker tâm tròn navy/teal; chi nhánh dùng ghim vàng có biểu tượng ngân hàng. Legend trên map giúp phân biệt mà không chỉ dựa vào màu; vector được rasterize sang bitmap trước khi giao cho MapLibre.
 - Chat có assistant avatar, actionable suggestion chips, privacy cue và deep-link state; nhãn `Bạn`/`TNBANK Assistant` nằm ngoài bubble, provider routing nội bộ không hiển thị cho người dùng, giá trị chuỗi `null` không còn sinh nút hành động.

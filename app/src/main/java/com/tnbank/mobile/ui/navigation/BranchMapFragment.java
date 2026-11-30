@@ -84,6 +84,7 @@ public final class BranchMapFragment extends Fragment {
     private double currentLat = FALLBACK_LAT;
     private double currentLon = FALLBACK_LON;
     private boolean fallbackLocation = true;
+    private boolean outsideServiceArea;
 
     private final ActivityResultLauncher<String> permission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),
@@ -241,15 +242,14 @@ public final class BranchMapFragment extends Fragment {
     private void applyLocation(Location location) {
         double latitude = location.getLatitude();
         double longitude = location.getLongitude();
-        if (BranchMapViewModel.haversine(latitude, longitude, FALLBACK_LAT, FALLBACK_LON)
-                > SERVICE_RADIUS_METERS) {
-            useFallback(R.string.location_outside_service_area);
-            return;
-        }
         currentLat = latitude;
         currentLon = longitude;
         fallbackLocation = false;
-        binding.mapStatus.setText(R.string.location_ready);
+        outsideServiceArea = BranchMapViewModel.haversine(
+                latitude, longitude, FALLBACK_LAT, FALLBACK_LON) > SERVICE_RADIUS_METERS;
+        binding.mapStatus.setText(outsideServiceArea
+                ? R.string.location_outside_service_area : R.string.location_ready);
+        binding.routeButton.setEnabled(!outsideServiceArea);
         render(viewModel.getState().getValue());
     }
 
@@ -257,7 +257,9 @@ public final class BranchMapFragment extends Fragment {
         currentLat = FALLBACK_LAT;
         currentLon = FALLBACK_LON;
         fallbackLocation = true;
+        outsideServiceArea = false;
         if (binding != null) {
+            binding.routeButton.setEnabled(true);
             binding.mapStatus.setText(getString(R.string.location_fallback_status,
                     getString(message), getString(R.string.location_fallback)));
             render(viewModel.getState().getValue());
@@ -293,7 +295,9 @@ public final class BranchMapFragment extends Fragment {
         bounds.include(user);
         for (Branch branch : state.branches) {
             LatLng point = new LatLng(branch.getLatitude(), branch.getLongitude());
-            bounds.include(point);
+            if (!outsideServiceArea) {
+                bounds.include(point);
+            }
             map.addMarker(new MarkerOptions()
                     .position(point)
                     .icon(branchIcon)
@@ -318,7 +322,9 @@ public final class BranchMapFragment extends Fragment {
         } else {
             binding.routeResult.setVisibility(View.GONE);
         }
-        if (!state.branches.isEmpty()) {
+        if (outsideServiceArea) {
+            map.animateCamera(CameraUpdateFactory.newLatLngZoom(user, 13.0));
+        } else if (!state.branches.isEmpty()) {
             try {
                 map.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), 80));
             } catch (IllegalStateException ignored) {

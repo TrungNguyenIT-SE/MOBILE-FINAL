@@ -27,6 +27,14 @@
     <string name="profile_title">Hồ sơ khách hàng</string>
     <string name="customer_id_label">Mã khách hàng: %1$s</string>
     <string name="kyc_status_label">eKYC: %1$s</string>
+    <string name="customer_id_title">Mã khách hàng</string>
+    <string name="ekyc_title">Xác thực eKYC</string>
+    <string name="ekyc_not_submitted">Chưa hoàn tất hồ sơ</string>
+    <string name="ekyc_submitted">Đang chờ duyệt</string>
+    <string name="ekyc_approved">Đã xác thực</string>
+    <string name="ekyc_rejected">Cần gửi lại hồ sơ</string>
+    <string name="ekyc_resubmission_required">Cần bổ sung hồ sơ</string>
+    <string name="ekyc_status_unknown">Chưa xác định</string>
     <string name="accounts_title">Tài khoản ngân hàng</string>
     <string name="accounts_empty">Chưa có tài khoản ngân hàng.</string>
     <string name="account_summary">%1$s • %2$s\nSố tài khoản: %3$s\nSố dư: %4$s</string>
@@ -71,6 +79,7 @@
     <string name="image_required">Vui lòng chụp và xem lại ảnh trước khi gửi.</string>
     <string name="consent_required">Bạn phải đồng ý trước khi thu thập ảnh.</string>
     <string name="ekyc_status_detail">Trạng thái: %1$s\nGửi lúc: %2$s</string>
+    <string name="ekyc_status_only">Trạng thái: %1$s</string>
     <string name="ekyc_rejection_reason">Lý do: %1$s</string>
     <string name="device_biometric">Kiểm tra sinh trắc thiết bị</string>
     <string name="biometric_prompt_title">Xác minh TNBANK</string>
@@ -165,7 +174,7 @@
     <string name="location_permission_denied">Quyền vị trí bị từ chối.</string>
     <string name="location_disabled">Dịch vụ vị trí đang tắt.</string>
     <string name="location_unavailable">Không thể lấy vị trí hiện tại.</string>
-    <string name="location_outside_service_area">Vị trí giả lập nằm ngoài khu vực phục vụ.</string>
+    <string name="location_outside_service_area">Đã lấy vị trí thiết bị; hiện ngoài khu vực chi nhánh TNBANK.</string>
     <string name="location_fallback">Tạm dùng trung tâm TP.HCM; bạn vẫn có thể xem chi nhánh.</string>
     <string name="location_fallback_status">%1$s %2$s</string>
     <string name="branch_marker_details">%1$s • %2$s</string>

@@ -199,8 +199,10 @@ public final class SecurityFragment extends Fragment {
     }
 
     private void renderKyc(KycSubmission submission) {
-        binding.kycStatusText.setText(getString(R.string.ekyc_status_detail,
-                submission.getStatus(), submission.getSubmittedAt()));
+        String status = getString(KycStatusText.resourceFor(submission.getStatus()));
+        binding.kycStatusText.setText(submission.getSubmittedAt().isEmpty()
+                ? getString(R.string.ekyc_status_only, status)
+                : getString(R.string.ekyc_status_detail, status, submission.getSubmittedAt()));
         boolean active = "SUBMITTED".equals(submission.getStatus())
                 || "APPROVED".equals(submission.getStatus());
         binding.captureButton.setEnabled(!active);

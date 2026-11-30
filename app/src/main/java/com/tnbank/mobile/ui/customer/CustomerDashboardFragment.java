@@ -24,6 +24,7 @@ import com.tnbank.mobile.domain.account.AccountDisplayRules;
 import com.tnbank.mobile.domain.model.CustomerHomeData;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.security.KycStatusText;
 
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -89,8 +90,9 @@ public final class CustomerDashboardFragment extends Fragment {
             lastData = data;
             binding.contentGroup.setVisibility(View.VISIBLE);
             binding.welcomeText.setText(getString(R.string.home_greeting, data.getProfile().getFullName()));
-            binding.customerIdText.setText(getString(R.string.customer_id_label, data.getProfile().getCustomerId()));
-            binding.kycStatusText.setText(getString(R.string.kyc_status_label, data.getProfile().getKycStatus()));
+            binding.customerIdText.setText(data.getProfile().getCustomerId());
+            binding.kycStatusText.setText(KycStatusText.resourceFor(
+                    data.getProfile().getKycStatus()));
             renderAccounts(data);
         }
     }
