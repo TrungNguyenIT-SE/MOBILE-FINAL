@@ -86,12 +86,27 @@ public final class TransferViewModel extends ViewModel {
     public void commit(String code) {
         State before=current(); if (before.transfer==null || before.otp==null) return; setLoading();
         repository.commit(before.transfer.getId(), before.otp.getChallengeId(), code, before.faceProofId, new ResultCallback<TransferIntent>() {
-            @Override public void onSuccess(TransferIntent value) { State s=current(); state.setValue(new State(s.accounts,s.beneficiaries,s.resolved,value,s.otp,s.faceProofId,false,"")); }
+            @Override public void onSuccess(TransferIntent value) { refreshAccountsAfterCommit(value); }
             @Override public void onError(AppError error) {
                 if (error.isRetryable()) repository.get(before.transfer.getId(), new ResultCallback<TransferIntent>() {
                     @Override public void onSuccess(TransferIntent value) { State s=current(); state.setValue(new State(s.accounts,s.beneficiaries,s.resolved,value,s.otp,s.faceProofId,false,"")); }
                     @Override public void onError(AppError ignored) { fail(error); }
                 }); else fail(error);
+            }
+        });
+    }
+    private void refreshAccountsAfterCommit(TransferIntent value) {
+        State before = current();
+        repository.loadAccounts(new ResultCallback<List<BankAccount>>() {
+            @Override public void onSuccess(List<BankAccount> accounts) {
+                State s = current();
+                state.setValue(new State(accounts, s.beneficiaries, s.resolved, value,
+                        s.otp, s.faceProofId, false, ""));
+            }
+            @Override public void onError(AppError ignored) {
+                State s = current();
+                state.setValue(new State(before.accounts, s.beneficiaries, s.resolved, value,
+                        s.otp, s.faceProofId, false, ""));
             }
         });
     }

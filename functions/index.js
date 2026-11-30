@@ -541,7 +541,10 @@ async function listAccountTransactions(url, env, actor, accountId) {
     currency: item.currency,
     status: item.status,
     createdAt: item.createdAt,
-    balanceAfterMinor: Number(item.balanceAfterMinor)
+    balanceAfterMinor: Number(item.balanceAfterMinor),
+    direction: item.direction || (item.type === "DEPOSIT" || item.type === "REVERSAL" ? "CREDIT" : "DEBIT"),
+    counterpartyName: item.counterpartyName || "",
+    counterpartyAccountMasked: item.counterpartyAccountMasked || ""
   }));
   return {
     items,

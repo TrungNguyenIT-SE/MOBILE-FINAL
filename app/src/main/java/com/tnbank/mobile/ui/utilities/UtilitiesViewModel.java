@@ -40,8 +40,20 @@ public final class UtilitiesViewModel extends ViewModel {
             @Override public void onError(AppError e){fail(e);}});}
         @Override public void onError(AppError e){fail(e);}});}
     public void commit(String code){State before=now();if(before.order==null||before.otp==null)return;loading();AppContainer.getUtilityRepository().commit(before.order.getOrderId(),before.otp.getChallengeId(),code,new ResultCallback<UtilityOrder>(){
-        @Override public void onSuccess(UtilityOrder order){List<UtilityOrder>h=new ArrayList<>(now().history);h.add(0,order);State s=now();state.setValue(new State(s.accounts,s.catalog,h,s.quote,order,s.otp,false,""));}
+        @Override public void onSuccess(UtilityOrder order){State s=now();List<UtilityOrder>h=upsert(s.history,order);
+            List<BankAccount>updatedAccounts=applyReceiptBalance(s.accounts,order);
+            state.setValue(new State(updatedAccounts,s.catalog,h,s.quote,order,s.otp,false,""));
+            refreshAccountsAfterCommit(order,h);}
         @Override public void onError(AppError e){fail(e);}});}
+    private void refreshAccountsAfterCommit(UtilityOrder order,List<UtilityOrder>history){
+        AppContainer.getTransactionRepository().loadAccounts(new ResultCallback<List<BankAccount>>(){
+            @Override public void onSuccess(List<BankAccount>accounts){State s=now();state.setValue(new State(accounts,s.catalog,history,s.quote,order,s.otp,false,""));}
+            @Override public void onError(AppError ignored){/* Receipt balance is already applied locally. */}});}
+    private static List<UtilityOrder>upsert(List<UtilityOrder>source,UtilityOrder value){List<UtilityOrder>result=new ArrayList<>();result.add(value);
+        for(UtilityOrder item:source)if(!item.getOrderId().equals(value.getOrderId()))result.add(item);return result;}
+    private static List<BankAccount>applyReceiptBalance(List<BankAccount>source,UtilityOrder order){List<BankAccount>result=new ArrayList<>();
+        for(BankAccount account:source)result.add(account.getId().equals(order.getSourceAccountId())&&order.getBalanceAfterMinor()>=0
+                ?account.withBalance(order.getBalanceAfterMinor()):account);return result;}
     private State now(){return state.getValue();}private void loading(){State s=now();state.setValue(new State(s.accounts,s.catalog,s.history,s.quote,s.order,s.otp,true,""));}
     private void fail(AppError e){State s=now();state.setValue(new State(s.accounts,s.catalog,s.history,s.quote,s.order,s.otp,false,e.getUserMessage()));}
 }

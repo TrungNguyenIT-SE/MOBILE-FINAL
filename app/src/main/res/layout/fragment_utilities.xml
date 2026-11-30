@@ -146,6 +146,11 @@
             android:layout_marginTop="24dp"
             android:text="@string/utility_history" />
         <TextView android:id="@+id/utilityHistoryEmpty" style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/transaction_empty" android:visibility="gone" />
-        <ListView android:id="@+id/utilityHistory" android:layout_width="match_parent" android:layout_height="320dp" android:layout_marginTop="8dp" android:background="@color/tnbank_surface_container" android:divider="@color/tnbank_outline_variant" android:nestedScrollingEnabled="false" />
+        <LinearLayout
+            android:id="@+id/utilityHistoryContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

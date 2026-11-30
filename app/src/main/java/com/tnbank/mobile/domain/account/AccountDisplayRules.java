@@ -78,7 +78,11 @@ public final class AccountDisplayRules {
     public static String transactionTypeLabel(String type) {
         if ("DEPOSIT".equals(type)) return "Nạp tiền";
         if ("WITHDRAW".equals(type)) return "Rút tiền";
-        if ("TRANSFER".equals(type)) return "Chuyển khoản";
+        if ("TRANSFER".equals(type) || "INTERNAL_TRANSFER".equals(type)) return "Chuyển khoản nội bộ";
+        if ("INTERBANK_TRANSFER".equals(type)) return "Chuyển khoản liên ngân hàng";
+        if ("UTILITY_PAYMENT".equals(type)) return "Thanh toán dịch vụ";
+        if ("PAYMENT".equals(type)) return "Thanh toán";
+        if ("REVERSAL".equals(type)) return "Hoàn tiền";
         return type == null || type.isEmpty() ? "Giao dịch" : type;
     }
 

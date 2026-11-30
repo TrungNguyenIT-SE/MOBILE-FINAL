@@ -1,6 +1,8 @@
 package com.tnbank.mobile.ui.accounts;
 
 import android.os.Bundle;
+import android.graphics.Typeface;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.card.MaterialCardView;
 import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentAccountDetailBinding;
@@ -199,24 +202,84 @@ public final class AccountDetailFragment extends Fragment {
         if (page.getItems().isEmpty()) FeedbackRenderer.info(binding.historyStatusText, R.string.transaction_empty);
         else FeedbackRenderer.hide(binding.historyStatusText);
         for (AccountTransaction transaction : page.getItems()) {
-            TextView row = new TextView(requireContext());
-            row.setPadding(dp(18), dp(16), dp(18), dp(16));
-            row.setBackground(ContextCompat.getDrawable(requireContext(), R.drawable.bg_section_card));
-            row.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+            boolean credit = "CREDIT".equals(transaction.getDirection())
+                    || "INCOMING".equals(transaction.getDirection())
+                    || "DEPOSIT".equals(transaction.getType())
+                    || "REVERSAL".equals(transaction.getType());
+            MaterialCardView card = new MaterialCardView(requireContext());
+            card.setRadius(dp(18));
+            card.setCardElevation(dp(1));
+            card.setStrokeWidth(dp(1));
+            card.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.tnbank_outline_variant));
+            card.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.tnbank_surface_container));
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = dp(10);
-            row.setLayoutParams(params);
-            row.setText(getString(R.string.transaction_item,
-                    AccountDisplayRules.transactionTypeLabel(transaction.getType()),
-                    AccountDisplayRules.transactionStatusLabel(transaction.getStatus()),
-                    AccountDisplayRules.formatTimestamp(transaction.getCreatedAt()),
-                    AccountDisplayRules.formatVnd(transaction.getAmountMinor()),
-                    AccountDisplayRules.formatVnd(transaction.getBalanceAfterMinor())));
-            binding.historyContainer.addView(row);
+            card.setLayoutParams(params);
+            LinearLayout content = new LinearLayout(requireContext());
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(dp(16), dp(14), dp(16), dp(14));
+            LinearLayout header = new LinearLayout(requireContext());
+            header.setGravity(Gravity.TOP);
+            String titleValue = credit && "INTERNAL_TRANSFER".equals(transaction.getType())
+                    ? getString(R.string.incoming_transfer) : AccountDisplayRules.transactionTypeLabel(transaction.getType());
+            TextView title = historyText(titleValue, 15, R.color.tnbank_text, true);
+            header.addView(title, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView amount = historyText((credit ? "+" : "−")
+                            + AccountDisplayRules.formatVnd(transaction.getAmountMinor()),
+                    15, credit ? R.color.tnbank_success : R.color.tnbank_error, true);
+            header.addView(amount);
+            content.addView(header);
+            String counterparty = transaction.getCounterpartyName();
+            if (!transaction.getCounterpartyAccountMasked().isEmpty()) {
+                counterparty += (counterparty.isEmpty() ? "" : "  •  ")
+                        + transaction.getCounterpartyAccountMasked();
+            }
+            if (!counterparty.isEmpty()) {
+                TextView party = historyText(counterparty, 13, R.color.tnbank_text_secondary, false);
+                LinearLayout.LayoutParams partyParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                partyParams.topMargin = dp(5);
+                party.setLayoutParams(partyParams);
+                content.addView(party);
+            }
+            LinearLayout footer = new LinearLayout(requireContext());
+            footer.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            footerParams.topMargin = dp(10);
+            footer.setLayoutParams(footerParams);
+            TextView status = historyText(AccountDisplayRules.transactionStatusLabel(transaction.getStatus()),
+                    12, "COMPLETED".equals(transaction.getStatus())
+                            ? R.color.tnbank_success : R.color.tnbank_text_secondary, true);
+            footer.addView(status, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            footer.addView(historyText(AccountDisplayRules.formatTimestamp(transaction.getCreatedAt()),
+                    12, R.color.tnbank_text_secondary, false));
+            content.addView(footer);
+            TextView balance = historyText(getString(R.string.balance_after_transaction,
+                    AccountDisplayRules.formatVnd(transaction.getBalanceAfterMinor())),
+                    11, R.color.tnbank_text_secondary, false);
+            LinearLayout.LayoutParams balanceParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            balanceParams.topMargin = dp(4);
+            balance.setLayoutParams(balanceParams);
+            content.addView(balance);
+            card.addView(content);
+            binding.historyContainer.addView(card);
         }
         nextCursor = page.getNextCursor();
         binding.nextPageButton.setVisibility(nextCursor.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private TextView historyText(String value, int sizeSp, int color, boolean bold) {
+        TextView view = new TextView(requireContext());
+        view.setText(value);
+        view.setTextSize(sizeSp);
+        view.setTextColor(ContextCompat.getColor(requireContext(), color));
+        if (bold) view.setTypeface(view.getTypeface(), Typeface.BOLD);
+        return view;
     }
 
     private static String textOf(CharSequence value) {

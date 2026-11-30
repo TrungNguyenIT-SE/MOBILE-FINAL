@@ -32,4 +32,8 @@ public final class BankAccount {
     public String getCurrency() { return currency; }
     public String getStatus() { return status; }
     public long getBalanceMinor() { return balanceMinor; }
+
+    public BankAccount withBalance(long newBalanceMinor) {
+        return new BankAccount(id, accountNumber, type, currency, status, newBalanceMinor);
+    }
 }

@@ -2,17 +2,21 @@ package com.tnbank.mobile.domain.model;
 
 public final class UtilityOrder {
     private final String orderId, transactionId, status, category, itemName, providerName,
-            targetReference, completedAt;
+            targetReference, sourceAccountId, completedAt;
     private final long amountMinor;
+    private final long balanceAfterMinor;
     public UtilityOrder(String orderId,String transactionId,String status,String category,String itemName,
-                        String providerName,String targetReference,long amountMinor,String completedAt){
+                        String providerName,String targetReference,String sourceAccountId,long amountMinor,
+                        long balanceAfterMinor,String completedAt){
         this.orderId=orderId;this.transactionId=transactionId;this.status=status;this.category=category;
         this.itemName=itemName;this.providerName=providerName;this.targetReference=targetReference;
-        this.amountMinor=amountMinor;this.completedAt=completedAt;
+        this.sourceAccountId=sourceAccountId;this.amountMinor=amountMinor;
+        this.balanceAfterMinor=balanceAfterMinor;this.completedAt=completedAt;
     }
     public String getOrderId(){return orderId;} public String getTransactionId(){return transactionId;}
     public String getStatus(){return status;} public String getCategory(){return category;}
     public String getItemName(){return itemName;} public String getProviderName(){return providerName;}
-    public String getTargetReference(){return targetReference;} public long getAmountMinor(){return amountMinor;}
+    public String getTargetReference(){return targetReference;} public String getSourceAccountId(){return sourceAccountId;}
+    public long getAmountMinor(){return amountMinor;} public long getBalanceAfterMinor(){return balanceAfterMinor;}
     public String getCompletedAt(){return completedAt;}
 }

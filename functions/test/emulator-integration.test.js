@@ -339,6 +339,10 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   assert.equal(resolved.bankCode, "TNBANK");
   assert.equal(resolved.accountName, "Idempotency Customer");
   assert.equal(resolved.maskedAccountNumber.endsWith(raceChecking.data().accountNumber.slice(-4)), true);
+  await assert.rejects(api("/v1/transfers/resolve", "POST", customerToken, {
+    kind: "INTERNAL", sourceAccountId: checking.id,
+    destinationAccountNumber: "999999999999"
+  }));
   await api("/v1/beneficiaries", "POST", customerToken, {
     kind: "INTERNAL", accountNumber: raceChecking.data().accountNumber,
     displayName: "Idempotency Customer"
@@ -367,10 +371,21 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     challengeId: transferOtp.challengeId, code: "000000"
   }));
   assert.equal((await adminDb.collection("transactions").doc(prepared.transactionId).get()).exists, false);
+  const sourceBeforeTransfer = (await adminDb.collection("bankAccounts").doc(checking.id).get())
+      .data().balanceMinor;
+  const destinationBeforeTransfer = (await adminDb.collection("bankAccounts").doc(raceChecking.id).get())
+      .data().balanceMinor;
   const receipt = await api(`/v1/transfers/${prepared.transferId}/commit`, "POST", customerToken, {
     challengeId: transferOtp.challengeId, code: transferOtp.demoCode
   });
   assert.equal(receipt.status, "COMPLETED");
+  const sourceAfterTransfer = (await adminDb.collection("bankAccounts").doc(checking.id).get())
+      .data().balanceMinor;
+  const destinationAfterTransfer = (await adminDb.collection("bankAccounts").doc(raceChecking.id).get())
+      .data().balanceMinor;
+  assert.equal(sourceAfterTransfer, sourceBeforeTransfer - 1_000_000);
+  assert.equal(destinationAfterTransfer, destinationBeforeTransfer + 1_000_000);
+  assert.equal(receipt.balanceAfterMinor, sourceAfterTransfer);
   assert.equal((await api(`/v1/transfers/${prepared.transferId}`, "GET", customerToken)).status,
       "COMPLETED");
   const replayReceipt = await api(
@@ -467,6 +482,9 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   const billReceipt = await api(`/v1/utilities/orders/${billOrder.orderId}/commit`, "POST", customerToken,
       {challengeId: billOtp.challengeId, code: billOtp.demoCode});
   assert.equal(billReceipt.status, "COMPLETED");
+  const balanceAfterBill = (await adminDb.collection("bankAccounts").doc(checking.id).get())
+      .data().balanceMinor;
+  assert.equal(billReceipt.balanceAfterMinor, balanceAfterBill);
   const billReplay = await api(`/v1/utilities/orders/${billOrder.orderId}/commit`, "POST", customerToken,
       {challengeId: billOtp.challengeId, code: billOtp.demoCode});
   assert.equal(billReplay.transactionId, billReceipt.transactionId);
@@ -497,7 +515,9 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   const balanceAfterReversal = (await adminDb.collection("bankAccounts").doc(checking.id).get())
       .data().balanceMinor;
   assert.equal(balanceAfterReversal, balanceBeforeShop);
-  assert.equal((await api("/v1/utilities/orders", "GET", customerToken)).length >= 2, true);
+  const utilityHistory = await api("/v1/utilities/orders", "GET", customerToken);
+  assert.equal(utilityHistory.length >= 2, true);
+  assert.equal(new Set(utilityHistory.map((item) => item.orderId)).size, utilityHistory.length);
 
   const branches = await api("/v1/navigation/branches", "GET", customerToken);
   assert.equal(branches.length, 5);

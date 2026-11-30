@@ -44,7 +44,8 @@ public final class CloudflareUtilityRepository implements UtilityRepository {
         return out;});}
     @Override public void lookupBill(String provider,String code,ResultCallback<UtilityOrder> cb){Map<String,Object>b=new HashMap<>();b.put("providerId",provider);b.put("customerCode",code);
         request("POST","/v1/utilities/bills/lookup",b,cb,value->{JSONObject v=(JSONObject)value;return new UtilityOrder("","","UNPAID","BILL",
-                v.optString("providerName")+" "+v.optString("period"),v.optString("providerName"),v.optString("customerCode"),v.optLong("amountMinor"),"");});}
+                v.optString("providerName")+" "+v.optString("period"),v.optString("providerName"),v.optString("customerCode"),"",
+                v.optLong("amountMinor"),-1L,"");});}
     @Override public void prepare(String requestId,String source,String category,String item,String target,long amount,ResultCallback<UtilityOrder> cb){
         Map<String,Object>b=new HashMap<>();b.put("requestId",requestId);b.put("sourceAccountId",source);b.put("category",category);
         b.put("itemId",item);b.put("targetReference",target);b.put("amountMinor",amount);
@@ -68,7 +69,9 @@ public final class CloudflareUtilityRepository implements UtilityRepository {
         JSONObject envelope=new JSONObject(text.toString());if(status<200||status>=300){JSONObject e=envelope.optJSONObject("error");throw new ApiFailure(e==null?"HTTP_"+status:e.optString("code"),e==null?"Dịch vụ bận.":e.optString("message"),status>=500||status==429);}return envelope.opt("data");}
     private void fail(ResultCallback<?>cb,String code,String message,boolean retry){main.post(()->cb.onError(new AppError(code,message,code,retry)));}
     private static UtilityOrder order(JSONObject v){return new UtilityOrder(v.optString("orderId",v.optString("id")),v.optString("transactionId"),v.optString("status"),
-            v.optString("category"),v.optString("itemName"),v.optString("providerName"),v.optString("targetReference"),v.optLong("amountMinor"),v.optString("completedAt"));}
+            v.optString("category"),v.optString("itemName"),v.optString("providerName"),v.optString("targetReference"),
+            v.optString("sourceAccountId"),v.optLong("amountMinor"),v.has("balanceAfterMinor")&&!v.isNull("balanceAfterMinor")
+            ?v.optLong("balanceAfterMinor"):-1L,v.optString("completedAt"));}
     private static String encode(String v){try{return URLEncoder.encode(v,StandardCharsets.UTF_8.name()).replace("+","%20");}
         catch(java.io.UnsupportedEncodingException impossible){throw new IllegalStateException(impossible);}}
     private interface Mapper<T>{T map(Object value)throws Exception;}private static final class ApiFailure extends Exception{final String code;final boolean retryable;

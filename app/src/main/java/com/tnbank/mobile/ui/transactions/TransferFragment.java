@@ -43,6 +43,7 @@ public final class TransferFragment extends Fragment {
     private TransferViewModel viewModel;
     private List<BankAccount> accounts = new ArrayList<>();
     private final List<BankOption> bankOptions = new ArrayList<>();
+    private String accountSignature = "";
     private String selectedBankCode = "TNBANK";
     private boolean applyingBeneficiary;
     private File faceFile;
@@ -180,8 +181,14 @@ public final class TransferFragment extends Fragment {
         binding.resolveButton.setEnabled(!state.loading);
         binding.prepareButton.setEnabled(!state.loading);
         showError(state.error);
-        if (accounts.size() != state.accounts.size()) {
+        StringBuilder signature = new StringBuilder();
+        for (BankAccount account : state.accounts) {
+            signature.append(account.getId()).append(':').append(account.getBalanceMinor()).append(';');
+        }
+        if (!accountSignature.equals(signature.toString())) {
+            int selected = binding.sourceSpinner.getSelectedItemPosition();
             accounts = state.accounts;
+            accountSignature = signature.toString();
             List<String> labels = new ArrayList<>();
             NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("vi-VN"));
             for (BankAccount account : accounts) {
@@ -190,6 +197,8 @@ public final class TransferFragment extends Fragment {
             }
             binding.sourceSpinner.setAdapter(new ArrayAdapter<>(requireContext(),
                     android.R.layout.simple_spinner_dropdown_item, labels));
+            if (!labels.isEmpty()) binding.sourceSpinner.setSelection(
+                    Math.min(Math.max(0, selected), labels.size() - 1));
         }
         List<String> beneficiaries = new ArrayList<>();
         for (Beneficiary item : state.beneficiaries) beneficiaries.add(item.toString());

@@ -485,6 +485,8 @@ Kết quả, API/data contract, ma trận acceptance, bằng chứng test và c�
 - [x] Tích hợp payment sandbox với signed callback/webhook.
 - [x] Idempotency và retry an toàn.
 - [x] Daily/per-transaction limit do backend kiểm tra.
+- [x] Tra cứu chuyển nội bộ theo đúng số tài khoản TNBANK; tài khoản không tồn tại bị từ chối và chỉ mở phần số tiền/nội dung sau khi resolve thành công.
+- [x] Sau commit chuyển tiền, refresh danh sách tài khoản/số dư; emulator integration đối soát source giảm và destination tăng đúng bằng số tiền giao dịch.
 
 Acceptance:
 
@@ -506,6 +508,8 @@ Kết quả, API/data contract, bằng chứng test/deploy và việc manual cò
 - [x] Catalog khách sạn/phòng demo và đặt phòng.
 - [x] Catalog e-commerce demo và thanh toán sản phẩm.
 - [x] Lưu order/receipt và hiển thị trong lịch sử.
+- [x] Receipt thanh toán trả `sourceAccountId` + `balanceAfterMinor`; Android cập nhật số dư ngay khi commit thành công rồi đồng bộ lại với backend.
+- [x] Lịch sử tiện ích khử trùng theo `orderId` và hiển thị bằng receipt card; lịch sử tài khoản phân biệt tiền vào/ra, đối tác, trạng thái, thời gian và số dư sau giao dịch.
 
 Acceptance:
 
@@ -1352,6 +1356,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 30/11/2026 | Polish Map/Bottom navigation/Chat/Utilities theo phản hồi trực quan | Marker cùng màu khó phân biệt, bottom bar chật, provider/role lẫn vào nội dung chat, banner tiện ích bị chữ đè | Theo phản hồi và screenshot của người dùng | Hai marker khác hình/màu + legend; bottom bar chốt 80dp sau khi loại padding gây cắt; mã khách hàng/eKYC thành hai card và Việt hóa status; location thiết bị không còn bị ép về TP.HCM; speaker label tách bubble, ẩn provider/CTA `null`, banner artwork-only; unit/lint/assemble và connected tests 6/6 đạt |
 | 30/11/2026 | Chuẩn hóa feedback form và lỗi nghiệp vụ | Chữ đỏ rời rạc khó quét, không phân biệt lỗi/cảnh báo/thành công/thông tin | Theo yêu cầu người dùng | `FeedbackRenderer` và bộ banner semantic có icon/title/body/accessibility đã áp dụng cho sai mật khẩu, thiếu số dư, validation, OTP/eKYC, account/history, map/chat và officer; unit/lint/assemble đạt, connected test chờ mở lại AVD |
 | 30/11/2026 | Tái cấu trúc Officer workspace và password-reset UX | Officer cũ hiển thị toàn bộ form dài cùng lúc; dialog reset password mặc định không đồng bộ brand | Theo yêu cầu người dùng | Officer có banner + lưới 4 thẻ icon, form contextual đóng/mở và giữ state khi rotate; reset dialog dùng logo/copy/privacy/validation TNBANK, Firebase email ưu tiên `vi`, có checklist branding template theo từng môi trường; unit/lint/assemble đạt |
+| 01/12/2026 | Đồng bộ số dư tức thời, chuẩn hóa lịch sử và kiểm chứng transfer hai đầu | UI tiện ích bỏ qua số dư receipt, append trùng order và spinner không refresh khi số account không đổi; lịch sử cũ là text thô | Theo phản hồi người dùng | Local balance update + authoritative reload, upsert/dedupe `orderId`, receipt/history card và metadata direction/counterparty; integration tra cứu đúng/sai account, source debit, destination credit, utility balance và unique history đạt |
 
 Tiến độ tổng thể:
 

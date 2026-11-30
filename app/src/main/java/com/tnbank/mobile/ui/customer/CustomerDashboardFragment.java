@@ -67,7 +67,12 @@ public final class CustomerDashboardFragment extends Fragment {
         });
         binding.depositShortcutButton.setOnClickListener(ignored -> openCheckingAccount());
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
-        viewModel.load();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (viewModel != null) viewModel.load();
     }
 
     private void render(UiState<CustomerHomeData> state) {

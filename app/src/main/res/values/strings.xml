@@ -147,6 +147,8 @@
     <string name="next_page">Trang tiếp theo</string>
     <string name="transaction_empty">Không có giao dịch phù hợp.</string>
     <string name="transaction_item">%1$s • %2$s • %3$s\nSố tiền: %4$s\nSố dư sau giao dịch: %5$s</string>
+    <string name="incoming_transfer">Tiền chuyển đến</string>
+    <string name="balance_after_transaction">Số dư sau giao dịch: %1$s</string>
     <string name="savings_policy">Chính sách lãi suất Savings</string>
     <string name="annual_interest_bps_hint">Lãi suất năm (basis points, 100 = 1%%)</string>
     <string name="effective_from_hint">Ngày hiệu lực YYYY-MM-DD</string>
@@ -193,6 +195,9 @@
     <string name="pay_utility">Thanh toán / đặt dịch vụ</string>
     <string name="utility_history">Lịch sử order và biên lai</string>
     <string name="utility_receipt">%1$s • %2$s\nTham chiếu: %3$s\nSố tiền: %4$d VND\nTrạng thái: %5$s\nTransaction: %6$s\nThời gian: %7$s</string>
+    <string name="utility_receipt_success">Thanh toán thành công\n%1$s\n−%2$s\nMã giao dịch: %3$s\n%4$s</string>
+    <string name="utility_history_reference">Tham chiếu: %1$s</string>
+    <string name="utility_history_transaction">Mã giao dịch: %1$s</string>
     <string name="branch_map_title">Chi nhánh gần bạn</string>
     <string name="branch_map_subtitle">Khám phá điểm giao dịch TNBANK và chọn tuyến phù hợp.</string>
     <string name="map_service_area_notice">Bản đồ đang ưu tiên khu vực TP.HCM.</string>

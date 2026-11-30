@@ -8,9 +8,14 @@ public final class AccountTransaction {
     private final String status;
     private final String createdAt;
     private final long balanceAfterMinor;
+    private final String direction;
+    private final String counterpartyName;
+    private final String counterpartyAccountMasked;
 
     public AccountTransaction(String id, String type, long amountMinor, String currency,
-                              String status, String createdAt, long balanceAfterMinor) {
+                              String status, String createdAt, long balanceAfterMinor,
+                              String direction, String counterpartyName,
+                              String counterpartyAccountMasked) {
         this.id = safe(id);
         this.type = safe(type);
         this.amountMinor = amountMinor;
@@ -18,6 +23,9 @@ public final class AccountTransaction {
         this.status = safe(status);
         this.createdAt = safe(createdAt);
         this.balanceAfterMinor = balanceAfterMinor;
+        this.direction = safe(direction);
+        this.counterpartyName = safe(counterpartyName);
+        this.counterpartyAccountMasked = safe(counterpartyAccountMasked);
     }
 
     public String getId() { return id; }
@@ -27,6 +35,9 @@ public final class AccountTransaction {
     public String getStatus() { return status; }
     public String getCreatedAt() { return createdAt; }
     public long getBalanceAfterMinor() { return balanceAfterMinor; }
+    public String getDirection() { return direction; }
+    public String getCounterpartyName() { return counterpartyName; }
+    public String getCounterpartyAccountMasked() { return counterpartyAccountMasked; }
 
     private static String safe(String value) { return value == null ? "" : value; }
 }

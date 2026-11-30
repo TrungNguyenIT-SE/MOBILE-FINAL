@@ -53,7 +53,12 @@ public final class AccountListFragment extends Fragment {
             if (lastData != null) renderAccounts(lastData);
         });
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
-        viewModel.load();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (viewModel != null) viewModel.load();
     }
 
     private void render(UiState<CustomerHomeData> state) {
