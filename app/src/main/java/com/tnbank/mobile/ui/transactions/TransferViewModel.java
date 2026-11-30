@@ -48,7 +48,21 @@ public final class TransferViewModel extends ViewModel {
         });
     }
 
+    public void clearResolution() {
+        State s = current();
+        if (s.resolved == null && s.transfer == null && s.otp == null) return;
+        state.setValue(new State(s.accounts, s.beneficiaries, null, null, null, "", false, ""));
+    }
+
     public void prepare(String kind, String source, String bank, String number, long amount, String note, boolean save) {
+        State before = current();
+        if (before.resolved == null || !kind.equals(before.resolved.getKind())
+                || !bank.equals(before.resolved.getBankCode())
+                || !number.equals(before.resolved.getAccountNumber())) {
+            state.setValue(new State(before.accounts, before.beneficiaries, null, null, null,
+                    "", false, "Hãy kiểm tra và xác nhận tài khoản người nhận trước khi nhập số tiền."));
+            return;
+        }
         setLoading(); repository.prepare("mobile-" + UUID.randomUUID(), kind, source, bank, number, amount, note, save,
                 new ResultCallback<TransferIntent>() {
                     @Override public void onSuccess(TransferIntent value) {

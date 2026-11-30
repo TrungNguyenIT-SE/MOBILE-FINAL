@@ -22,6 +22,7 @@ import com.tnbank.mobile.domain.model.CustomerProfile;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 import com.tnbank.mobile.ui.common.FeedbackRenderer;
+import com.tnbank.mobile.ui.theme.AppBackgroundManager;
 
 public final class CustomerProfileFragment extends Fragment {
     private FragmentCustomerProfileBinding binding;
@@ -43,8 +44,38 @@ public final class CustomerProfileFragment extends Fragment {
         binding.saveButton.setOnClickListener(ignored -> save());
         binding.backButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this).navigateUp());
         binding.logoutButton.setOnClickListener(ignored -> confirmLogout());
+        binding.backgroundThemeButton.setOnClickListener(ignored -> showBackgroundPicker());
+        renderBackgroundTheme();
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
         viewModel.load();
+    }
+
+    private void showBackgroundPicker() {
+        String[] labels = {
+                getString(R.string.background_theme_classic),
+                getString(R.string.background_theme_aurora),
+                getString(R.string.background_theme_lotus)
+        };
+        int selected = AppBackgroundManager.selected(requireContext());
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.change_background_theme)
+                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
+                    AppBackgroundManager.select(requireContext(), which);
+                    View appRoot = requireActivity().findViewById(R.id.appRoot);
+                    if (appRoot != null) AppBackgroundManager.apply(requireContext(), appRoot);
+                    renderBackgroundTheme();
+                    Snackbar.make(binding.getRoot(), R.string.background_theme_updated,
+                            Snackbar.LENGTH_LONG).show();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void renderBackgroundTheme() {
+        int selected = AppBackgroundManager.selected(requireContext());
+        binding.backgroundThemeText.setText(getString(R.string.background_theme_current,
+                getString(AppBackgroundManager.labelResource(selected))));
     }
 
     private void confirmLogout() {

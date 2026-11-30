@@ -794,7 +794,8 @@ async function resolveDestination(request, env, actor) {
     throw new ApiError(400, "INVALID_DESTINATION", error.message);
   }
   const destination = await resolveTransferDestination(env, input, body.sourceAccountId || "");
-  return {...destination, maskedAccountNumber: maskAccountNumber(destination.accountNumber)};
+  return {kind: input.kind, ...destination,
+    maskedAccountNumber: maskAccountNumber(destination.accountNumber)};
 }
 
 async function listBeneficiaries(env, actor) {

@@ -473,6 +473,7 @@ Kết quả, API/data contract, ma trận acceptance, bằng chứng test và c�
 
 - [x] Form chuyển nội bộ.
 - [x] Form chuyển liên ngân hàng.
+- [x] Chọn ngân hàng nhận từ danh sách code được backend sandbox hỗ trợ (`TNBANK`, `VCB`, `BIDV`, `ACB`); thay đổi loại/ngân hàng/số tài khoản sẽ hủy kết quả lookup cũ. Chỉ sau khi API xác nhận người nhận tồn tại, UI mới hiển thị và cho nhập số tiền, nội dung, lưu người thụ hưởng và bước tạo OTP.
 - [x] Chọn/lưu người thụ hưởng.
 - [x] Xác thực tên người nhận theo dữ liệu demo/API.
 - [x] Validate source, destination, amount, currency, balance, limit và account status.
@@ -631,6 +632,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [x] Native Android Splash và in-app Splash dùng cùng brand background/mark tương phản cao, giữ session routing và không còn màn hình trắng/logo chìm; in-app Splash có entrance animation và thời gian hiển thị tối thiểu 1,8 giây ở mỗi lần cold launch để nhận diện thương hiệu không bị lướt qua khi khôi phục session nhanh.
 - [x] Login dùng gradient brand riêng, logo nằm trên white/gold plate nên không hòa vào nền; trust/security cues, password visibility, recover flow, lỗi/loading và edge-to-edge đúng system bar.
 - [x] App shell xử lý inset theo destination và bottom navigation 5 mục thật: Tổng quan, Tài khoản, Thanh toán, Trợ lý, Cá nhân; thanh cao 80dp, icon 24dp và dùng item padding mặc định Material để không cắt nhãn hay chiếm quá nhiều vùng nội dung.
+- [x] Profile có bộ chọn nền ứng dụng lưu bằng SharedPreferences với ba theme `Sáng tối giản`, `Aurora xanh ngọc`, `Sen vàng thanh lịch`; Activity áp dụng nền chung, các màn nội dung dùng nền trong suốt và card/surface đặc để giữ tương phản. Prompt tạo WebP production được lưu tại `docs/APP_BACKGROUND_IMAGE_PROMPTS.md`.
 - [-] Customer Home có greeting, balance hero che mặc định, mã khách hàng/eKYC tách thành hai identity card và status backend được Việt hóa, sáu quick-action card có icon và ba account card premium theo từng loại. `CHECKING/SAVING/MORTGAGE` chỉ giữ trong data contract; UI hiển thị `Tài khoản thanh toán/Tài khoản tiết kiệm/Khoản vay thế chấp`, status tiếng Việt, màu/icon/nội dung riêng và không cộng Mortgage vào tổng tài sản. Còn avatar/notification, carousel, spending insight và recent transactions khi bổ sung data contract.
 - [x] Banner dùng artwork không chữ; title/body/CTA được dựng bằng Android view.
 - [-] Home giữ loading/empty/error/offline và layout ổn định; còn pull-to-refresh và skeleton.

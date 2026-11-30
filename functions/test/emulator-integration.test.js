@@ -335,6 +335,8 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     kind: "INTERNAL", sourceAccountId: checking.id,
     destinationAccountNumber: raceChecking.data().accountNumber
   });
+  assert.equal(resolved.kind, "INTERNAL");
+  assert.equal(resolved.bankCode, "TNBANK");
   assert.equal(resolved.accountName, "Idempotency Customer");
   assert.equal(resolved.maskedAccountNumber.endsWith(raceChecking.data().accountNumber.slice(-4)), true);
   await api("/v1/beneficiaries", "POST", customerToken, {

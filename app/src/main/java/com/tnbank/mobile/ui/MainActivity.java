@@ -18,6 +18,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.tnbank.mobile.databinding.ActivityMainBinding;
 import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.di.AppContainer;
+import com.tnbank.mobile.ui.theme.AppBackgroundManager;
 
 public final class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
@@ -32,6 +33,7 @@ public final class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        AppBackgroundManager.apply(this, binding.appRoot);
 
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         applySystemBarInsets(binding.getRoot());
