@@ -27,6 +27,41 @@
                     android:layout_gravity="top|start" android:layout_margin="12dp" android:background="@drawable/bg_map_status"
                     android:drawableStart="@drawable/ic_location" android:drawablePadding="6dp" android:maxWidth="290dp"
                     android:text="@string/location_requesting" android:textColor="@color/tnbank_text" android:textSize="12sp" />
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="top|start"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginTop="82dp"
+                    android:background="@drawable/bg_map_status"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="@string/map_legend_user"
+                        android:src="@drawable/ic_map_user_marker" />
+                    <TextView
+                        style="@style/TextAppearance.Material3.LabelSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:text="@string/map_legend_user"
+                        android:textColor="@color/tnbank_text" />
+                    <View android:layout_width="1dp" android:layout_height="24dp" android:layout_marginHorizontal="8dp" android:background="@color/tnbank_outline_variant" />
+                    <ImageView
+                        android:layout_width="26dp"
+                        android:layout_height="30dp"
+                        android:contentDescription="@string/map_legend_branch"
+                        android:src="@drawable/ic_map_branch_marker" />
+                    <TextView
+                        style="@style/TextAppearance.Material3.LabelSmall"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:text="@string/map_legend_branch"
+                        android:textColor="@color/tnbank_text" />
+                </LinearLayout>
                 <ProgressBar android:id="@+id/mapProgress" android:layout_width="40dp" android:layout_height="40dp"
                     android:layout_gravity="center" android:contentDescription="@string/loading_content_description"
                     android:visibility="visible" />

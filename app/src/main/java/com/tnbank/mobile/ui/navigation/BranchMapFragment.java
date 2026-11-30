@@ -3,6 +3,9 @@ package com.tnbank.mobile.ui.navigation;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.location.Location;
 import android.location.LocationManager;
 import android.net.Uri;
@@ -16,9 +19,11 @@ import android.view.ViewGroup;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -35,6 +40,8 @@ import com.tnbank.mobile.domain.model.UserRole;
 
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.annotations.MarkerOptions;
+import org.maplibre.android.annotations.Icon;
+import org.maplibre.android.annotations.IconFactory;
 import org.maplibre.android.annotations.PolylineOptions;
 import org.maplibre.android.camera.CameraUpdateFactory;
 import org.maplibre.android.geometry.LatLng;
@@ -76,6 +83,7 @@ public final class BranchMapFragment extends Fragment {
     private FusedLocationProviderClient locationClient;
     private double currentLat = FALLBACK_LAT;
     private double currentLon = FALLBACK_LON;
+    private boolean fallbackLocation = true;
 
     private final ActivityResultLauncher<String> permission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(),
@@ -240,6 +248,7 @@ public final class BranchMapFragment extends Fragment {
         }
         currentLat = latitude;
         currentLon = longitude;
+        fallbackLocation = false;
         binding.mapStatus.setText(R.string.location_ready);
         render(viewModel.getState().getValue());
     }
@@ -247,6 +256,7 @@ public final class BranchMapFragment extends Fragment {
     private void useFallback(int message) {
         currentLat = FALLBACK_LAT;
         currentLon = FALLBACK_LON;
+        fallbackLocation = true;
         if (binding != null) {
             binding.mapStatus.setText(getString(R.string.location_fallback_status,
                     getString(message), getString(R.string.location_fallback)));
@@ -272,7 +282,13 @@ public final class BranchMapFragment extends Fragment {
 
         map.clear();
         LatLng user = new LatLng(currentLat, currentLon);
-        map.addMarker(new MarkerOptions().position(user).title(getString(R.string.your_location)));
+        IconFactory icons = IconFactory.getInstance(requireContext());
+        Icon userIcon = icons.fromBitmap(drawableBitmap(R.drawable.ic_map_user_marker));
+        Icon branchIcon = icons.fromBitmap(drawableBitmap(R.drawable.ic_map_branch_marker));
+        map.addMarker(new MarkerOptions().position(user)
+                .icon(userIcon)
+                .title(getString(fallbackLocation
+                        ? R.string.map_reference_location : R.string.your_location)));
         LatLngBounds.Builder bounds = new LatLngBounds.Builder();
         bounds.include(user);
         for (Branch branch : state.branches) {
@@ -280,6 +296,7 @@ public final class BranchMapFragment extends Fragment {
             bounds.include(point);
             map.addMarker(new MarkerOptions()
                     .position(point)
+                    .icon(branchIcon)
                     .title(branch.getName())
                     .snippet(getString(R.string.branch_marker_details,
                             branch.getAddress(), branch.getOpeningHours())));
@@ -310,6 +327,21 @@ public final class BranchMapFragment extends Fragment {
         } else {
             map.moveCamera(CameraUpdateFactory.newLatLngZoom(user, 13.0));
         }
+    }
+
+    private Bitmap drawableBitmap(@DrawableRes int resourceId) {
+        Drawable source = ContextCompat.getDrawable(requireContext(), resourceId);
+        if (source == null) {
+            throw new IllegalArgumentException("Missing map marker resource " + resourceId);
+        }
+        Drawable drawable = DrawableCompat.wrap(source).mutate();
+        int width = Math.max(1, drawable.getIntrinsicWidth());
+        int height = Math.max(1, drawable.getIntrinsicHeight());
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
+        drawable.draw(canvas);
+        return bitmap;
     }
 
     @Override

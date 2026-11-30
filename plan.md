@@ -630,7 +630,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 
 - [x] Native Android Splash và in-app Splash dùng cùng brand background/mark tương phản cao, giữ session routing và không còn màn hình trắng/logo chìm.
 - [x] Login dùng gradient brand riêng, logo nằm trên white/gold plate nên không hòa vào nền; trust/security cues, password visibility, recover flow, lỗi/loading và edge-to-edge đúng system bar.
-- [x] App shell xử lý inset theo destination và bottom navigation 5 mục thật: Tổng quan, Tài khoản, Thanh toán, Trợ lý, Cá nhân.
+- [x] App shell xử lý inset theo destination và bottom navigation 5 mục thật: Tổng quan, Tài khoản, Thanh toán, Trợ lý, Cá nhân; thanh đã tăng lên 88dp, icon/nhãn có padding dọc rõ và touch target thoáng hơn.
 - [-] Customer Home có greeting, balance hero che mặc định, sáu quick-action card có icon, account cards và banner; còn avatar/notification, carousel, spending insight và recent transactions khi bổ sung data contract.
 - [x] Banner dùng artwork không chữ; title/body/CTA được dựng bằng Android view.
 - [-] Home giữ loading/empty/error/offline và layout ổn định; còn pull-to-refresh và skeleton.
@@ -645,10 +645,10 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 
 **Pha 4 - Utilities, eKYC/security, Map và AI assistant**
 
-- [-] Utilities có banner, nhóm dịch vụ, source/quote/OTP/receipt/history rõ; còn favorites/recent/search catalog.
+- [-] Utilities có banner artwork-only 148dp, phần mô tả tách khỏi ảnh nên không còn chữ chồng lên icon; nhóm dịch vụ, source/quote/OTP/receipt/history rõ; còn favorites/recent/search catalog.
 - [x] eKYC/2FA có 3 step card, consent, capture/review, biometric, OTP và status/error state dễ quét.
-- [-] MapLibre có premium header/full-height card, OpenFreeMap vector primary → CARTO raster fallback, timeout/retry riêng, guard tọa độ ngoài vùng phục vụ, camera TP.HCM, offline branch seed và route ước tính; online tile + marker evidence đã đạt, còn bottom sheet chi tiết chi nhánh.
-- [x] Chat dùng assistant avatar, suggestion chips có hành động, bubble rõ vai trò, loading/provider/error và deep-link card.
+- [-] MapLibre có premium header/full-height card, OpenFreeMap vector primary → CARTO raster fallback, timeout/retry riêng, guard tọa độ ngoài vùng phục vụ, camera TP.HCM, offline branch seed và route ước tính; marker người dùng dạng tâm tròn navy/teal, marker chi nhánh dạng ghim vàng có biểu tượng ngân hàng, kèm chú giải trên bản đồ; online tile + marker evidence đã đạt, còn bottom sheet chi tiết chi nhánh và manual evidence cho bộ marker mới.
+- [x] Chat dùng assistant avatar, suggestion chips có hành động, nhãn `Bạn`/`TNBANK Assistant` tách khỏi bubble, bubble rõ vai trò, không hiển thị provider nội bộ và không tạo CTA khi deep-link/label là `null`; vẫn giữ loading/error và deep-link card hợp lệ.
 - [-] Profile đã có branded identity hero, avatar initials, identity/contact cards; Security đã chia step card; còn session-management UI và gom logout vào Profile.
 
 **Pha 5 - Officer workspace**
@@ -1347,6 +1347,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 30/11/2026 | Triển khai premium vertical slice EPIC 8B bằng Java/XML, asset WebP và Material Components | Nâng hierarchy/brand/trải nghiệm nhưng giữ nguyên repository, role, OTP và transaction boundary | Theo yêu cầu người dùng | App shell 5 mục, Account List destination, Splash/Login/Home/Transfer/Utilities/Security/Map/Chat/Officer đã nâng cấp; unit/lint/assemble và 6/6 connected tests đạt; còn manual authenticated/responsive/TalkBack evidence và polish nâng cao |
 | 30/11/2026 | Visual remediation EPIC 8B v2 cho Splash/Login/Home/Profile/Transfer/Map | Ảnh AVD cho thấy native Splash trắng/logo khuất, logo Login thiếu tương phản, nhiều màn hình còn phẳng và camera map fit tọa độ AVD ngoài Việt Nam | Theo phản hồi và 6 screenshot của người dùng | Đồng bộ native/in-app Splash, white/gold logo plate, premium identity/stepper/action card, OSM raster + 120km service guard + offline branch/route fallback; unit/lint/assemble và 6/6 connected tests đạt, có emulator evidence v2 |
 | 30/11/2026 | Thay basemap lỗi DNS bằng OpenFreeMap vector primary → CARTO raster fallback | `tile.openstreetmap.org` trả NXDOMAIN trên cả Windows và AVD dù Internet/DNS khác vẫn hoạt động, nên MapLibre chỉ render background + marker | Host/AVD DNS, HTTP probe, MapLibre native log và screenshot người dùng | Hai provider không key đã probe HTTP 200; thêm timeout, automatic failover, lỗi/retry riêng; authenticated AVD log xác nhận style/sprite/font/vector tile HTTP 200 và screenshot có đường/nhãn TP.HCM |
+| 30/11/2026 | Polish Map/Bottom navigation/Chat/Utilities theo phản hồi trực quan | Marker cùng màu khó phân biệt, bottom bar chật, provider/role lẫn vào nội dung chat, banner tiện ích bị chữ đè | Theo phản hồi và ba screenshot của người dùng | Hai marker khác hình/màu + legend, bottom bar 88dp, speaker label tách bubble và ẩn provider/CTA `null`, banner artwork-only; unit/lint/assemble và connected tests 6/6 đạt |
 
 Tiến độ tổng thể:
 

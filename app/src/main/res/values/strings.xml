@@ -143,6 +143,7 @@
     <string name="face_uploaded">Face proof hợp lệ, có thể commit giao dịch.</string>
     <string name="utilities_title">Tiện ích và mua sắm</string>
     <string name="utilities_description">Hóa đơn điện/nước, nạp điện thoại, chuyến bay, phim, khách sạn và e-commerce.</string>
+    <string name="utilities_banner_description">Minh họa các dịch vụ thanh toán và mua sắm của TNBANK</string>
     <string name="utility_target_hint">Mã khách hàng / số điện thoại / thông tin đặt chỗ</string>
     <string name="lookup_bill">Tra cứu hóa đơn</string>
     <string name="lookup_bill_first">Vui lòng tra cứu hóa đơn trước.</string>
@@ -171,6 +172,9 @@
     <string name="location_ready">Đã xác định vị trí hiện tại.</string>
     <string name="location_settings">Bật vị trí</string>
     <string name="your_location">Vị trí của bạn</string>
+    <string name="map_reference_location">Vị trí tham chiếu TP.HCM</string>
+    <string name="map_legend_user">Bạn / tham chiếu</string>
+    <string name="map_legend_branch">Chi nhánh</string>
     <string name="find_shortest_walking_route">Tìm tuyến đi bộ ngắn nhất</string>
     <string name="route_result">Chi nhánh: %1$s\nQuãng đường đi bộ: %2$.2f km\nThời gian dự kiến: %3$d phút</string>
     <string name="route_result_estimated">%1$s\nKhoảng cách ước tính: %2$.2f km · khoảng %3$d phút đi bộ</string>

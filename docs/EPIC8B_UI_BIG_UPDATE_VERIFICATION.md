@@ -25,6 +25,7 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
   - Thanh toán → Utilities/Payments.
   - Trợ lý → AI Chat.
   - Cá nhân → Customer Profile.
+- Bottom navigation cao 88dp, icon 24dp và padding dọc 10dp để nhãn/touch target thoáng hơn trên màn hình 1080x2400.
 - Account Detail/Security/Map và màn hình Officer không hiển thị customer bottom navigation sai role/context.
 
 ### Guest/Auth
@@ -48,7 +49,7 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
 
 - Transfer có branded header và stepper 1-2-3; nội dung tiếp tục chia thành ba vùng rõ: người nhận, amount/note, confirmation/security.
 - Giữ nguyên resolve beneficiary, prepare, confirmation, OTP, face proof, commit và receipt.
-- Utilities có brand banner, source/category/item form card, quote, OTP/payment, receipt và history hierarchy.
+- Utilities có brand banner artwork-only 148dp; copy nằm ở header riêng nên không còn chữ dài chồng lên icon trong ảnh. Source/category/item form card, quote, OTP/payment, receipt và history giữ hierarchy rõ.
 - Không thay đổi ViewModel hoặc repository contract của hai luồng tiền.
 
 ### Security, Map, Chat và Officer
@@ -60,7 +61,8 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
 - Có timeout 12 giây, automatic provider failover, loading và lỗi/nút tải lại basemap riêng.
 - Tọa độ AVD ngoài bán kính phục vụ 120 km được chuyển về fallback TP.HCM; camera không còn fit từ Hoa Kỳ sang Việt Nam rồi hiển thị bản đồ toàn cầu.
 - Danh sách chi nhánh demo cục bộ hiển thị ngay khi Worker/DNS lỗi; route API lỗi sẽ dựng tuyến và ETA ước tính đến chi nhánh gần nhất với cảnh báo rõ, không giả là route chính xác.
-- Chat có assistant avatar, actionable suggestion chips, privacy cue, bubble/provider/error/deep-link state.
+- Vị trí người dùng/tham chiếu dùng marker tâm tròn navy/teal; chi nhánh dùng ghim vàng có biểu tượng ngân hàng. Legend trên map giúp phân biệt mà không chỉ dựa vào màu; vector được rasterize sang bitmap trước khi giao cho MapLibre.
+- Chat có assistant avatar, actionable suggestion chips, privacy cue và deep-link state; nhãn `Bạn`/`TNBANK Assistant` nằm ngoài bubble, provider routing nội bộ không hiển thị cho người dùng, giá trị chuỗi `null` không còn sinh nút hành động.
 - Officer có brand workspace riêng và quick action; create/search/update/KYC/rate flow giữ nguyên IDs và logic.
 - Customer Profile có branded hero, avatar initials, identity card và contact card; KYC Review và Savings Policy nhận container/token/component mới.
 

@@ -27,25 +27,14 @@
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.TNBank.Card.Premium"
             android:layout_width="match_parent"
-            android:layout_height="176dp"
+            android:layout_height="148dp"
             android:layout_marginTop="18dp">
-            <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:importantForAccessibility="no"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/banner_utilities_v2" />
-                <TextView
-                    style="@style/TextAppearance.Material3.TitleLarge"
-                    android:layout_width="220dp"
-                    android:layout_height="match_parent"
-                    android:gravity="center_vertical"
-                    android:padding="20dp"
-                    android:text="@string/utilities_description"
-                    android:textColor="@color/white"
-                    android:textStyle="bold" />
-            </FrameLayout>
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/utilities_banner_description"
+                android:scaleType="centerCrop"
+                android:src="@drawable/banner_utilities_v2" />
         </com.google.android.material.card.MaterialCardView>
 
         <ProgressBar

@@ -12,6 +12,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.util.TypedValue;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -106,13 +107,25 @@ public final class ChatFragment extends Fragment {
 
     private void addMessage(ChatMessage message) {
         boolean user = "USER".equals(message.getRole());
+        LinearLayout messageBlock = new LinearLayout(requireContext());
+        messageBlock.setOrientation(LinearLayout.VERTICAL);
+        messageBlock.setGravity(user ? Gravity.END : Gravity.START);
+
+        TextView speakerLabel = new TextView(requireContext());
+        speakerLabel.setText(user ? R.string.chat_you : R.string.chat_assistant);
+        speakerLabel.setTextColor(ContextCompat.getColor(requireContext(),
+                user ? R.color.tnbank_teal_dark : R.color.tnbank_navy));
+        speakerLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        speakerLabel.setTypeface(speakerLabel.getTypeface(), android.graphics.Typeface.BOLD);
+        speakerLabel.setLetterSpacing(0.06f);
+        LinearLayout.LayoutParams speakerParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        speakerParams.setMargins(dp(8), 0, dp(8), dp(5));
+        messageBlock.addView(speakerLabel, speakerParams);
+
         TextView bubble = new TextView(requireContext());
         bubble.setPadding(dp(16), dp(12), dp(16), dp(12));
-        String speaker = user ? getString(R.string.chat_you) : getString(R.string.chat_assistant);
-        bubble.setText(message.getProvider().isEmpty()
-                ? getString(R.string.chat_message_format, speaker, message.getContent())
-                : getString(R.string.chat_message_with_provider_format, speaker, message.getContent(),
-                getString(R.string.chat_provider, message.getProvider())));
+        bubble.setText(message.getContent());
         bubble.setTextColor(ContextCompat.getColor(requireContext(),
                 user ? R.color.tnbank_navy : R.color.tnbank_text));
         bubble.setContentDescription(getString(user ? R.string.chat_user_message_description
@@ -123,19 +136,30 @@ public final class ChatFragment extends Fragment {
                 user ? R.color.tnbank_mint : R.color.tnbank_surface_variant));
         background.setCornerRadius(dp(16));
         bubble.setBackground(background);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.setMargins(user ? dp(40) : 0, dp(6), user ? 0 : dp(40), dp(6));
-        params.gravity = user ? Gravity.END : Gravity.START;
-        binding.chatMessages.addView(bubble, params);
+        bubble.setMaxWidth(dp(300));
+        LinearLayout.LayoutParams bubbleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        messageBlock.addView(bubble, bubbleParams);
 
-        if (!message.getDeepLink().isEmpty() && !message.getLabel().isEmpty()) {
+        if (meaningful(message.getDeepLink()) && meaningful(message.getLabel())) {
             MaterialButton action = new MaterialButton(requireContext(), null,
                     com.google.android.material.R.attr.materialButtonOutlinedStyle);
             action.setText(message.getLabel());
             action.setOnClickListener(view -> open(message.getDeepLink()));
-            binding.chatMessages.addView(action);
+            LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            actionParams.setMargins(0, dp(8), 0, 0);
+            messageBlock.addView(action, actionParams);
         }
+
+        LinearLayout.LayoutParams blockParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blockParams.setMargins(user ? dp(44) : 0, dp(8), user ? 0 : dp(44), dp(8));
+        binding.chatMessages.addView(messageBlock, blockParams);
+    }
+
+    private static boolean meaningful(String value) {
+        return value != null && !value.trim().isEmpty() && !"null".equalsIgnoreCase(value.trim());
     }
 
     private int dp(int value) {

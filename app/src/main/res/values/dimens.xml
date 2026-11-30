@@ -15,7 +15,7 @@
     <dimen name="radius_full">999dp</dimen>
     <dimen name="card_padding">20dp</dimen>
     <dimen name="hero_min_height">260dp</dimen>
-    <dimen name="bottom_navigation_height">72dp</dimen>
+    <dimen name="bottom_navigation_height">88dp</dimen>
     <dimen name="icon_action_size">52dp</dimen>
     <dimen name="touch_target_min">48dp</dimen>
 </resources>
