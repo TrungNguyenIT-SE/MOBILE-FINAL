@@ -36,6 +36,20 @@ Thực hiện riêng cho Dev, Staging và Production:
 
 Email template do Firebase gửi có mức tùy biến giới hạn. Sender domain và action-link domain mang thương hiệu cần domain đã xác minh trong Firebase. Nếu cần HTML hoàn toàn tùy biến, backend phải sinh password-reset action link qua Firebase Admin SDK rồi gửi bằng nhà cung cấp email riêng; không được đưa Admin credential vào Android app.
 
+## Khi Firebase khóa cập nhật template cho project
+
+Nếu Console hiển:
+
+> Email template updates are currently unavailable for this project.
+
+thì đây là hạn chế phía Firebase đối với project, không phải lỗi HTML hay placeholder. Không tự nâng Spark lên Blaze chỉ để thử sửa lỗi này.
+
+1. Giữ template mặc định; luồng reset password vẫn hoạt động.
+2. Vào **Project settings → General** và đặt **Public-facing name** thành `TNBANK`; template mặc định dùng `%APP_NAME%` sẽ hiển thị tên này.
+3. Mở liên kết **Firebase Support** ngay trong banner, chọn Authentication/email templates và gửi project ID, thông báo lỗi cùng screenshot.
+4. App vẫn giữ branded reset dialog và `setLanguageCode("vi")`; chỉ phần template phía máy chủ tạm thời dùng mặc định.
+5. Chỉ chuyển sang Admin-generated action link + email provider riêng nếu yêu cầu production bắt buộc email HTML mang thương hiệu.
+
 Tài liệu chính thức:
 
 - <https://firebase.google.com/docs/auth/android/manage-users>
