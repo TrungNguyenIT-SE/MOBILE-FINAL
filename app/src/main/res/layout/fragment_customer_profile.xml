@@ -180,6 +180,44 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
                         android:text="@string/change_background_theme" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp"
+                        android:layout_marginVertical="20dp" android:background="@color/tnbank_outline_variant" />
+                    <TextView style="@style/TextAppearance.TNBank.SectionTitle"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/smart_otp_title" />
+                    <TextView style="@style/TextAppearance.TNBank.Supporting"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp" android:text="@string/smart_otp_settings_description" />
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/smartOtpSwitch" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                        android:minHeight="48dp" android:text="@string/use_smart_otp_for_transfer" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Widget.TNBank.TextInputLayout" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                        android:hint="@string/smart_otp_pin_hint" app:endIconMode="password_toggle">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/smartOtpPinInput" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:inputType="numberPassword"
+                            android:maxLength="6" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/smartOtpConfirmLayout"
+                        style="@style/Widget.TNBank.TextInputLayout" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                        android:hint="@string/smart_otp_confirm_hint" app:endIconMode="password_toggle">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/smartOtpConfirmInput" android:layout_width="match_parent"
+                            android:layout_height="wrap_content" android:inputType="numberPassword"
+                            android:maxLength="6" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/saveSmartOtpButton" style="@style/Widget.TNBank.Button.Tonal"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:text="@string/save_smart_otp_pin" />
+                    <TextView android:id="@+id/smartOtpStatusText" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                        android:accessibilityLiveRegion="polite" android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

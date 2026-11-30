@@ -64,6 +64,11 @@ public final class OfficerDashboardViewModel extends ViewModel {
         repository.setCustomerStatus(uid, status, mutationCallback());
     }
 
+    public void deleteCustomer(String uid) {
+        mutationState.setValue(UiState.loading());
+        repository.deleteCustomer(uid, mutationCallback());
+    }
+
     private ResultCallback<Boolean> mutationCallback() {
         return new ResultCallback<Boolean>() {
             @Override public void onSuccess(@NonNull Boolean value) {

@@ -21,6 +21,11 @@
         android:label="@string/login_title" />
 
     <fragment
+        android:id="@+id/firstLoginPasswordFragment"
+        android:name="com.tnbank.mobile.ui.auth.FirstLoginPasswordFragment"
+        android:label="@string/first_login_password_title" />
+
+    <fragment
         android:id="@+id/customerDashboardFragment"
         android:name="com.tnbank.mobile.ui.customer.CustomerDashboardFragment"
         android:label="@string/customer_dashboard_title">

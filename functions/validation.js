@@ -45,11 +45,11 @@ function normalizeDate(value) {
   return date;
 }
 
-function validatePassword(value) {
-  const password = requireString(value, "temporaryPassword", 12, 128);
+export function validateNewPassword(value, field = "newPassword") {
+  const password = requireString(value, field, 12, 128);
   if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) ||
       !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
-    throw new Error("temporaryPassword does not satisfy the password policy");
+    throw new Error(`${field} does not satisfy the password policy`);
   }
   return password;
 }
@@ -74,7 +74,7 @@ export function validateCustomerInput(data) {
   return {
     requestId,
     email: normalizeEmail(data.email),
-    temporaryPassword: validatePassword(data.temporaryPassword),
+    temporaryPassword: validateNewPassword(data.temporaryPassword, "temporaryPassword"),
     fullName: requireString(data.fullName, "fullName", 2, 100),
     dateOfBirth: normalizeDate(data.dateOfBirth),
     phone: normalizePhone(data.phone),

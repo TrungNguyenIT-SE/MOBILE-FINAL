@@ -11,6 +11,7 @@ import com.tnbank.mobile.core.model.AppError;
 import com.tnbank.mobile.core.model.ResultCallback;
 import com.tnbank.mobile.domain.model.KycSubmission;
 import com.tnbank.mobile.domain.model.OtpChallenge;
+import com.tnbank.mobile.domain.model.SmartOtpStatus;
 import com.tnbank.mobile.domain.repository.SecurityRepository;
 
 import org.json.JSONArray;
@@ -83,6 +84,36 @@ public final class CloudflareSecurityRepository implements SecurityRepository {
         body.put("challengeId", challengeId);
         body.put("code", code);
         jsonRequest("POST", "/v1/2fa/challenges/verify", body, callback, ignored -> Boolean.TRUE);
+    }
+
+    @Override
+    public void getSmartOtpStatus(ResultCallback<SmartOtpStatus> callback) {
+        jsonRequest("GET", "/v1/security/smart-otp", null, callback,
+                value -> toSmartOtpStatus((JSONObject) value));
+    }
+
+    @Override
+    public void configureSmartOtp(String pin, ResultCallback<SmartOtpStatus> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("pin", pin);
+        jsonRequest("PUT", "/v1/security/smart-otp", body, callback,
+                value -> toSmartOtpStatus((JSONObject) value));
+    }
+
+    @Override
+    public void setSmartOtpEnabled(boolean enabled, ResultCallback<SmartOtpStatus> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("enabled", enabled);
+        jsonRequest("PATCH", "/v1/security/smart-otp", body, callback,
+                value -> toSmartOtpStatus((JSONObject) value));
+    }
+
+    @Override
+    public void completeInitialPasswordChange(String newPassword, ResultCallback<Boolean> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("newPassword", newPassword);
+        jsonRequest("POST", "/v1/security/password-change-complete", body, callback,
+                value -> !((JSONObject) value).optBoolean("mustChangePassword", true));
     }
 
     @Override
@@ -219,6 +250,10 @@ public final class CloudflareSecurityRepository implements SecurityRepository {
                 value.optString("expiresAt"), value.optString("resendAt"),
                 value.optString("demoCode"), value.optInt("attemptsRemaining")
         );
+    }
+
+    private static SmartOtpStatus toSmartOtpStatus(JSONObject value) {
+        return new SmartOtpStatus(value.optBoolean("configured"), value.optBoolean("enabled"));
     }
 
     private static String readAll(InputStream stream) throws IOException {

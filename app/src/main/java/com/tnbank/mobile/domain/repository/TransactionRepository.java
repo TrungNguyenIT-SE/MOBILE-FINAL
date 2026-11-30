@@ -16,6 +16,7 @@ public interface TransactionRepository {
                  String accountNumber, long amountMinor, String note, boolean save,
                  ResultCallback<TransferIntent> callback);
     void createOtp(String transferId, ResultCallback<OtpChallenge> callback);
+    void createSmartOtp(String transferId, String pin, ResultCallback<OtpChallenge> callback);
     void uploadFace(String transferId, File image, ResultCallback<String> callback);
     void commit(String transferId, String challengeId, String code, String faceProofId,
                 ResultCallback<TransferIntent> callback);

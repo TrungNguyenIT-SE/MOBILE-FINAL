@@ -11,4 +11,5 @@ public interface OfficerRepository {
     void searchCustomer(String query, ResultCallback<CustomerOverview> callback);
     void updateCustomer(String uid, Map<String, Object> patch, ResultCallback<Boolean> callback);
     void setCustomerStatus(String uid, UserStatus status, ResultCallback<Boolean> callback);
+    void deleteCustomer(String uid, ResultCallback<Boolean> callback);
 }

@@ -27,7 +27,7 @@
     <string name="logout_confirm_title">Đăng xuất khỏi TNBANK?</string>
     <string name="logout_confirm_message">Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng các dịch vụ ngân hàng.</string>
     <string name="cancel">Hủy</string>
-    <string name="appearance_section_title">Giao diện ứng dụng</string>
+    <string name="appearance_section_title">Cài đặt</string>
     <string name="background_theme_description">Nền trang trí có độ tương phản thấp; biểu mẫu và nội dung luôn được giữ trên bề mặt dễ đọc.</string>
     <string name="change_background_theme">Thay đổi nền ứng dụng</string>
     <string name="background_theme_current">Nền hiện tại: %1$s</string>
@@ -94,6 +94,9 @@
     <string name="activate_customer">Kích hoạt</string>
     <string name="lock_customer">Khóa</string>
     <string name="disable_customer">Vô hiệu hóa</string>
+    <string name="delete_customer">Xóa khách hàng</string>
+    <string name="delete_customer_title">Xác nhận xóa khách hàng?</string>
+    <string name="delete_customer_message">Khách hàng sẽ bị xóa mềm, không thể đăng nhập lại. Chỉ thực hiện được khi mọi tài khoản có số dư và dư nợ bằng 0; lịch sử giao dịch vẫn được lưu phục vụ audit.</string>
     <string name="customer_status">Trạng thái: %1$s</string>
     <string name="officer_customer_header">%1$s • %2$s\nTrạng thái: %3$s</string>
     <string name="customer_updated">Thao tác đã hoàn tất và được ghi audit.</string>
@@ -333,4 +336,42 @@
     <string name="security_step_identity">01  XÁC MINH DANH TÍNH</string>
     <string name="security_step_biometric">02  SINH TRẮC THIẾT BỊ</string>
     <string name="security_step_two_factor">03  XÁC THỰC HAI LỚP</string>
+    <string name="first_login_password_title">Đổi mật khẩu lần đầu</string>
+    <string name="first_login_password_description">Để bảo vệ tài khoản, bạn cần thay mật khẩu tạm thời do giao dịch viên cấp trước khi tiếp tục.</string>
+    <string name="new_password">Mật khẩu mới</string>
+    <string name="confirm_new_password">Nhập lại mật khẩu mới</string>
+    <string name="password_strength">Độ mạnh mật khẩu</string>
+    <string name="password_criterion_length">Tối thiểu 12 ký tự</string>
+    <string name="password_criterion_lowercase">Có chữ thường (a-z)</string>
+    <string name="password_criterion_uppercase">Có chữ hoa (A-Z)</string>
+    <string name="password_criterion_number_special">Có cả chữ số và ký tự đặc biệt</string>
+    <string name="password_policy_incomplete">Mật khẩu chưa đạt đủ 4 tiêu chí bảo mật.</string>
+    <string name="password_confirmation_mismatch">Mật khẩu xác nhận không khớp.</string>
+    <string name="change_password_and_continue">Đổi mật khẩu và tiếp tục</string>
+    <string-array name="password_strength_labels">
+        <item>Chưa đạt</item><item>Rất yếu</item><item>Yếu</item><item>Khá</item><item>Mạnh</item>
+    </string-array>
+    <string name="smart_otp_title">Smart OTP bằng mã PIN</string>
+    <string name="smart_otp_description">Cài PIN 6 chữ số để tạo Smart OTP ngay trong ứng dụng.</string>
+    <string name="smart_otp_settings_description">Khi tắt, chuyển tiền dùng SMS OTP. Khi bật, nhập PIN để tạo Smart OTP ngay mà không chờ SMS.</string>
+    <string name="use_smart_otp_for_transfer">Dùng Smart OTP khi chuyển tiền</string>
+    <string name="smart_otp_pin_hint">Mã PIN Smart OTP (6 chữ số)</string>
+    <string name="smart_otp_confirm_hint">Nhập lại mã PIN</string>
+    <string name="smart_otp_pin_rule">PIN phải có đúng 6 chữ số và không được là dãy quá dễ đoán.</string>
+    <string name="smart_otp_pin_mismatch">Hai mã PIN không khớp.</string>
+    <string name="save_smart_otp_pin">Lưu mã PIN Smart OTP</string>
+    <string name="smart_otp_configured">Smart OTP đã sẵn sàng. Bạn có thể đổi PIN bất cứ lúc nào.</string>
+    <string name="smart_otp_not_configured">Smart OTP chưa được cài đặt.</string>
+    <string name="smart_otp_set_pin_before_enable">Hãy cài PIN trước khi bật Smart OTP.</string>
+    <string name="smart_otp_enabled_status">Smart OTP đang bật. Chuyển tiền sẽ tạo mã ngay trong app sau khi nhập PIN.</string>
+    <string name="smart_otp_disabled_status">Smart OTP đang tắt. Chuyển tiền sẽ dùng SMS OTP.</string>
+    <string name="confirm_transfer_information">Xác nhận thông tin chuyển tiền</string>
+    <string name="confirm_with_smart_otp">Xác nhận bằng Smart OTP</string>
+    <string name="smart_otp_transfer_notice">Smart OTP đang bật cho giao dịch này.</string>
+    <string name="smart_otp_enter_pin_notice">Nhập PIN Smart OTP để tạo mã xác thực ngay trong ứng dụng, không cần chờ SMS.</string>
+    <string name="generate_smart_otp">Tạo mã Smart OTP</string>
+    <string name="smart_otp_code_hint">Mã Smart OTP</string>
+    <string name="smart_otp_generated_code">Mã Smart OTP: %1$s\nHiệu lực đến: %2$s</string>
+    <string name="sms_otp_hint">Mã OTP nhận qua SMS</string>
+    <string name="sms_otp_demo_code">SMS OTP mô phỏng: %1$s\nHiệu lực đến: %2$s</string>
 </resources>

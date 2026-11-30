@@ -109,7 +109,12 @@ try {
   await workerRequest(`/v1/customers/${customerUid}/status`, {
     method: "PATCH",
     headers: {...authorization, "Content-Type": "application/json"},
-    body: JSON.stringify({status: "DISABLED"}),
+    body: JSON.stringify({status: "ACTIVE"}),
+  });
+  await workerRequest(`/v1/customers/${customerUid}/status`, {
+    method: "PATCH",
+    headers: {...authorization, "Content-Type": "application/json"},
+    body: JSON.stringify({status: "LOCKED"}),
   });
   const disabledSignIn = await fetch(signInUrl, {
     method: "POST",

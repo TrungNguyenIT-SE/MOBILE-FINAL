@@ -24,7 +24,6 @@ public final class SecurityViewModel extends ViewModel {
     public LiveData<UiState<KycSubmission>> getKycState() { return kycState; }
     public LiveData<UiState<OtpChallenge>> getOtpState() { return otpState; }
     public LiveData<UiState<Boolean>> getVerificationState() { return verificationState; }
-
     public void loadKyc() {
         kycState.setValue(UiState.loading());
         repository.getMyKyc(callback(kycState));

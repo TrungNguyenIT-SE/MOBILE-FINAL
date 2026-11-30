@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.di.AppContainer;
 import com.tnbank.mobile.core.model.UiState;
@@ -96,8 +97,8 @@ public final class OfficerDashboardFragment extends Fragment {
         binding.searchButton.setOnClickListener(ignored -> searchCustomer());
         binding.updateButton.setOnClickListener(ignored -> updateCustomer());
         binding.activateButton.setOnClickListener(ignored -> setStatus(UserStatus.ACTIVE));
-        binding.lockButton.setOnClickListener(ignored -> setStatus(UserStatus.LOCKED));
-        binding.disableButton.setOnClickListener(ignored -> setStatus(UserStatus.DISABLED));
+        binding.disableButton.setOnClickListener(ignored -> setStatus(UserStatus.LOCKED));
+        binding.deleteButton.setOnClickListener(ignored -> confirmDeleteCustomer());
         binding.kycReviewButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this)
                 .navigate(R.id.action_officerDashboardFragment_to_kycReviewFragment));
         binding.savingsPolicyButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this)
@@ -287,6 +288,7 @@ public final class OfficerDashboardFragment extends Fragment {
         binding.editDobInput.setText(CustomerInputRules.toDisplayDate(profile.getDateOfBirth()));
         binding.editPhoneInput.setText(profile.getPhone());
         editAddressController.setAddress(profile.getAddress());
+        setMutationButtonsEnabled(true);
     }
 
     private void updateCustomer() {
@@ -383,11 +385,24 @@ public final class OfficerDashboardFragment extends Fragment {
         }
     }
 
+    private void confirmDeleteCustomer() {
+        if (selectedCustomer == null) return;
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.delete_customer_title)
+                .setMessage(R.string.delete_customer_message)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.delete_customer, (dialog, which) ->
+                        viewModel.deleteCustomer(selectedCustomer.getProfile().getUid()))
+                .show();
+    }
+
     private void setMutationButtonsEnabled(boolean enabled) {
-        binding.updateButton.setEnabled(enabled);
-        binding.activateButton.setEnabled(enabled);
-        binding.lockButton.setEnabled(enabled);
-        binding.disableButton.setEnabled(enabled);
+        UserStatus status = selectedCustomer == null ? UserStatus.UNKNOWN : selectedCustomer.getStatus();
+        binding.updateButton.setEnabled(enabled && status != UserStatus.DELETED);
+        binding.activateButton.setEnabled(enabled && status == UserStatus.LOCKED);
+        binding.disableButton.setEnabled(enabled && status == UserStatus.ACTIVE);
+        binding.deleteButton.setEnabled(enabled &&
+                (status == UserStatus.ACTIVE || status == UserStatus.LOCKED));
     }
 
     private static String textOf(CharSequence value) {

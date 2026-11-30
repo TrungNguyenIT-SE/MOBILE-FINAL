@@ -75,6 +75,12 @@ public final class CloudflareOfficerRepository implements OfficerRepository {
                 ignored -> Boolean.TRUE);
     }
 
+    @Override
+    public void deleteCustomer(String uid, ResultCallback<Boolean> callback) {
+        request("DELETE", "/v1/customers/" + encodePath(uid) + "/delete", null, callback,
+                ignored -> Boolean.TRUE);
+    }
+
     private <T> void request(
             String method,
             String path,

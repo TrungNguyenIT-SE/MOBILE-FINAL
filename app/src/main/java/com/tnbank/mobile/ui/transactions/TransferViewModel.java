@@ -66,10 +66,19 @@ public final class TransferViewModel extends ViewModel {
         setLoading(); repository.prepare("mobile-" + UUID.randomUUID(), kind, source, bank, number, amount, note, save,
                 new ResultCallback<TransferIntent>() {
                     @Override public void onSuccess(TransferIntent value) {
-                        repository.createOtp(value.getId(), new ResultCallback<OtpChallenge>() {
-                            @Override public void onSuccess(OtpChallenge otp) { State s=current(); state.setValue(new State(s.accounts,s.beneficiaries,s.resolved,value,otp,"",false,"")); }
-                            @Override public void onError(AppError error) { fail(error); }
-                        });
+                        if ("SMART_OTP".equals(value.getVerificationMode())) {
+                            State s=current();
+                            state.setValue(new State(s.accounts,s.beneficiaries,s.resolved,
+                                    value,null,"",false,""));
+                        } else {
+                            repository.createOtp(value.getId(), new ResultCallback<OtpChallenge>() {
+                                @Override public void onSuccess(OtpChallenge otp) {
+                                    State s=current(); state.setValue(new State(s.accounts,
+                                            s.beneficiaries,s.resolved,value,otp,"",false,""));
+                                }
+                                @Override public void onError(AppError error) { fail(error); }
+                            });
+                        }
                     }
                     @Override public void onError(AppError error) { fail(error); }
                 });
@@ -83,9 +92,24 @@ public final class TransferViewModel extends ViewModel {
         });
     }
 
+    public void createSmartOtp(String pin) {
+        State before=current();
+        if (before.transfer==null || before.otp!=null ||
+                !"SMART_OTP".equals(before.transfer.getVerificationMode())) return;
+        setLoading();
+        repository.createSmartOtp(before.transfer.getId(), pin, new ResultCallback<OtpChallenge>() {
+            @Override public void onSuccess(OtpChallenge otp) {
+                State s=current(); state.setValue(new State(s.accounts,s.beneficiaries,s.resolved,
+                        s.transfer,otp,s.faceProofId,false,""));
+            }
+            @Override public void onError(AppError error) { fail(error); }
+        });
+    }
+
     public void commit(String code) {
         State before=current(); if (before.transfer==null || before.otp==null) return; setLoading();
-        repository.commit(before.transfer.getId(), before.otp.getChallengeId(), code, before.faceProofId, new ResultCallback<TransferIntent>() {
+        repository.commit(before.transfer.getId(), before.otp.getChallengeId(), code,
+                before.faceProofId, new ResultCallback<TransferIntent>() {
             @Override public void onSuccess(TransferIntent value) { refreshAccountsAfterCommit(value); }
             @Override public void onError(AppError error) {
                 if (error.isRetryable()) repository.get(before.transfer.getId(), new ResultCallback<TransferIntent>() {

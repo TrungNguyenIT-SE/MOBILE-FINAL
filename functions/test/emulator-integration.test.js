@@ -29,6 +29,8 @@ const OFFICER_EMAIL = "officer.integration@tnbank.test";
 const OFFICER_PASSWORD = "Officer#Password1";
 const CUSTOMER_EMAIL = "customer.integration@tnbank.test";
 const CUSTOMER_PASSWORD = "Customer#Password1";
+const CUSTOMER_NEW_PASSWORD = "Customer#Password2!";
+const SMART_OTP_PIN = "482951";
 const routeServer = createServer(async (request, response) => {
   let raw = ""; for await (const chunk of request) raw += chunk;
   const payload = JSON.parse(raw); const destination = payload.locations[1];
@@ -217,6 +219,9 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
       customer.auth, CUSTOMER_EMAIL, CUSTOMER_PASSWORD
   );
   const customerToken = await getIdToken(customerCredential.user, true);
+  await assert.rejects(api("/v1/accounts", "GET", customerToken));
+  await api("/v1/security/password-change-complete", "POST", customerToken,
+      {newPassword: CUSTOMER_NEW_PASSWORD});
   const ownProfile = doc(customer.firestore, "customerProfiles", customerUid);
   assert.equal((await getDoc(ownProfile)).data().address, "02 Le Loi, Ho Chi Minh City");
   await assert.rejects(getDoc(doc(customer.firestore, "customerProfiles", "another-customer")));
@@ -266,6 +271,8 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   await api(`/v1/accounts/${checking.id}/deposit`, "POST", customerToken, {
     requestId: "integration-deposit-race-funds", amountMinor: 10_000_000
   });
+  await api("/v1/security/smart-otp", "PUT", customerToken, {pin: SMART_OTP_PIN});
+  assert.equal((await api("/v1/security/smart-otp", "GET", customerToken)).configured, true);
   const concurrentWithdrawals = await Promise.allSettled([
     api(`/v1/accounts/${checking.id}/withdraw`, "POST", customerToken, {
       requestId: "integration-withdraw-race-0001", amountMinor: 8_000_000
@@ -376,11 +383,14 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   });
   assert.equal(duplicatePrepared.transferId, prepared.transferId);
   assert.equal(prepared.faceRequired, false);
-  const transferOtp = await api("/v1/2fa/challenges", "POST", customerToken, {
-    purpose: "TRANSFER", targetId: prepared.transferId
-  });
+  assert.equal(prepared.verificationMode, "SMART_OTP");
+  await assert.rejects(api(`/v1/transfers/${prepared.transferId}/smart-otp`, "POST", customerToken,
+      {pin: "829451"}));
+  const smartChallenge = await api(`/v1/transfers/${prepared.transferId}/smart-otp`,
+      "POST", customerToken, {pin: SMART_OTP_PIN});
+  assert.equal(smartChallenge.delivery, "SMART_OTP");
   await assert.rejects(api(`/v1/transfers/${prepared.transferId}/commit`, "POST", customerToken, {
-    challengeId: transferOtp.challengeId, code: "000000"
+    challengeId: smartChallenge.challengeId, code: "000000"
   }));
   assert.equal((await adminDb.collection("transactions").doc(prepared.transactionId).get()).exists, false);
   const sourceBeforeTransfer = (await adminDb.collection("bankAccounts").doc(checking.id).get())
@@ -388,7 +398,7 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   const destinationBeforeTransfer = (await adminDb.collection("bankAccounts").doc(raceChecking.id).get())
       .data().balanceMinor;
   const receipt = await api(`/v1/transfers/${prepared.transferId}/commit`, "POST", customerToken, {
-    challengeId: transferOtp.challengeId, code: transferOtp.demoCode
+    challengeId: smartChallenge.challengeId, code: smartChallenge.demoCode
   });
   assert.equal(receipt.status, "COMPLETED");
   const sourceAfterTransfer = (await adminDb.collection("bankAccounts").doc(checking.id).get())
@@ -402,7 +412,7 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
       "COMPLETED");
   const replayReceipt = await api(
       `/v1/transfers/${prepared.transferId}/commit`, "POST", customerToken,
-      {challengeId: transferOtp.challengeId, code: transferOtp.demoCode}
+      {challengeId: smartChallenge.challengeId, code: smartChallenge.demoCode}
   );
   assert.equal(replayReceipt.transactionId, receipt.transactionId);
   const transferEntries = await adminDb.collection("ledgerEntries")
@@ -418,16 +428,16 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     amountMinor: 10_000_000, currency: "VND", note: "High value"
   });
   assert.equal(highValue.faceRequired, true);
-  const highOtp = await api("/v1/2fa/challenges", "POST", customerToken, {
-    purpose: "TRANSFER", targetId: highValue.transferId
-  });
+  const highSmartChallenge = await api(`/v1/transfers/${highValue.transferId}/smart-otp`,
+      "POST", customerToken, {pin: SMART_OTP_PIN});
   await assert.rejects(api(`/v1/transfers/${highValue.transferId}/commit`, "POST", customerToken, {
-    challengeId: highOtp.challengeId, code: highOtp.demoCode
+    challengeId: highSmartChallenge.challengeId, code: highSmartChallenge.demoCode
   }));
   const faceProof = await apiImage(`/v1/transfers/${highValue.transferId}/face-verifications`,
       "POST", customerToken, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
   const highReceipt = await api(`/v1/transfers/${highValue.transferId}/commit`, "POST", customerToken, {
-    challengeId: highOtp.challengeId, code: highOtp.demoCode, faceProofId: faceProof.faceProofId
+    challengeId: highSmartChallenge.challengeId, code: highSmartChallenge.demoCode,
+    faceProofId: faceProof.faceProofId
   });
   assert.equal(highReceipt.status, "COMPLETED");
 
@@ -437,20 +447,40 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     sourceAccountId: checking.id, destinationAccountNumber: raceChecking.data().accountNumber,
     amountMinor: 8_000_000, currency: "VND"
   });
-  const concurrentOtp = await api("/v1/2fa/challenges", "POST", customerToken,
-      {purpose: "TRANSFER", targetId: concurrentIntent.transferId});
+  const concurrentSmartChallenge = await api(`/v1/transfers/${concurrentIntent.transferId}/smart-otp`,
+      "POST", customerToken, {pin: SMART_OTP_PIN});
   const balanceBeforeRace = (await adminDb.collection("bankAccounts").doc(checking.id).get())
       .data().balanceMinor;
   const transferRace = await Promise.all([
     api(`/v1/transfers/${concurrentIntent.transferId}/commit`, "POST", customerToken,
-        {challengeId: concurrentOtp.challengeId, code: concurrentOtp.demoCode}),
+        {challengeId: concurrentSmartChallenge.challengeId, code: concurrentSmartChallenge.demoCode}),
     api(`/v1/transfers/${concurrentIntent.transferId}/commit`, "POST", customerToken,
-        {challengeId: concurrentOtp.challengeId, code: concurrentOtp.demoCode})
+        {challengeId: concurrentSmartChallenge.challengeId, code: concurrentSmartChallenge.demoCode})
   ]);
   assert.equal(transferRace[0].transactionId, transferRace[1].transactionId);
   const balanceAfterRace = (await adminDb.collection("bankAccounts").doc(checking.id).get())
       .data().balanceMinor;
   assert.equal(balanceAfterRace, balanceBeforeRace - 8_000_000);
+
+  await api("/v1/security/smart-otp", "PATCH", customerToken, {enabled: false});
+  await adminDb.collection("otpRateLimits").doc(customerUid).delete();
+  const smsIntent = await api("/v1/transfers", "POST", customerToken, {
+    requestId: "integration-transfer-sms-fallback-0001", kind: "INTERNAL",
+    sourceAccountId: checking.id, destinationAccountNumber: raceChecking.data().accountNumber,
+    amountMinor: 100_000, currency: "VND"
+  });
+  assert.equal(smsIntent.verificationMode, "OTP");
+  await assert.rejects(api(`/v1/transfers/${smsIntent.transferId}/smart-otp`,
+      "POST", customerToken, {pin: SMART_OTP_PIN}));
+  const smsChallenge = await api("/v1/2fa/challenges", "POST", customerToken, {
+    purpose: "TRANSFER", targetId: smsIntent.transferId
+  });
+  assert.equal(smsChallenge.delivery, "SMS_DEMO");
+  const smsReceipt = await api(`/v1/transfers/${smsIntent.transferId}/commit`,
+      "POST", customerToken, {
+        challengeId: smsChallenge.challengeId, code: smsChallenge.demoCode
+      });
+  assert.equal(smsReceipt.status, "COMPLETED");
 
   const payment = await api("/v1/payments/sandbox/intents", "POST", customerToken, {
     requestId: "integration-payment-0001", sourceAccountId: checking.id,
@@ -589,9 +619,8 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
 
   await api(`/v1/customers/${customerUid}/status`, "PATCH", officerToken, {status: "LOCKED"});
   await assert.rejects(getDoc(ownProfile));
-  await api(`/v1/customers/${customerUid}/status`, "PATCH", officerToken, {status: "DISABLED"});
   await signOut(customer.auth);
-  await assert.rejects(signInWithEmailAndPassword(customer.auth, CUSTOMER_EMAIL, CUSTOMER_PASSWORD));
+  await assert.rejects(signInWithEmailAndPassword(customer.auth, CUSTOMER_EMAIL, CUSTOMER_NEW_PASSWORD));
   const audits = await adminDb.collection("auditLogs").where("targetId", "==", customerUid).get();
   assert.ok(audits.size >= 5);
 

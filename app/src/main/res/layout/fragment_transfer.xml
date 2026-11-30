@@ -252,7 +252,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:text="@string/confirm_and_create_otp" />
+                    android:text="@string/confirm_transfer_information" />
         </LinearLayout>
 
         <LinearLayout
@@ -270,11 +270,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/otpInputLayout"
                 style="@style/Widget.TNBank.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:hint="@string/otp_hint">
+                android:hint="@string/smart_otp_pin_hint">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/otpInput"
                     android:layout_width="match_parent"
@@ -307,7 +308,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:text="@string/commit_transfer" />
+                android:text="@string/confirm_with_smart_otp" />
         </LinearLayout>
 
         <LinearLayout

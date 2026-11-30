@@ -91,7 +91,8 @@ public final class FirebaseAuthRepository implements AuthRepository {
             callback.onError(new AppError("USER_" + status.name(), message, status.name(), false));
             return;
         }
-        cachedSession = new UserSession(user.getUid(), user.getEmail(), role, status);
+        cachedSession = new UserSession(user.getUid(), user.getEmail(), role, status,
+                Boolean.TRUE.equals(snapshot.getBoolean("mustChangePassword")));
         callback.onSuccess(cachedSession);
     }
 

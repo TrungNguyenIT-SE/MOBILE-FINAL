@@ -38,7 +38,6 @@ public final class SecurityFragment extends Fragment {
     private FragmentSecurityBinding binding;
     private SecurityViewModel viewModel;
     private File capturedFile;
-    private String challengeId = "";
 
     private final ActivityResultLauncher<String> permissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -78,8 +77,6 @@ public final class SecurityFragment extends Fragment {
         binding.captureButton.setOnClickListener(ignored -> requestCapture());
         binding.submitButton.setOnClickListener(ignored -> submitKyc());
         binding.biometricButton.setOnClickListener(ignored -> authenticateBiometric());
-        binding.createOtpButton.setOnClickListener(ignored -> viewModel.createOtp());
-        binding.verifyOtpButton.setOnClickListener(ignored -> verifyOtp());
         binding.backButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this).popBackStack());
         observeState();
         viewModel.loadKyc();
@@ -150,15 +147,6 @@ public final class SecurityFragment extends Fragment {
         prompt.authenticate(info);
     }
 
-    private void verifyOtp() {
-        String code = textOf(binding.otpInput.getText());
-        if (challengeId.isEmpty() || !code.matches("^\\d{6}$")) {
-            FeedbackRenderer.warning(binding.otpStatusText, R.string.otp_hint);
-            return;
-        }
-        viewModel.verifyOtp(challengeId, code);
-    }
-
     private void observeState() {
         viewModel.getKycState().observe(getViewLifecycleOwner(), state -> {
             boolean loading = state.getStatus() == UiState.Status.LOADING;
@@ -169,34 +157,6 @@ public final class SecurityFragment extends Fragment {
                 FeedbackRenderer.error(binding.kycStatusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
                 renderKyc(state.getData());
-            }
-        });
-        viewModel.getOtpState().observe(getViewLifecycleOwner(), state -> {
-            boolean loading = state.getStatus() == UiState.Status.LOADING;
-            binding.createOtpButton.setEnabled(!loading);
-            if (state.getStatus() == UiState.Status.ERROR) {
-                FeedbackRenderer.error(binding.otpStatusText, state.getError().getUserMessage());
-            } else if (state.getStatus() == UiState.Status.SUCCESS) {
-                OtpChallenge challenge = state.getData();
-                challengeId = challenge.getChallengeId();
-                binding.verifyOtpButton.setEnabled(true);
-                FeedbackRenderer.info(binding.otpStatusText, R.string.otp_created);
-                if (!challenge.getDemoCode().isEmpty()) {
-                    binding.otpDemoText.setText(getString(R.string.otp_demo_code,
-                            challenge.getDemoCode(), challenge.getExpiresAt()));
-                    binding.otpDemoText.setVisibility(View.VISIBLE);
-                }
-            }
-        });
-        viewModel.getVerificationState().observe(getViewLifecycleOwner(), state -> {
-            boolean loading = state.getStatus() == UiState.Status.LOADING;
-            binding.verifyOtpButton.setEnabled(!loading && !challengeId.isEmpty());
-            if (state.getStatus() == UiState.Status.ERROR) {
-                FeedbackRenderer.error(binding.otpStatusText, state.getError().getUserMessage());
-            } else if (state.getStatus() == UiState.Status.SUCCESS) {
-                FeedbackRenderer.success(binding.otpStatusText, R.string.otp_verified);
-                binding.verifyOtpButton.setEnabled(false);
-                binding.otpInput.setText("");
             }
         });
     }

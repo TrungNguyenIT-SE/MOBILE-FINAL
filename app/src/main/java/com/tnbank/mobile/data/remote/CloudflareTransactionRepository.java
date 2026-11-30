@@ -86,6 +86,13 @@ public final class CloudflareTransactionRepository implements TransactionReposit
         request("POST", "/v1/2fa/challenges", body, callback, value -> otp((JSONObject) value));
     }
 
+    @Override public void createSmartOtp(String transferId, String pin,
+                                         ResultCallback<OtpChallenge> callback) {
+        Map<String, Object> body = new HashMap<>(); body.put("pin", pin);
+        request("POST", "/v1/transfers/" + encode(transferId) + "/smart-otp", body, callback,
+                value -> otp((JSONObject) value));
+    }
+
     @Override public void uploadFace(String transferId, File image, ResultCallback<String> callback) {
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) { error(callback, "UNAUTHENTICATED", "Vui lòng đăng nhập lại.", false); return; }
@@ -110,7 +117,8 @@ public final class CloudflareTransactionRepository implements TransactionReposit
 
     @Override public void commit(String transferId, String challengeId, String code, String faceProofId,
                                  ResultCallback<TransferIntent> callback) {
-        Map<String, Object> body = new HashMap<>(); body.put("challengeId", challengeId); body.put("code", code);
+        Map<String, Object> body = new HashMap<>();
+        body.put("challengeId", challengeId); body.put("code", code);
         if (faceProofId != null && !faceProofId.isEmpty()) body.put("faceProofId", faceProofId);
         request("POST", "/v1/transfers/" + encode(transferId) + "/commit", body, callback,
                 value -> transfer((JSONObject) value));
@@ -164,7 +172,8 @@ public final class CloudflareTransactionRepository implements TransactionReposit
             v.optString("bankCode"), v.optString("accountNumber"), v.optString("displayName", v.optString("accountName"))); }
     private static TransferIntent transfer(JSONObject v) { return new TransferIntent(v.optString("transferId", v.optString("id")),
             v.optString("transactionId"), v.optString("status"), v.optString("destinationAccountName"),
-            v.optString("destinationMasked"), v.optLong("amountMinor"), v.optBoolean("faceRequired"), v.optString("completedAt")); }
+            v.optString("destinationMasked"), v.optLong("amountMinor"), v.optBoolean("faceRequired"),
+            v.optString("verificationMode", "OTP"), v.optString("completedAt")); }
     private static OtpChallenge otp(JSONObject v) { return new OtpChallenge(v.optString("challengeId"), v.optString("purpose"),
             v.optString("expiresAt"), v.optString("resendAt"), v.optString("demoCode"), v.optInt("attemptsRemaining")); }
     private static String encode(String value) {

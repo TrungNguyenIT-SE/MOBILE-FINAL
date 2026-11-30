@@ -6,6 +6,7 @@ public enum UserStatus {
     ACTIVE,
     DISABLED,
     LOCKED,
+    DELETED,
     UNKNOWN;
 
     public static UserStatus fromServer(String value) {

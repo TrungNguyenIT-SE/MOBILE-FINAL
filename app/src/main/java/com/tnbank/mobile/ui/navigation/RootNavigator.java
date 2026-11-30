@@ -17,7 +17,8 @@ public final class RootNavigator {
     public static void routeSession(Fragment fragment, UserSession session) {
         int destination = R.id.loginFragment;
         if (session != null && session.isActive()) {
-            if (session.getRole() == UserRole.CUSTOMER) destination = R.id.customerDashboardFragment;
+            if (session.getRole() == UserRole.CUSTOMER) destination = session.mustChangePassword()
+                    ? R.id.firstLoginPasswordFragment : R.id.customerDashboardFragment;
             if (session.getRole() == UserRole.OFFICER) destination = R.id.officerDashboardFragment;
         }
         navigateRoot(fragment, destination);
@@ -25,7 +26,8 @@ public final class RootNavigator {
 
     public static boolean requireRole(Fragment fragment, UserRole requiredRole) {
         UserSession session = AppContainer.getAuthRepository().getCachedSession();
-        if (session.isActive() && session.getRole() == requiredRole) return true;
+        if (session.isActive() && session.getRole() == requiredRole &&
+                !(requiredRole == UserRole.CUSTOMER && session.mustChangePassword())) return true;
         routeSession(fragment, session);
         return false;
     }

@@ -19,6 +19,7 @@ import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentCustomerProfileBinding;
 import com.tnbank.mobile.domain.customer.CustomerInputRules;
 import com.tnbank.mobile.domain.model.CustomerProfile;
+import com.tnbank.mobile.domain.model.SmartOtpStatus;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 import com.tnbank.mobile.ui.common.AddressSelectionController;
@@ -30,6 +31,8 @@ public final class CustomerProfileFragment extends Fragment {
     private CustomerProfileViewModel viewModel;
     private AddressSelectionController addressController;
     private boolean updateRequested;
+    private boolean applyingSmartOtpState;
+    private SmartOtpStatus smartOtpStatus = new SmartOtpStatus(false, false);
 
     @Nullable
     @Override
@@ -51,9 +54,25 @@ public final class CustomerProfileFragment extends Fragment {
         binding.backButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this).navigateUp());
         binding.logoutButton.setOnClickListener(ignored -> confirmLogout());
         binding.backgroundThemeButton.setOnClickListener(ignored -> showBackgroundPicker());
+        binding.saveSmartOtpButton.setOnClickListener(ignored -> saveSmartOtpPin());
+        binding.smartOtpSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (applyingSmartOtpState || checked == smartOtpStatus.isEnabled()) return;
+            if (checked && !smartOtpStatus.isConfigured()) {
+                applyingSmartOtpState = true;
+                binding.smartOtpSwitch.setChecked(false);
+                applyingSmartOtpState = false;
+                FeedbackRenderer.warning(binding.smartOtpStatusText,
+                        R.string.smart_otp_set_pin_before_enable);
+                binding.smartOtpPinInput.requestFocus();
+            } else {
+                viewModel.setSmartOtpEnabled(checked);
+            }
+        });
         renderBackgroundTheme();
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
+        viewModel.getSmartOtpState().observe(getViewLifecycleOwner(), this::renderSmartOtp);
         viewModel.load();
+        viewModel.loadSmartOtp();
     }
 
     private void showBackgroundPicker() {
@@ -82,6 +101,47 @@ public final class CustomerProfileFragment extends Fragment {
         int selected = AppBackgroundManager.selected(requireContext());
         binding.backgroundThemeText.setText(getString(R.string.background_theme_current,
                 getString(AppBackgroundManager.labelResource(selected))));
+    }
+
+    private void saveSmartOtpPin() {
+        String pin = textOf(binding.smartOtpPinInput.getText());
+        String confirmation = textOf(binding.smartOtpConfirmInput.getText());
+        if (!pin.matches("^\\d{6}$")) {
+            FeedbackRenderer.warning(binding.smartOtpStatusText, R.string.smart_otp_pin_rule);
+            return;
+        }
+        if (!pin.equals(confirmation)) {
+            binding.smartOtpConfirmLayout.setError(getString(R.string.smart_otp_pin_mismatch));
+            return;
+        }
+        binding.smartOtpConfirmLayout.setError(null);
+        viewModel.configureSmartOtp(pin);
+    }
+
+    private void renderSmartOtp(UiState<SmartOtpStatus> state) {
+        boolean loading = state.getStatus() == UiState.Status.LOADING;
+        binding.saveSmartOtpButton.setEnabled(!loading);
+        binding.smartOtpSwitch.setEnabled(!loading);
+        if (state.getStatus() == UiState.Status.ERROR) {
+            applyingSmartOtpState = true;
+            binding.smartOtpSwitch.setChecked(smartOtpStatus.isEnabled());
+            applyingSmartOtpState = false;
+            FeedbackRenderer.error(binding.smartOtpStatusText, state.getError().getUserMessage());
+        } else if (state.getStatus() == UiState.Status.SUCCESS) {
+            smartOtpStatus = state.getData();
+            applyingSmartOtpState = true;
+            binding.smartOtpSwitch.setChecked(smartOtpStatus.isEnabled());
+            applyingSmartOtpState = false;
+            if (smartOtpStatus.isEnabled()) {
+                FeedbackRenderer.success(binding.smartOtpStatusText, R.string.smart_otp_enabled_status);
+            } else if (smartOtpStatus.isConfigured()) {
+                FeedbackRenderer.info(binding.smartOtpStatusText, R.string.smart_otp_disabled_status);
+            } else {
+                FeedbackRenderer.info(binding.smartOtpStatusText, R.string.smart_otp_not_configured);
+            }
+            binding.smartOtpPinInput.setText("");
+            binding.smartOtpConfirmInput.setText("");
+        }
     }
 
     private void confirmLogout() {

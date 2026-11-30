@@ -13,6 +13,7 @@ service cloud.firestore {
     function activeUser() {
       return signedIn()
         && currentUser().status == 'ACTIVE'
+        && (!("mustChangePassword" in currentUser()) || currentUser().mustChangePassword == false)
         && currentUser().role == request.auth.token.role;
     }
 
@@ -131,6 +132,10 @@ service cloud.firestore {
     }
 
     match /otpRateLimits/{uid} {
+      allow read, write: if false;
+    }
+
+    match /smartOtpCredentials/{uid} {
       allow read, write: if false;
     }
 

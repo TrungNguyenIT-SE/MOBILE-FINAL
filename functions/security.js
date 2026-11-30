@@ -6,6 +6,35 @@ export function validateOtpCode(value) {
   return code;
 }
 
+export function validateSmartOtpPin(value) {
+  const pin = String(value || "").trim();
+  if (!OTP_PATTERN.test(pin)) throw new Error("Smart OTP PIN must contain exactly 6 digits");
+  if (/^(\d)\1{5}$/.test(pin) || "0123456789".includes(pin) ||
+      "9876543210".includes(pin)) {
+    throw new Error("Smart OTP PIN is too easy to guess");
+  }
+  return pin;
+}
+
+export function generateSmartOtpSalt(randomValues = crypto.getRandomValues.bind(crypto)) {
+  const bytes = new Uint8Array(16);
+  randomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function hashSmartOtpPin(ownerId, pin, salt, pepper) {
+  if (!pepper || pepper.length < 32) throw new Error("OTP_PEPPER is not configured securely");
+  if (!/^[a-f0-9]{32}$/.test(String(salt || ""))) throw new Error("Smart OTP salt is invalid");
+  const material = new TextEncoder().encode(
+      `SMART_OTP:${ownerId}:${salt}:${validateSmartOtpPin(pin)}`
+  );
+  const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(pepper), {name: "HMAC", hash: "SHA-256"}, false, ["sign"]
+  );
+  const digest = await crypto.subtle.sign("HMAC", key, material);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export function generateOtpCode(randomValues = crypto.getRandomValues.bind(crypto)) {
   const values = new Uint32Array(1);
   const limit = Math.floor(0x1_0000_0000 / 1_000_000) * 1_000_000;

@@ -15,14 +15,19 @@ import {
   runStructuredQuery,
   updateWrite
 } from "./firestore-rest.js";
-import {normalizeEmail, validateCustomerInput, validateProfilePatch} from "./validation.js";
+import {
+  normalizeEmail, validateCustomerInput, validateNewPassword, validateProfilePatch
+} from "./validation.js";
 import {
   challengeState,
   constantTimeEqual,
+  generateSmartOtpSalt,
   generateOtpCode,
+  hashSmartOtpPin,
   hashOtp,
   sanitizePurpose,
-  validateOtpCode
+  validateOtpCode,
+  validateSmartOtpPin
 } from "./security.js";
 import {
   DEFAULT_LIMITS,
@@ -268,7 +273,8 @@ async function createCustomer(request, env, actor) {
     };
     const writes = [
       createWrite(env, "users", uid, {
-        uid, email: input.email, role: "CUSTOMER", status: "ACTIVE", createdAt: now, updatedAt: now
+        uid, email: input.email, role: "CUSTOMER", status: "ACTIVE",
+        mustChangePassword: true, createdAt: now, updatedAt: now
       }),
       createWrite(env, "customerProfiles", uid, profile)
     ];
@@ -411,13 +417,19 @@ async function updateCustomerProfile(request, env, actor, uid) {
 async function setCustomerStatus(request, env, actor, uid) {
   const body = await readJson(request);
   const status = String(body.status || "").trim().toUpperCase();
-  if (!["ACTIVE", "LOCKED", "DISABLED"].includes(status)) {
+  if (!["ACTIVE", "LOCKED"].includes(status)) {
     throw new ApiError(400, "INVALID_ARGUMENT", "Trạng thái customer không hợp lệ.");
   }
   const user = await getDocument(env, "users", uid);
   if (!user || user.role !== "CUSTOMER") throw new ApiError(404, "NOT_FOUND", "Không tìm thấy customer.");
   const previousStatus = user.status;
-  await updateAuthStatus(env, uid, status === "DISABLED");
+  if (!((previousStatus === "ACTIVE" && status === "LOCKED") ||
+      (previousStatus === "LOCKED" && status === "ACTIVE"))) {
+    throw new ApiError(409, "INVALID_STATUS_TRANSITION",
+        status === "ACTIVE" ? "Chỉ tài khoản đã khóa mới có thể kích hoạt lại."
+          : "Chỉ tài khoản đang hoạt động mới có thể vô hiệu hóa.");
+  }
+  await updateAuthStatus(env, uid, status === "LOCKED");
   try {
     const now = new Date();
     await commitWrites(env, [
@@ -433,17 +445,175 @@ async function setCustomerStatus(request, env, actor, uid) {
       })
     ]);
   } catch (error) {
-    await updateAuthStatus(env, uid, previousStatus === "DISABLED").catch(() => undefined);
+    await updateAuthStatus(env, uid, previousStatus === "LOCKED").catch(() => undefined);
     throw error;
   }
-  await updateAuthStatus(env, uid, status === "DISABLED", true).catch(() => undefined);
+  await updateAuthStatus(env, uid, status === "LOCKED", true).catch(() => undefined);
   return {uid, status};
+}
+
+async function deleteCustomer(env, actor, uid) {
+  const user = await getDocument(env, "users", uid);
+  if (!user || user.role !== "CUSTOMER") {
+    throw new ApiError(404, "NOT_FOUND", "Không tìm thấy customer.");
+  }
+  if (user.status === "DELETED") return {uid, status: "DELETED"};
+  const accounts = await queryCollection(env, "bankAccounts", "ownerId", uid, 20);
+  if (accounts.some((account) => Number(account.balanceMinor || 0) !== 0 ||
+      Number(account.outstandingPrincipalMinor || 0) !== 0)) {
+    throw new ApiError(409, "CUSTOMER_HAS_BALANCE",
+        "Không thể xóa khi tài khoản còn số dư hoặc dư nợ.");
+  }
+  await updateAuthStatus(env, uid, true);
+  const now = new Date();
+  const writes = [
+    updateWrite(env, "users", uid, {status: "DELETED", deletedAt: now, updatedAt: now}),
+    createWrite(env, "auditLogs", crypto.randomUUID(), {
+      actorId: actor.uid, action: "CUSTOMER_SOFT_DELETED", targetType: "CUSTOMER", targetId: uid,
+      beforeHash: await sha256(user.status), afterHash: await sha256("DELETED"), time: now
+    })
+  ];
+  for (const account of accounts) {
+    writes.push(updateWrite(env, "bankAccounts", account.id, {status: "CLOSED", updatedAt: now}));
+  }
+  try {
+    await commitWrites(env, writes);
+  } catch (error) {
+    await updateAuthStatus(env, uid, user.status === "LOCKED").catch(() => undefined);
+    throw error;
+  }
+  await updateAuthStatus(env, uid, true, true).catch(() => undefined);
+  return {uid, status: "DELETED"};
 }
 
 function requireCustomerActor(actor) {
   if (actor.user.role !== "CUSTOMER") {
     throw new ApiError(403, "PERMISSION_DENIED", "Chỉ customer được truy cập tài khoản này.");
   }
+}
+
+async function getSmartOtpStatus(env, actor) {
+  requireCustomerActor(actor);
+  const credential = await getDocument(env, "smartOtpCredentials", actor.identity.uid);
+  return {configured: Boolean(credential?.pinHash), enabled: Boolean(credential?.enabled),
+    configuredAt: credential?.configuredAt || null, updatedAt: credential?.updatedAt || null};
+}
+
+async function configureSmartOtp(request, env, actor) {
+  requireCustomerActor(actor);
+  const body = await readJson(request);
+  let pin;
+  try { pin = validateSmartOtpPin(body.pin); }
+  catch (error) { throw new ApiError(400, "INVALID_SMART_OTP_PIN", error.message); }
+  const salt = generateSmartOtpSalt();
+  const now = new Date();
+  const existing = await getDocument(env, "smartOtpCredentials", actor.identity.uid);
+  const credential = {ownerId: actor.identity.uid, enabled: true, salt,
+    pinHash: await hashSmartOtpPin(actor.identity.uid, pin, salt, env.OTP_PEPPER),
+    failedAttempts: 0, lockedUntil: null, configuredAt: existing?.configuredAt || now, updatedAt: now};
+  await commitWrites(env, [
+    existing ? updateWrite(env, "smartOtpCredentials", actor.identity.uid, credential)
+      : createWrite(env, "smartOtpCredentials", actor.identity.uid, credential),
+    createWrite(env, "auditLogs", crypto.randomUUID(), {
+      actorId: actor.identity.uid,
+      action: existing ? "SMART_OTP_PIN_CHANGED" : "SMART_OTP_PIN_CONFIGURED",
+      targetType: "SECURITY_CREDENTIAL", targetId: actor.identity.uid,
+      beforeHash: null, afterHash: await sha256("SMART_OTP_ENABLED"), time: now
+    })
+  ]);
+  return {configured: true, enabled: true, configuredAt: credential.configuredAt, updatedAt: now};
+}
+
+async function setSmartOtpEnabled(request, env, actor) {
+  requireCustomerActor(actor);
+  const enabled = (await readJson(request)).enabled;
+  if (typeof enabled !== "boolean") {
+    throw new ApiError(400, "INVALID_ARGUMENT", "Trạng thái Smart OTP không hợp lệ.");
+  }
+  const credential = await getDocument(env, "smartOtpCredentials", actor.identity.uid);
+  if (!credential?.pinHash) {
+    throw new ApiError(409, "SMART_OTP_NOT_CONFIGURED",
+        "Hãy cài mã PIN trước khi bật Smart OTP.");
+  }
+  const now = new Date();
+  await commitWrites(env, [
+    updateWrite(env, "smartOtpCredentials", actor.identity.uid, {enabled, updatedAt: now,
+      failedAttempts: 0, lockedUntil: null}),
+    createWrite(env, "auditLogs", crypto.randomUUID(), {
+      actorId: actor.identity.uid, action: enabled ? "SMART_OTP_ENABLED" : "SMART_OTP_DISABLED",
+      targetType: "SECURITY_CREDENTIAL", targetId: actor.identity.uid,
+      beforeHash: await sha256(String(Boolean(credential.enabled))),
+      afterHash: await sha256(String(enabled)), time: now
+    })
+  ]);
+  return {configured: true, enabled, configuredAt: credential.configuredAt, updatedAt: now};
+}
+
+async function verifySmartOtpPinForTransfer(env, actor, pin) {
+  const credential = await getDocument(env, "smartOtpCredentials", actor.identity.uid);
+  if (!credential?.enabled) throw new ApiError(409, "SMART_OTP_NOT_CONFIGURED",
+      "Smart OTP chưa được cài hoặc đang tắt trong Cài đặt.");
+  if (credential.lockedUntil && Date.parse(credential.lockedUntil) > Date.now()) {
+    throw new ApiError(429, "SMART_OTP_LOCKED", "Smart OTP tạm khóa. Vui lòng thử lại sau.");
+  }
+  let normalized;
+  try { normalized = validateSmartOtpPin(pin); }
+  catch { throw new ApiError(400, "INVALID_SMART_OTP_PIN", "Mã PIN Smart OTP phải gồm 6 chữ số."); }
+  const actual = await hashSmartOtpPin(actor.identity.uid, normalized, credential.salt, env.OTP_PEPPER);
+  if (!constantTimeEqual(actual, credential.pinHash)) {
+    const failures = Number(credential.failedAttempts || 0) + 1;
+    const lockedUntil = failures >= 5 ? new Date(Date.now() + 15 * 60_000) : null;
+    await commitWrites(env, [updateWrite(env, "smartOtpCredentials", actor.identity.uid, {
+      failedAttempts: lockedUntil ? 0 : failures, lockedUntil, lastFailedAt: new Date()
+    })]);
+    throw new ApiError(lockedUntil ? 429 : 400, "SMART_OTP_INCORRECT",
+        lockedUntil ? "Sai PIN 5 lần. Smart OTP đã tạm khóa 15 phút."
+          : `Mã PIN Smart OTP không đúng. Còn ${5 - failures} lần thử.`);
+  }
+  return {credential, normalized};
+}
+
+async function verifyTransferOtpBeforeCommit(env, actor, transferId, body) {
+  const challengeId = String(body.challengeId || "").trim();
+  let code;
+  try { code = validateOtpCode(body.code); }
+  catch (error) { throw new ApiError(400, "INVALID_OTP", error.message); }
+  const challenge = await getDocument(env, "authChallenges", challengeId);
+  if (!challenge || challenge.ownerId !== actor.identity.uid ||
+      challenge.purpose !== "TRANSFER" || challenge.targetId !== transferId) {
+    throw new ApiError(403, "OTP_NOT_BOUND", "OTP không thuộc giao dịch này.");
+  }
+  if (challengeState(challenge) !== "PENDING") {
+    throw new ApiError(409, "OTP_NOT_USABLE", "OTP đã hết hạn, bị khóa hoặc đã sử dụng.");
+  }
+  const actualHash = await hashOtp(challengeId, code, env.OTP_PEPPER);
+  if (!constantTimeEqual(actualHash, challenge.codeHash)) {
+    const remaining = Math.max(0, Number(challenge.attemptsRemaining) - 1);
+    await updateWriteChallenge(env, challengeId, {attemptsRemaining: remaining,
+      status: remaining === 0 ? "LOCKED" : "PENDING", lastAttemptAt: new Date()});
+    throw new ApiError(400, "OTP_INCORRECT", `Mã OTP không đúng. Còn ${remaining} lần thử.`);
+  }
+  return {challengeId, code, challenge};
+}
+
+async function completeInitialPasswordChange(request, env, actor) {
+  requireCustomerActor(actor);
+  if (!actor.user.mustChangePassword) return {mustChangePassword: false};
+  let password;
+  try { password = validateNewPassword((await readJson(request)).newPassword); }
+  catch (error) { throw new ApiError(400, "WEAK_PASSWORD", error.message); }
+  await identityAdminRequest(env, "accounts:update", {localId: actor.identity.uid, password});
+  const now = new Date();
+  await commitWrites(env, [
+    updateWrite(env, "users", actor.identity.uid, {mustChangePassword: false,
+      passwordChangedAt: now, updatedAt: now}),
+    createWrite(env, "auditLogs", crypto.randomUUID(), {
+      actorId: actor.identity.uid, action: "INITIAL_PASSWORD_CHANGED", targetType: "CUSTOMER",
+      targetId: actor.identity.uid, beforeHash: await sha256("REQUIRED"),
+      afterHash: await sha256("COMPLETED"), time: now
+    })
+  ]);
+  return {mustChangePassword: false};
 }
 
 function accountLimits(env) {
@@ -882,6 +1052,8 @@ async function prepareTransfer(request, env, actor) {
     }
     throw new ApiError(409, "IDEMPOTENCY_CONFLICT", "Mã yêu cầu đã được dùng cho thao tác khác.");
   }
+  const smartOtpCredential = await getDocument(env, "smartOtpCredentials", actor.identity.uid);
+  const verificationMode = smartOtpCredential?.enabled ? "SMART_OTP" : "OTP";
   const source = await ownedAccount(env, actor, input.sourceAccountId);
   if (source.type !== "CHECKING" || source.status !== "ACTIVE") {
     throw new ApiError(409, "INVALID_SOURCE_ACCOUNT", "Chỉ Checking đang hoạt động được phép chuyển tiền.");
@@ -910,7 +1082,8 @@ async function prepareTransfer(request, env, actor) {
     destinationMasked: maskAccountNumber(destination.accountNumber),
     destinationAccountName: destination.accountName, destinationBankCode: destination.bankCode,
     amountMinor: input.amountMinor, currency: input.currency, note: input.note,
-    faceRequired: input.amountMinor >= highValueThreshold, expiresAt: expiresAt.toISOString()};
+    faceRequired: input.amountMinor >= highValueThreshold, verificationMode,
+    expiresAt: expiresAt.toISOString()};
   const writes = [
     createWrite(env, "transferIntents", transferId, {
       ownerId: actor.identity.uid, transactionId, kind: input.kind, sourceAccountId: source.id,
@@ -918,7 +1091,7 @@ async function prepareTransfer(request, env, actor) {
       destinationAccountNumber: destination.accountNumber, destinationAccountName: destination.accountName,
       destinationBankCode: destination.bankCode, amountMinor: input.amountMinor,
       currency: input.currency, note: input.note, status: "PENDING_2FA",
-      faceRequired: result.faceRequired, createdAt: now, updatedAt: now, expiresAt
+      faceRequired: result.faceRequired, verificationMode, createdAt: now, updatedAt: now, expiresAt
     }),
     createWrite(env, "operationKeys", input.requestId, {
       actorId: actor.identity.uid, type: "TRANSFER_PREPARE", status: "COMPLETED",
@@ -953,6 +1126,7 @@ function publicTransfer(intent) {
     destinationAccountName: intent.destinationAccountName,
     destinationBankCode: intent.destinationBankCode, amountMinor: Number(intent.amountMinor),
     currency: intent.currency, note: intent.note || "", faceRequired: intent.faceRequired === true,
+    verificationMode: intent.verificationMode === "SMART_OTP" ? "SMART_OTP" : "OTP",
     createdAt: intent.createdAt, completedAt: intent.completedAt || null,
     balanceAfterMinor: intent.balanceAfterMinor == null ? null : Number(intent.balanceAfterMinor)};
 }
@@ -996,41 +1170,22 @@ async function createTransferFaceProof(request, env, actor, transferId) {
 async function commitTransfer(request, env, actor, transferId) {
   requireCustomerActor(actor);
   const body = await readJson(request);
-  const challengeId = String(body.challengeId || "").trim();
   const faceProofId = String(body.faceProofId || "").trim();
   const existingIntent = await getDocument(env, "transferIntents", transferId);
   if (!existingIntent || existingIntent.ownerId !== actor.identity.uid) {
     throw new ApiError(404, "TRANSFER_NOT_FOUND", "Không tìm thấy giao dịch.");
   }
   // A client may retry after the commit response was lost. Return the immutable
-  // receipt before inspecting the now-consumed OTP so the retry stays idempotent.
+  // receipt before re-checking the verification factor so the retry stays idempotent.
   if (existingIntent.status === "COMPLETED") return publicTransfer(existingIntent);
-  let otpCode;
-  try { otpCode = validateOtpCode(body.code); }
-  catch (error) { throw new ApiError(400, "INVALID_OTP", error.message); }
-  const initialChallenge = await getDocument(env, "authChallenges", challengeId);
-  if (!initialChallenge || initialChallenge.ownerId !== actor.identity.uid ||
-      initialChallenge.purpose !== "TRANSFER" || initialChallenge.targetId !== transferId) {
-    throw new ApiError(403, "OTP_NOT_BOUND", "OTP không thuộc giao dịch này.");
-  }
-  const initialState = challengeState(initialChallenge);
-  if (initialState !== "PENDING") {
-    throw new ApiError(409, "OTP_NOT_USABLE", "OTP đã hết hạn, bị khóa hoặc đã sử dụng.");
-  }
-  const actualHash = await hashOtp(challengeId, otpCode, env.OTP_PEPPER);
-  if (!constantTimeEqual(actualHash, initialChallenge.codeHash)) {
-    const remaining = Math.max(0, Number(initialChallenge.attemptsRemaining) - 1);
-    await updateWriteChallenge(env, challengeId, {attemptsRemaining: remaining,
-      status: remaining === 0 ? "LOCKED" : "PENDING", lastAttemptAt: new Date()});
-    throw new ApiError(400, "OTP_INCORRECT", `Mã OTP không đúng. Còn ${remaining} lần thử.`);
-  }
+  const otp = await verifyTransferOtpBeforeCommit(env, actor, transferId, body);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     let firestoreTransaction;
     try {
       firestoreTransaction = await beginTransaction(env);
       const intentReference = documentName(env, "transferIntents", transferId);
-      const challengeReference = documentName(env, "authChallenges", challengeId);
-      const consumptionReference = documentName(env, "challengeConsumptions", challengeId);
+      const challengeReference = documentName(env, "authChallenges", otp.challengeId);
+      const consumptionReference = documentName(env, "challengeConsumptions", otp.challengeId);
       const first = await getDocumentsInTransaction(env,
           [intentReference, challengeReference, consumptionReference], firestoreTransaction);
       const intent = first.get(intentReference);
@@ -1044,8 +1199,9 @@ async function commitTransfer(request, env, actor, transferId) {
       if (intent.status !== "PENDING_2FA" || Date.parse(intent.expiresAt) <= Date.now()) {
         throw new ApiError(409, "TRANSFER_EXPIRED", "Yêu cầu chuyển tiền đã hết hạn hoặc không còn xử lý được.");
       }
-      if (consumed || !challenge || challenge.status !== "PENDING" || challenge.targetId !== transferId ||
-          !constantTimeEqual(await hashOtp(challengeId, otpCode, env.OTP_PEPPER), challenge.codeHash)) {
+      if (consumed || !challenge || challenge.status !== "PENDING" ||
+          challenge.targetId !== transferId || !constantTimeEqual(
+              await hashOtp(otp.challengeId, otp.code, env.OTP_PEPPER), challenge.codeHash)) {
         throw new ApiError(409, "OTP_ALREADY_USED", "OTP không còn sử dụng được.");
       }
       const references = [documentName(env, "bankAccounts", intent.sourceAccountId)];
@@ -1083,9 +1239,6 @@ async function commitTransfer(request, env, actor, transferId) {
           dailyTransferDate: today, dailyTransferMinor: used + amount, updatedAt: now}),
         updateWrite(env, "transferIntents", transferId, {status: "COMPLETED", completedAt: now,
           updatedAt: now, balanceAfterMinor: sourceAfter}),
-        updateWrite(env, "authChallenges", challengeId, {status: "VERIFIED", verifiedAt: now}),
-        createWrite(env, "challengeConsumptions", challengeId, {ownerId: actor.identity.uid,
-          purpose: "TRANSFER", targetId: transferId, consumedAt: now}),
         createWrite(env, "transactions", intent.transactionId, {ownerId: actor.identity.uid,
           accountId: source.id, type: intent.kind === "INTERNAL" ? "INTERNAL_TRANSFER" : "INTERBANK_TRANSFER",
           amountMinor: amount, currency: intent.currency, status: "COMPLETED",
@@ -1099,6 +1252,11 @@ async function commitTransfer(request, env, actor, transferId) {
           accountId: destination ? destination.id : "INTERBANK_CLEARING", ownerId: destination ? destination.ownerId : "SYSTEM",
           direction: "CREDIT", amountMinor: amount, createdAt: now})
       ];
+      writes.push(updateWrite(env, "authChallenges", otp.challengeId,
+          {status: "VERIFIED", verifiedAt: now}));
+      writes.push(createWrite(env, "challengeConsumptions", otp.challengeId, {
+        ownerId: actor.identity.uid, purpose: "TRANSFER", targetId: transferId, consumedAt: now
+      }));
       if (destination) {
         const destinationBefore = Number(destination.balanceMinor || 0);
         writes.push(updateWrite(env, "bankAccounts", destination.id,
@@ -1775,11 +1933,11 @@ async function reviewKyc(request, env, actor, submissionId) {
   return {id: submissionId, status: decision};
 }
 
-async function createOtpChallenge(request, env, actor) {
+async function createOtpChallenge(request, env, actor, transferMode = "OTP") {
   if (actor.user.role !== "CUSTOMER") {
     throw new ApiError(403, "PERMISSION_DENIED", "Chỉ customer được tạo thử thách 2FA.");
   }
-  if (env.OTP_DEMO_MODE !== "true") {
+  if (env.OTP_DEMO_MODE !== "true" && transferMode !== "SMART_OTP") {
     throw new ApiError(503, "OTP_DELIVERY_UNAVAILABLE", "Nhà cung cấp OTP production chưa được cấu hình.");
   }
   let purpose;
@@ -1798,6 +1956,12 @@ async function createOtpChallenge(request, env, actor) {
         Date.parse(intent.expiresAt) <= Date.now()) {
       throw new ApiError(409, "TRANSFER_NOT_PENDING",
           "Giao dịch không tồn tại, đã hết hạn hoặc không chờ OTP.");
+    }
+    const expectedMode = intent.verificationMode === "SMART_OTP" ? "SMART_OTP" : "OTP";
+    if (expectedMode !== transferMode) {
+      throw new ApiError(409, "VERIFICATION_MODE_MISMATCH",
+          expectedMode === "SMART_OTP" ? "Giao dịch này yêu cầu Smart OTP."
+            : "Giao dịch này yêu cầu SMS OTP.");
     }
   } else if (purpose === "UTILITY_ORDER") {
     const order = targetId && await getDocument(env, "utilityOrders", targetId);
@@ -1830,6 +1994,7 @@ async function createOtpChallenge(request, env, actor) {
       ownerId: actor.identity.uid,
       purpose,
       targetId: targetId || null,
+      delivery: transferMode === "SMART_OTP" ? "SMART_OTP" : "SMS_DEMO",
       codeHash: await hashOtp(challengeId, code, env.OTP_PEPPER),
       status: "PENDING",
       attemptsRemaining: 5,
@@ -1853,9 +2018,25 @@ async function createOtpChallenge(request, env, actor) {
     expiresAt: expiresAt.toISOString(),
     resendAt: resendAt.toISOString(),
     attemptsRemaining: 5,
-    delivery: "DEMO",
+    delivery: transferMode === "SMART_OTP" ? "SMART_OTP" : "SMS_DEMO",
     demoCode: code
   };
+}
+
+async function createSmartOtpForTransfer(request, env, actor, transferId) {
+  const body = await readJson(request);
+  const intent = await getDocument(env, "transferIntents", transferId);
+  if (!intent || intent.ownerId !== actor.identity.uid || intent.status !== "PENDING_2FA" ||
+      intent.verificationMode !== "SMART_OTP") {
+    throw new ApiError(409, "SMART_OTP_NOT_AVAILABLE",
+        "Giao dịch không thuộc luồng Smart OTP.");
+  }
+  await verifySmartOtpPinForTransfer(env, actor, body.pin);
+  const internalRequest = new Request("https://internal.tnbank/v1/2fa/challenges", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({purpose: "TRANSFER", targetId: transferId})
+  });
+  return createOtpChallenge(internalRequest, env, actor, "SMART_OTP");
 }
 
 async function verifyOtpChallenge(request, env, actor) {
@@ -1944,6 +2125,22 @@ export async function handleRequest(request, env) {
     return json({data: await utilityProviderCallback(request, env)});
   }
   const activeActor = await requireActiveUser(request, env);
+  if (request.method === "POST" && url.pathname === "/v1/security/password-change-complete") {
+    return json({data: await completeInitialPasswordChange(request, env, activeActor)});
+  }
+  if (activeActor.user.role === "CUSTOMER" && activeActor.user.mustChangePassword) {
+    throw new ApiError(428, "PASSWORD_CHANGE_REQUIRED",
+        "Bạn cần đổi mật khẩu tạm thời trước khi sử dụng TNBANK.");
+  }
+  if (request.method === "GET" && url.pathname === "/v1/security/smart-otp") {
+    return json({data: await getSmartOtpStatus(env, activeActor)});
+  }
+  if (request.method === "PUT" && url.pathname === "/v1/security/smart-otp") {
+    return json({data: await configureSmartOtp(request, env, activeActor)});
+  }
+  if (request.method === "PATCH" && url.pathname === "/v1/security/smart-otp") {
+    return json({data: await setSmartOtpEnabled(request, env, activeActor)});
+  }
   if (request.method === "POST" && url.pathname === "/v1/chat/messages") {
     return json({data: await sendChatMessage(request, env, activeActor)}, 201);
   }
@@ -2007,6 +2204,12 @@ export async function handleRequest(request, env) {
   const faceTransferId = routeTransferId(url.pathname, "face-verifications");
   if (request.method === "POST" && faceTransferId) {
     return json({data: await createTransferFaceProof(request, env, activeActor, faceTransferId)}, 201);
+  }
+  const smartOtpTransferId = routeTransferId(url.pathname, "smart-otp");
+  if (request.method === "POST" && smartOtpTransferId) {
+    return json({data: await createSmartOtpForTransfer(
+      request, env, activeActor, smartOtpTransferId
+    )}, 201);
   }
   const commitTransferId = routeTransferId(url.pathname, "commit");
   if (request.method === "POST" && commitTransferId) {
@@ -2079,6 +2282,10 @@ export async function handleRequest(request, env) {
   const statusUid = routeCustomerUid(url.pathname, "status");
   if (request.method === "PATCH" && statusUid) {
     return json({data: await setCustomerStatus(request, env, actor, statusUid)});
+  }
+  const deleteUid = routeCustomerUid(url.pathname, "delete");
+  if (request.method === "DELETE" && deleteUid) {
+    return json({data: await deleteCustomer(env, actor, deleteUid)});
   }
   throw new ApiError(404, "ROUTE_NOT_FOUND", "API endpoint không tồn tại.");
 }

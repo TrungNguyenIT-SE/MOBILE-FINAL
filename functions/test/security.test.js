@@ -3,10 +3,13 @@ import assert from "node:assert/strict";
 import {
   challengeState,
   constantTimeEqual,
+  generateSmartOtpSalt,
   generateOtpCode,
+  hashSmartOtpPin,
   hashOtp,
   sanitizePurpose,
-  validateOtpCode
+  validateOtpCode,
+  validateSmartOtpPin
 } from "../security.js";
 
 test("OTP generator always returns six digits", () => {
@@ -37,4 +40,18 @@ test("challenge state enforces expiry, attempt lockout and replay", () => {
 test("only allowlisted OTP purposes are accepted", () => {
   assert.equal(sanitizePurpose("transfer"), "TRANSFER");
   assert.throws(() => sanitizePurpose("change-role"));
+});
+
+test("Smart OTP PIN rejects guessable values and hashes with owner and salt scope", async () => {
+  const pepper = "test-only-pepper-with-more-than-32-characters";
+  assert.equal(validateSmartOtpPin("482951"), "482951");
+  assert.throws(() => validateSmartOtpPin("111111"));
+  assert.throws(() => validateSmartOtpPin("123456"));
+  const salt = generateSmartOtpSalt((bytes) => { bytes.fill(7); return bytes; });
+  assert.match(salt, /^[a-f0-9]{32}$/);
+  const first = await hashSmartOtpPin("customer-a", "482951", salt, pepper);
+  const same = await hashSmartOtpPin("customer-a", "482951", salt, pepper);
+  const otherOwner = await hashSmartOtpPin("customer-b", "482951", salt, pepper);
+  assert.equal(constantTimeEqual(first, same), true);
+  assert.equal(constantTimeEqual(first, otherOwner), false);
 });

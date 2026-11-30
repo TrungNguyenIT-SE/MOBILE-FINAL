@@ -414,7 +414,8 @@ Kết quả kiểm chứng chi tiết: `docs/EPIC0_VERIFICATION.md`.
 - [-] Officer tự động tạo checking/saving/mortgage; đạt live smoke đủ ba account trên cả ba môi trường.
 - [-] Officer tìm chính xác customer theo mã/email qua Worker API có audit; đạt emulator và live cloud smoke.
 - [-] Officer sửa profile qua allowlist và audit trước/sau; đạt emulator và live cloud smoke.
-- [-] `LOCKED` chặn Rules/session; `DISABLED` disable Auth/revoke token; live smoke xác nhận disabled user không đăng nhập được.
+- [x] Quản lý customer dùng máy trạng thái rõ ràng: `ACTIVE -> LOCKED` khi vô hiệu hóa, chỉ `LOCKED -> ACTIVE` mới được kích hoạt lại; xóa mềm chuyển sang `DELETED`, chỉ cho phép khi toàn bộ số dư/dư nợ bằng 0 và vẫn giữ audit/ledger.
+- [x] Customer do Officer tạo có `mustChangePassword=true`; lần đăng nhập đầu bị điều hướng bắt buộc đổi mật khẩu. Bốn tiêu chí được kiểm tra realtime, chuyển xanh khi đạt và có thanh độ mạnh; Worker và Firestore Rules chặn dữ liệu/chức năng cho tới khi hoàn tất.
 
 Acceptance:
 
@@ -436,7 +437,7 @@ Kết quả, ma trận acceptance và các blocker để đạt Definition of Do
 - [-] Customer hiển thị lý do reject/resubmission; integration xác nhận lý do được trả đúng.
 - [x] Ngưỡng giao dịch giá trị cao `HIGH_VALUE_THRESHOLD_MINOR=10000000` nằm trong config backend theo environment.
 - [x] Android BiometricPrompt step-up đã có; face proof server-side gắn transfer ID, TTL và owner đã đạt integration EPIC 4.
-- [-] Backend OTP có purpose, HMAC pepper riêng từng môi trường, TTL 5 phút, 5 attempts và marker chống replay; integration local và deploy Worker đạt, chờ cloud UI evidence.
+- [x] Chuyển tiền có hai nhánh xác thực bắt buộc: khi Smart OTP tắt/chưa cài thì gửi và nhập SMS OTP; khi Smart OTP bật thì nhập PIN 6 số để tạo mã Smart OTP ngay trong app, không chờ SMS. PIN chỉ lưu dạng HMAC có salt + pepper phía Worker, so sánh constant-time, khóa 15 phút sau 5 lần sai; cả hai loại OTP đều có TTL, attempt limit, binding transfer và chống replay. SMS hiện dùng delivery mô phỏng trong môi trường Spark/demo cho tới khi có nhà cung cấp SMS production.
 - [-] Màn hình OTP sandbox đã có; backend enforce resend cooldown/timeout/lockout, chờ manual UI/cloud evidence.
 - [x] Chỉ commit giao dịch sau khi challenge đúng, chưa hết hạn, gắn đúng transfer ID và chưa dùng.
 
@@ -637,7 +638,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [x] Native Android Splash và in-app Splash dùng cùng brand background/mark tương phản cao, giữ session routing và không còn màn hình trắng/logo chìm; in-app Splash có entrance animation và thời gian hiển thị tối thiểu 1,8 giây ở mỗi lần cold launch để nhận diện thương hiệu không bị lướt qua khi khôi phục session nhanh.
 - [x] Login dùng gradient brand riêng, logo nằm trên white/gold plate nên không hòa vào nền; trust/security cues, password visibility, recover flow, lỗi/loading và edge-to-edge đúng system bar.
 - [x] App shell xử lý inset theo destination và bottom navigation 5 mục thật: Tổng quan, Tài khoản, Thanh toán, Trợ lý, Cá nhân; thanh cao 80dp, icon 24dp và dùng item padding mặc định Material để không cắt nhãn hay chiếm quá nhiều vùng nội dung.
-- [x] Profile có bộ chọn nền ứng dụng lưu bằng SharedPreferences với ba theme `Sáng tối giản`, `Aurora xanh ngọc`, `Sen vàng thanh lịch`; Activity áp dụng nền chung, các màn nội dung dùng nền trong suốt và card/surface đặc để giữ tương phản. Prompt tạo WebP production được lưu tại `docs/APP_BACKGROUND_IMAGE_PROMPTS.md`.
+- [x] Profile có mục `Cài đặt` ngay bên dưới chỉnh sửa hồ sơ, chứa bộ chọn nền ứng dụng lưu bằng SharedPreferences với ba theme `Sáng tối giản`, `Aurora xanh ngọc`, `Sen vàng thanh lịch`; Activity áp dụng nền chung, các màn nội dung dùng nền trong suốt và card/surface đặc để giữ tương phản. Prompt tạo WebP production được lưu tại `docs/APP_BACKGROUND_IMAGE_PROMPTS.md`.
 - [-] Customer Home có greeting, balance hero che mặc định, mã khách hàng/eKYC tách thành hai identity card và status backend được Việt hóa, sáu quick-action card có icon và ba account card premium theo từng loại. `CHECKING/SAVING/MORTGAGE` chỉ giữ trong data contract; UI hiển thị `Tài khoản thanh toán/Tài khoản tiết kiệm/Khoản vay thế chấp`, status tiếng Việt, màu/icon/nội dung riêng và không cộng Mortgage vào tổng tài sản. Còn avatar/notification, carousel, spending insight và recent transactions khi bổ sung data contract.
 - [x] Banner dùng artwork không chữ; title/body/CTA được dựng bằng Android view.
 - [-] Home giữ loading/empty/error/offline và layout ổn định; còn pull-to-refresh và skeleton.
@@ -1359,6 +1360,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 30/11/2026 | Tái cấu trúc Officer workspace và password-reset UX | Officer cũ hiển thị toàn bộ form dài cùng lúc; dialog reset password mặc định không đồng bộ brand | Theo yêu cầu người dùng | Officer có banner + lưới 4 thẻ icon, form contextual đóng/mở và giữ state khi rotate; reset dialog dùng logo/copy/privacy/validation TNBANK, Firebase email ưu tiên `vi`, có checklist branding template theo từng môi trường; unit/lint/assemble đạt |
 | 01/12/2026 | Đồng bộ số dư tức thời, chuẩn hóa lịch sử và kiểm chứng transfer hai đầu | UI tiện ích bỏ qua số dư receipt, append trùng order và spinner không refresh khi số account không đổi; lịch sử cũ là text thô | Theo phản hồi người dùng | Local balance update + authoritative reload, upsert/dedupe `orderId`, receipt/history card và metadata direction/counterparty; integration tra cứu đúng/sai account, source debit, destination credit, utility balance và unique history đạt |
 | 01/12/2026 | Chuẩn hóa địa chỉ hai cấp, mở account theo yêu cầu và khoản nộp ban đầu tại quầy | Đề chỉ quy định ba loại account có thể có, không bắt buộc mỗi customer sở hữu cả ba; Việt Nam không còn cấp huyện từ 01/07/2025 | Đối chiếu PDF, Marking.xlsx và phản hồi người dùng | Customer/Officer dùng chung Tỉnh/Thành phố → Phường/Xã/Đặc khu; Officer chọn account cần mở, tiền mặt ban đầu tạo transaction + double-entry ledger + audit; Customer vẫn giữ `Nạp tiền tại quầy` |
+| 01/12/2026 | Chuẩn hóa quản lý customer, Smart OTP tùy chọn và mật khẩu lần đầu | Loại bỏ hai nút khóa/vô hiệu trùng nghĩa; cho phép chọn SMS OTP hoặc Smart OTP không chờ SMS; không cho phép tiếp tục dùng mật khẩu tạm | Theo yêu cầu người dùng | `ACTIVE/LOCKED/DELETED`, xóa mềm có kiểm tra số dư; Smart OTP HMAC/salt/pepper + lockout + OTP TTL/replay, fallback SMS OTP demo; first-login password gate 4 tiêu chí realtime; unit/lint/build/integration/Rules đạt; Worker + Rules đã deploy Dev/Staging/Production và health 3/3 đạt |
 
 Tiến độ tổng thể:
 

@@ -47,6 +47,7 @@ public final class TransferFragment extends Fragment {
     private String selectedBankCode = "TNBANK";
     private boolean applyingBeneficiary;
     private File faceFile;
+    private String renderedChallengeId = "";
 
     private final ActivityResultLauncher<String> permissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -74,7 +75,7 @@ public final class TransferFragment extends Fragment {
         setupRecipientInputs();
         binding.resolveButton.setOnClickListener(ignored -> resolveRecipient());
         binding.prepareButton.setOnClickListener(ignored -> prepare());
-        binding.commitButton.setOnClickListener(ignored -> viewModel.commit(text(binding.otpInput)));
+        binding.commitButton.setOnClickListener(ignored -> confirmVerification());
         binding.faceButton.setOnClickListener(ignored -> requestFace());
         binding.beneficiarySpinner.setOnItemClickListener((parent, item, position, id) -> {
             TransferViewModel.State current = viewModel.getState().getValue();
@@ -176,6 +177,25 @@ public final class TransferFragment extends Fragment {
                 binding.saveBeneficiary.isChecked());
     }
 
+    private void confirmVerification() {
+        TransferViewModel.State state = viewModel.getState().getValue();
+        if (state == null || state.transfer == null) return;
+        String code = text(binding.otpInput);
+        if ("SMART_OTP".equals(state.transfer.getVerificationMode()) && state.otp == null) {
+            if (!code.matches("^\\d{6}$")) {
+                showError(getString(R.string.smart_otp_pin_rule));
+                return;
+            }
+            viewModel.createSmartOtp(code);
+        } else {
+            if (!code.matches("^\\d{6}$")) {
+                showError(getString(R.string.otp_hint));
+                return;
+            }
+            viewModel.commit(code);
+        }
+    }
+
     private void render(TransferViewModel.State state) {
         binding.progress.setVisibility(state.loading ? View.VISIBLE : View.GONE);
         binding.resolveButton.setEnabled(!state.loading);
@@ -214,13 +234,32 @@ public final class TransferFragment extends Fragment {
                     state.resolved.getDisplayName(), mask(state.resolved.getAccountNumber())));
         }
 
-        binding.otpGroup.setVisibility(state.otp == null ? View.GONE : View.VISIBLE);
-        if (state.otp != null) {
-            binding.demoOtpText.setText(getString(R.string.otp_demo_code,
-                    state.otp.getDemoCode(), state.otp.getExpiresAt()));
+        boolean awaitingSmartOtp = state.transfer != null && !"COMPLETED".equals(state.transfer.getStatus());
+        binding.otpGroup.setVisibility(awaitingSmartOtp ? View.VISIBLE : View.GONE);
+        if (awaitingSmartOtp) {
+            boolean smartMode = "SMART_OTP".equals(state.transfer.getVerificationMode());
+            if (smartMode && state.otp == null) {
+                binding.demoOtpText.setText(R.string.smart_otp_enter_pin_notice);
+                binding.otpInputLayout.setHint(R.string.smart_otp_pin_hint);
+                binding.commitButton.setText(R.string.generate_smart_otp);
+            } else if (smartMode) {
+                binding.demoOtpText.setText(getString(R.string.smart_otp_generated_code,
+                        state.otp.getDemoCode(), state.otp.getExpiresAt()));
+                binding.otpInputLayout.setHint(R.string.smart_otp_code_hint);
+                binding.commitButton.setText(R.string.commit_transfer);
+                if (!state.otp.getChallengeId().equals(renderedChallengeId)) {
+                    renderedChallengeId = state.otp.getChallengeId();
+                    binding.otpInput.setText(state.otp.getDemoCode());
+                }
+            } else {
+                binding.demoOtpText.setText(getString(R.string.sms_otp_demo_code,
+                        state.otp.getDemoCode(), state.otp.getExpiresAt()));
+                binding.otpInputLayout.setHint(R.string.sms_otp_hint);
+                binding.commitButton.setText(R.string.commit_transfer);
+            }
             binding.faceGroup.setVisibility(state.transfer != null && state.transfer.isFaceRequired()
                     ? View.VISIBLE : View.GONE);
-            binding.commitButton.setEnabled(state.transfer == null || !state.transfer.isFaceRequired()
+            binding.commitButton.setEnabled(!state.transfer.isFaceRequired()
                     || !state.faceProofId.isEmpty());
             binding.faceStatus.setText(state.faceProofId.isEmpty()
                     ? R.string.face_required : R.string.face_uploaded);

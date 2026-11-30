@@ -100,6 +100,13 @@ test("locked customer loses access immediately", async () => {
   assert.ok(true);
 });
 
+test("customer awaiting initial password change cannot access profile data", async () => {
+  await environment.withSecurityRulesDisabled(async (context) => {
+    await updateDoc(doc(context.firestore(), "users/customer-a"), {mustChangePassword: true});
+  });
+  await assertFails(getDoc(doc(customerDb("customer-a"), "customerProfiles/customer-a")));
+});
+
 test("eKYC and OTP internal collections are denied to every client role", async () => {
   const customer = customerDb("customer-a");
   const officer = environment.authenticatedContext("officer-a", {role: "OFFICER"}).firestore();
@@ -108,6 +115,7 @@ test("eKYC and OTP internal collections are denied to every client role", async 
     "authChallenges/challenge-a",
     "challengeConsumptions/challenge-a",
     "otpRateLimits/customer-a",
+    "smartOtpCredentials/customer-a",
     "transactions/transaction-a",
     "ledgerEntries/entry-a",
     "savingsPolicies/policy-a",
