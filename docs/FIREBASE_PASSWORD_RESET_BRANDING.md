@@ -45,7 +45,7 @@ Nếu Console hiển:
 thì đây là hạn chế phía Firebase đối với project, không phải lỗi HTML hay placeholder. Không tự nâng Spark lên Blaze chỉ để thử sửa lỗi này.
 
 1. Giữ template mặc định; luồng reset password vẫn hoạt động.
-2. Vào **Project settings → General** và đặt **Public-facing name** thành `TNBANK`; template mặc định dùng `%APP_NAME%` sẽ hiển thị tên này.
+2. Template mặc định dùng `%APP_NAME%`, giá trị này lấy từ display name của Google Cloud/Firebase project. Trên giao diện Console mới có thể không còn nhóm **Public settings**. Kiểm tra tên project ở thanh trên cùng hoặc **Project settings → General → Project name**; nếu đã là `TNBANK` thì không cần chỉnh thêm. Một số giao diện cũ chỉ hiển trường public-facing name khi mở cấu hình Google provider trong **Authentication → Sign-in method**.
 3. Mở liên kết **Firebase Support** ngay trong banner, chọn Authentication/email templates và gửi project ID, thông báo lỗi cùng screenshot.
 4. App vẫn giữ branded reset dialog và `setLanguageCode("vi")`; chỉ phần template phía máy chủ tạm thời dùng mặc định.
 5. Chỉ chuyển sang Admin-generated action link + email provider riêng nếu yêu cầu production bắt buộc email HTML mang thương hiệu.
