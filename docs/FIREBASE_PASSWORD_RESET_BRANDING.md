@@ -16,23 +16,21 @@ Thực hiện riêng cho Dev, Staging và Production:
 3. Mở template **Password reset** bằng nút chỉnh sửa.
 4. Đặt sender name thành `TNBANK`.
 5. Đặt subject thành `Đặt lại mật khẩu TNBANK`.
-6. Có thể dùng nội dung sau, nhưng phải giữ placeholder liên kết mà Firebase cung cấp:
+6. Dán nguyên HTML sau vào **Message**. Phải giữ nguyên cả hai placeholder `%LINK%` trong thẻ liên kết và placeholder `%EMAIL%`:
 
-```text
-Xin chào,
-
-TNBANK nhận được yêu cầu đặt lại mật khẩu cho tài khoản %EMAIL%.
-
-Vui lòng sử dụng liên kết bên dưới để tạo mật khẩu mới:
-%LINK%
-
-Liên kết chỉ nên được mở bởi chính bạn. Nếu không thực hiện yêu cầu này, bạn có thể bỏ qua email.
-
-TNBANK — An tâm trong từng giao dịch
+```html
+<p>Xin chào,</p>
+<p>TNBANK nhận được yêu cầu đặt lại mật khẩu cho tài khoản <strong>%EMAIL%</strong>.</p>
+<p>Vui lòng nhấn vào liên kết bên dưới để tạo mật khẩu mới:</p>
+<p><a href='%LINK%'>Đặt lại mật khẩu TNBANK</a></p>
+<p>Liên kết này chỉ nên được mở bởi chính bạn. Nếu không thực hiện yêu cầu, bạn có thể bỏ qua email này.</p>
+<p>Trân trọng,</p>
+<p><strong>TNBANK</strong><br>An tâm trong từng giao dịch</p>
 ```
 
-7. Kiểm tra preview, lưu template và gửi thử bằng tài khoản dev.
-8. Không đưa OTP, mật khẩu, API key hoặc thông tin nhạy cảm vào template.
+7. Giữ nguyên **Action URL** mặc định `...firebaseapp.com/__/auth/action` cho bản demo; không chọn **Customize action URL** khi chưa có web action handler riêng.
+8. Kiểm tra preview, lưu template và gửi thử bằng tài khoản dev.
+9. Không đưa OTP, mật khẩu, API key hoặc thông tin nhạy cảm vào template.
 
 ## Giới hạn và hướng production
 
