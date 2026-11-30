@@ -586,7 +586,7 @@ Nguồn tích hợp chính thức:
 - [x] Content description/heading/live region/labelFor cho thành phần quan trọng và trạng thái động.
 - [x] Touch target tối thiểu 48dp; các cặp màu chữ chính đạt WCAG AA từ 5.74:1 trở lên.
 - [x] Responsive bằng scroll/fill viewport, `adjustResize`, bỏ khóa portrait và override `sw600dp`; AVD hierarchy đạt 360x800, 320x568 font 130% và 600x960.
-- [x] Chuẩn hóa lỗi form và thông báo nghiệp vụ bằng field error hoặc vùng lỗi có tiền tố `Lỗi`, live region và retry.
+- [x] Chuẩn hóa lỗi form và thông báo nghiệp vụ: field sai vẫn được đánh dấu tại chỗ, đồng thời hiển thị feedback banner có icon, nền/viền semantic, tiêu đề đậm, nội dung hướng dẫn, live region và retry khi phù hợp; áp dụng cho auth, account, transfer, utilities, eKYC/OTP, map/chat và officer.
 - [x] Che/mask số dư và số tài khoản mặc định; customer chủ động hiện/ẩn, officer chỉ thấy 4 ký tự cuối trong danh sách.
 - [x] Có empty state, accessible loading và offline state toàn cục; CTA được khóa trong lúc xử lý để tránh gửi trùng.
 
@@ -1348,6 +1348,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 30/11/2026 | Visual remediation EPIC 8B v2 cho Splash/Login/Home/Profile/Transfer/Map | Ảnh AVD cho thấy native Splash trắng/logo khuất, logo Login thiếu tương phản, nhiều màn hình còn phẳng và camera map fit tọa độ AVD ngoài Việt Nam | Theo phản hồi và 6 screenshot của người dùng | Đồng bộ native/in-app Splash, white/gold logo plate, premium identity/stepper/action card, OSM raster + 120km service guard + offline branch/route fallback; unit/lint/assemble và 6/6 connected tests đạt, có emulator evidence v2 |
 | 30/11/2026 | Thay basemap lỗi DNS bằng OpenFreeMap vector primary → CARTO raster fallback | `tile.openstreetmap.org` trả NXDOMAIN trên cả Windows và AVD dù Internet/DNS khác vẫn hoạt động, nên MapLibre chỉ render background + marker | Host/AVD DNS, HTTP probe, MapLibre native log và screenshot người dùng | Hai provider không key đã probe HTTP 200; thêm timeout, automatic failover, lỗi/retry riêng; authenticated AVD log xác nhận style/sprite/font/vector tile HTTP 200 và screenshot có đường/nhãn TP.HCM |
 | 30/11/2026 | Polish Map/Bottom navigation/Chat/Utilities theo phản hồi trực quan | Marker cùng màu khó phân biệt, bottom bar chật, provider/role lẫn vào nội dung chat, banner tiện ích bị chữ đè | Theo phản hồi và screenshot của người dùng | Hai marker khác hình/màu + legend; bottom bar chốt 80dp sau khi loại padding gây cắt; mã khách hàng/eKYC thành hai card và Việt hóa status; location thiết bị không còn bị ép về TP.HCM; speaker label tách bubble, ẩn provider/CTA `null`, banner artwork-only; unit/lint/assemble và connected tests 6/6 đạt |
+| 30/11/2026 | Chuẩn hóa feedback form và lỗi nghiệp vụ | Chữ đỏ rời rạc khó quét, không phân biệt lỗi/cảnh báo/thành công/thông tin | Theo yêu cầu người dùng | `FeedbackRenderer` và bộ banner semantic có icon/title/body/accessibility đã áp dụng cho sai mật khẩu, thiếu số dư, validation, OTP/eKYC, account/history, map/chat và officer; unit/lint/assemble đạt, connected test chờ mở lại AVD |
 
 Tiến độ tổng thể:
 

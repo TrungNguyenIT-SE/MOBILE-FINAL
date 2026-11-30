@@ -174,8 +174,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:accessibilityLiveRegion="polite"
-            android:gravity="center" />
+            android:visibility="gone" />
 
         <View
             android:layout_width="match_parent"
@@ -226,8 +225,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:accessibilityLiveRegion="polite"
-            android:gravity="center" />
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/customerResultGroup"

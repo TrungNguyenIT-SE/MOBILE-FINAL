@@ -15,6 +15,7 @@ import com.tnbank.mobile.domain.model.BankAccount;
 import com.tnbank.mobile.domain.model.UtilityItem;
 import com.tnbank.mobile.domain.model.UtilityOrder;
 import com.tnbank.mobile.domain.model.UserRole;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +47,7 @@ public final class UtilitiesFragment extends Fragment {
     private UtilityItem selectedItem(){int p=binding.utilityItemSpinner.getSelectedItemPosition();return p>=0&&p<visibleItems.size()?visibleItems.get(p):null;}
     private String category(){int p=binding.categorySpinner.getSelectedItemPosition();return CATEGORIES[Math.max(0,p)];}
     private String receipt(UtilityOrder o){return getString(R.string.utility_receipt,o.getCategory(),o.getItemName(),o.getTargetReference(),o.getAmountMinor(),o.getStatus(),o.getTransactionId(),o.getCompletedAt());}
-    private void showError(String message){boolean visible=message!=null&&!message.isEmpty();binding.utilityError.setText(visible?getString(R.string.error_message_format,message):"");binding.utilityError.setVisibility(visible?View.VISIBLE:View.GONE);}
+    private void showError(String message){boolean visible=message!=null&&!message.isEmpty();if(visible)FeedbackRenderer.error(binding.utilityError,message);else FeedbackRenderer.hide(binding.utilityError);}
     private static String mask(String v){return v.length()<=4?v:"••••"+v.substring(v.length()-4);}private static String text(android.widget.TextView v){return v.getText().toString().trim();}
     @Override public void onDestroyView(){binding=null;super.onDestroyView();}
     private abstract static class SimpleSelection implements android.widget.AdapterView.OnItemSelectedListener{public abstract void selected(int p);@Override public void onItemSelected(android.widget.AdapterView<?>a,View v,int p,long id){selected(p);}@Override public void onNothingSelected(android.widget.AdapterView<?>a){}}

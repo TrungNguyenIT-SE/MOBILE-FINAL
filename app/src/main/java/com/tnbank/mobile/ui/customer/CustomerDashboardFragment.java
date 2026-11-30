@@ -24,6 +24,7 @@ import com.tnbank.mobile.domain.account.AccountDisplayRules;
 import com.tnbank.mobile.domain.model.CustomerHomeData;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 import com.tnbank.mobile.ui.security.KycStatusText;
 
 import java.text.NumberFormat;
@@ -77,13 +78,11 @@ public final class CustomerDashboardFragment extends Fragment {
     private void render(UiState<CustomerHomeData> state) {
         boolean loading = state.getStatus() == UiState.Status.LOADING;
         binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
-        binding.errorText.setVisibility(View.GONE);
+        FeedbackRenderer.hide(binding.errorText);
         binding.retryButton.setVisibility(View.GONE);
         if (state.getStatus() == UiState.Status.ERROR) {
             binding.contentGroup.setVisibility(View.GONE);
-            binding.errorText.setText(getString(R.string.error_message_format,
-                    state.getError().getUserMessage()));
-            binding.errorText.setVisibility(View.VISIBLE);
+            FeedbackRenderer.error(binding.errorText, state.getError().getUserMessage());
             binding.retryButton.setVisibility(state.getError().isRetryable() ? View.VISIBLE : View.GONE);
         } else if (state.getStatus() == UiState.Status.SUCCESS) {
             CustomerHomeData data = state.getData();

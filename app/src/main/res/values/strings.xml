@@ -204,7 +204,12 @@
     <string name="offline_banner">⚠ Ngoại tuyến — một số chức năng tạm thời không khả dụng.</string>
     <string name="online_again">Đã kết nối Internet trở lại.</string>
     <string name="loading_content_description">Đang tải dữ liệu, vui lòng chờ.</string>
-    <string name="error_message_format">Lỗi: %1$s</string>
+    <string name="error_message_format">Không thể hoàn tất\n%1$s</string>
+    <string name="feedback_error_title">Không thể hoàn tất</string>
+    <string name="feedback_success_title">Đã hoàn tất</string>
+    <string name="feedback_warning_title">Cần lưu ý</string>
+    <string name="feedback_info_title">Thông tin</string>
+    <string name="otp_created">Mã OTP đã được tạo. Hãy nhập 6 chữ số trước khi hết hạn.</string>
     <string name="success_message_format">Thành công: %1$s</string>
     <string name="empty_message_format">Không có dữ liệu: %1$s</string>
     <string name="show_sensitive_information">Hiện số dư và số tài khoản</string>

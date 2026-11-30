@@ -20,6 +20,7 @@ import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.di.AppContainer;
 import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentLoginBinding;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 
 public final class LoginFragment extends Fragment {
@@ -67,29 +68,32 @@ public final class LoginFragment extends Fragment {
             if (state.getStatus() == UiState.Status.SUCCESS) {
                 Snackbar.make(binding.getRoot(), R.string.password_reset_sent, Snackbar.LENGTH_LONG).show();
             } else if (state.getStatus() == UiState.Status.ERROR) {
-                Snackbar.make(binding.getRoot(), state.getError().getUserMessage(), Snackbar.LENGTH_LONG).show();
+                showLoginError(state.getError().getUserMessage());
             }
         });
     }
 
     private void submit() {
-        binding.loginError.setVisibility(View.GONE);
+        FeedbackRenderer.hide(binding.loginError);
         binding.emailLayout.setError(null);
         binding.passwordLayout.setError(null);
         String email = textOf(binding.emailInput.getText());
         String password = textOf(binding.passwordInput.getText());
         if (TextUtils.isEmpty(email)) {
             binding.emailLayout.setError(getString(R.string.error_email_required));
+            FeedbackRenderer.warning(binding.loginError, R.string.error_email_required);
             binding.emailInput.requestFocus();
             return;
         }
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             binding.emailLayout.setError(getString(R.string.error_email_invalid));
+            FeedbackRenderer.warning(binding.loginError, R.string.error_email_invalid);
             binding.emailInput.requestFocus();
             return;
         }
         if (TextUtils.isEmpty(password)) {
             binding.passwordLayout.setError(getString(R.string.error_password_required));
+            FeedbackRenderer.warning(binding.loginError, R.string.error_password_required);
             binding.passwordInput.requestFocus();
             return;
         }
@@ -117,7 +121,7 @@ public final class LoginFragment extends Fragment {
                     if (Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
                         viewModel.sendPasswordReset(email);
                     } else {
-                        Snackbar.make(binding.getRoot(), R.string.error_email_invalid, Snackbar.LENGTH_LONG).show();
+                        FeedbackRenderer.warning(binding.loginError, R.string.error_email_invalid);
                     }
                 })
                 .show();
@@ -131,8 +135,7 @@ public final class LoginFragment extends Fragment {
     }
 
     private void showLoginError(String message) {
-        binding.loginError.setText(getString(R.string.error_message_format, message));
-        binding.loginError.setVisibility(View.VISIBLE);
+        FeedbackRenderer.error(binding.loginError, message);
         binding.loginError.requestFocus();
     }
 

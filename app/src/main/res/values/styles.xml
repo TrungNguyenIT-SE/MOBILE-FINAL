@@ -101,16 +101,25 @@
     </style>
 
     <style name="Widget.TNBank.Status.Error" parent="">
-        <item name="android:background">@color/tnbank_error_container</item>
+        <item name="android:background">@drawable/bg_feedback_error</item>
         <item name="android:textColor">@color/tnbank_on_error_container</item>
-        <item name="android:padding">@dimen/space_md</item>
+        <item name="android:drawableStart">@drawable/ic_feedback_error</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">72dp</item>
+        <item name="android:padding">16dp</item>
+        <item name="android:lineSpacingExtra">2dp</item>
         <item name="android:accessibilityLiveRegion">assertive</item>
     </style>
 
     <style name="Widget.TNBank.Status.Warning" parent="">
-        <item name="android:background">@color/tnbank_warning_container</item>
+        <item name="android:background">@drawable/bg_feedback_warning</item>
         <item name="android:textColor">@color/tnbank_on_warning_container</item>
-        <item name="android:padding">@dimen/space_md</item>
+        <item name="android:drawableStart">@drawable/ic_feedback_warning</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">72dp</item>
+        <item name="android:padding">16dp</item>
         <item name="android:accessibilityLiveRegion">polite</item>
     </style>
 

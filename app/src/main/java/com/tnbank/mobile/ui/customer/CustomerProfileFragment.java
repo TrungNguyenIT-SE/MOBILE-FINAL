@@ -19,6 +19,7 @@ import com.tnbank.mobile.domain.customer.CustomerInputRules;
 import com.tnbank.mobile.domain.model.CustomerProfile;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
 public final class CustomerProfileFragment extends Fragment {
     private FragmentCustomerProfileBinding binding;
@@ -44,16 +45,19 @@ public final class CustomerProfileFragment extends Fragment {
     }
 
     private void save() {
+        FeedbackRenderer.hide(binding.errorText);
         String phone = textOf(binding.phoneInput.getText());
         String address = textOf(binding.addressInput.getText());
         binding.phoneLayout.setError(null);
         binding.addressLayout.setError(null);
         if (!phone.matches("^\\+[1-9]\\d{7,14}$")) {
             binding.phoneLayout.setError(getString(R.string.validation_phone));
+            FeedbackRenderer.warning(binding.errorText, R.string.validation_phone);
             return;
         }
         if (address.length() < 5 || address.length() > 200) {
             binding.addressLayout.setError(getString(R.string.validation_required));
+            FeedbackRenderer.warning(binding.errorText, R.string.validation_required);
             return;
         }
         updateRequested = true;
@@ -65,11 +69,9 @@ public final class CustomerProfileFragment extends Fragment {
         binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
         binding.saveButton.setEnabled(!loading);
         if (state.getStatus() == UiState.Status.ERROR) {
-            binding.errorText.setText(getString(R.string.error_message_format,
-                    state.getError().getUserMessage()));
-            binding.errorText.setVisibility(View.VISIBLE);
+            FeedbackRenderer.error(binding.errorText, state.getError().getUserMessage());
         } else if (state.getStatus() == UiState.Status.SUCCESS) {
-            binding.errorText.setVisibility(View.GONE);
+            FeedbackRenderer.hide(binding.errorText);
             binding.contentGroup.setVisibility(View.VISIBLE);
             CustomerProfile profile = state.getData();
             binding.customerIdText.setText(profile.getCustomerId());

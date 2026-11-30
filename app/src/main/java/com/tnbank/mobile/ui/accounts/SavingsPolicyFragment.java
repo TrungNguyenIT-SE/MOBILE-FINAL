@@ -16,6 +16,7 @@ import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentSavingsPolicyBinding;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
 public final class SavingsPolicyFragment extends Fragment {
     private FragmentSavingsPolicyBinding binding;
@@ -41,9 +42,9 @@ public final class SavingsPolicyFragment extends Fragment {
             binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
             binding.createButton.setEnabled(!loading);
             if (uiState.getStatus() == UiState.Status.ERROR) {
-                binding.statusText.setText(uiState.getError().getUserMessage());
+                FeedbackRenderer.error(binding.statusText, uiState.getError().getUserMessage());
             } else if (uiState.getStatus() == UiState.Status.SUCCESS) {
-                binding.statusText.setText(R.string.policy_created);
+                FeedbackRenderer.success(binding.statusText, R.string.policy_created);
             }
         });
     }
@@ -56,11 +57,11 @@ public final class SavingsPolicyFragment extends Fragment {
         int rate;
         try { rate = Integer.parseInt(rateText); }
         catch (NumberFormatException error) {
-            binding.statusText.setText(R.string.invalid_policy);
+            FeedbackRenderer.warning(binding.statusText, R.string.invalid_policy);
             return;
         }
         if (rate < 0 || rate > 5000 || !effectiveFrom.matches("^\\d{4}-\\d{2}-\\d{2}$")) {
-            binding.statusText.setText(R.string.invalid_policy);
+            FeedbackRenderer.warning(binding.statusText, R.string.invalid_policy);
             return;
         }
         viewModel.createPolicy(rate, effectiveFrom);

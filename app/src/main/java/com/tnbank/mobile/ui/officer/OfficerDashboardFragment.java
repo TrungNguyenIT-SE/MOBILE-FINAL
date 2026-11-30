@@ -26,6 +26,7 @@ import com.tnbank.mobile.domain.model.CustomerProfile;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.domain.model.UserStatus;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -81,12 +82,11 @@ public final class OfficerDashboardFragment extends Fragment {
             binding.createProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
             binding.createButton.setEnabled(!loading);
             if (state.getStatus() == UiState.Status.ERROR) {
-                binding.createStatusText.setText(getString(R.string.error_message_format,
-                        state.getError().getUserMessage()));
+                FeedbackRenderer.error(binding.createStatusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
                 String customerId = String.valueOf(state.getData().get("customerId"));
-                binding.createStatusText.setText(getString(R.string.success_message_format,
-                        getString(R.string.customer_created, customerId)));
+                FeedbackRenderer.success(binding.createStatusText,
+                        getString(R.string.customer_created, customerId));
                 binding.createPasswordInput.setText("");
             }
         });
@@ -96,10 +96,9 @@ public final class OfficerDashboardFragment extends Fragment {
             binding.searchButton.setEnabled(!loading);
             if (state.getStatus() == UiState.Status.ERROR) {
                 binding.customerResultGroup.setVisibility(View.GONE);
-                binding.searchStatusText.setText(getString(R.string.error_message_format,
-                        state.getError().getUserMessage()));
+                FeedbackRenderer.error(binding.searchStatusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
-                binding.searchStatusText.setText("");
+                FeedbackRenderer.hide(binding.searchStatusText);
                 showCustomer(state.getData());
             }
         });
@@ -108,7 +107,7 @@ public final class OfficerDashboardFragment extends Fragment {
             binding.mutationProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
             setMutationButtonsEnabled(!loading);
             if (state.getStatus() == UiState.Status.ERROR) {
-                Snackbar.make(binding.getRoot(), state.getError().getUserMessage(), Snackbar.LENGTH_LONG).show();
+                FeedbackRenderer.error(binding.searchStatusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS && selectedCustomer != null) {
                 Snackbar.make(binding.getRoot(), R.string.customer_updated, Snackbar.LENGTH_LONG).show();
                 viewModel.search(selectedCustomer.getProfile().getCustomerId());
@@ -127,31 +126,37 @@ public final class OfficerDashboardFragment extends Fragment {
         String address = textOf(binding.createAddressInput.getText());
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             binding.createEmailLayout.setError(getString(R.string.error_email_invalid));
+            FeedbackRenderer.warning(binding.createStatusText, R.string.error_email_invalid);
             return;
         }
         if (password.length() < 12 || !password.matches(".*[a-z].*")
                 || !password.matches(".*[A-Z].*") || !password.matches(".*\\d.*")
                 || !password.matches(".*[^A-Za-z0-9].*")) {
             binding.createPasswordLayout.setError(getString(R.string.validation_password_policy));
+            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_password_policy);
             return;
         }
         if (fullName.length() < 2) {
             binding.createFullNameLayout.setError(getString(R.string.validation_full_name));
+            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_full_name);
             return;
         }
         try {
             dob = CustomerInputRules.toBackendDate(dob);
         } catch (IllegalArgumentException error) {
             binding.createDobLayout.setError(getString(R.string.validation_birth_date));
+            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_birth_date);
             return;
         }
         if (!CustomerInputRules.isE164Phone(phone)) {
             binding.createPhoneLayout.setError(getString(R.string.validation_phone_vietnam));
+            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_phone_vietnam);
             return;
         }
         binding.createPhoneInput.setText(phone);
         if (address.length() < 5) {
             binding.createAddressLayout.setError(getString(R.string.validation_address));
+            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_address);
             return;
         }
         Map<String, Object> input = new HashMap<>();
@@ -168,7 +173,7 @@ public final class OfficerDashboardFragment extends Fragment {
     private void searchCustomer() {
         String query = textOf(binding.searchInput.getText());
         if (query.length() < 5) {
-            binding.searchStatusText.setText(R.string.validation_required);
+            FeedbackRenderer.warning(binding.searchStatusText, R.string.validation_required);
             return;
         }
         viewModel.search(query);
@@ -206,21 +211,25 @@ public final class OfficerDashboardFragment extends Fragment {
         String address = textOf(binding.editAddressInput.getText());
         if (fullName.length() < 2) {
             binding.editFullNameLayout.setError(getString(R.string.validation_full_name));
+            FeedbackRenderer.warning(binding.searchStatusText, R.string.validation_full_name);
             return;
         }
         try {
             dob = CustomerInputRules.toBackendDate(dob);
         } catch (IllegalArgumentException error) {
             binding.editDobLayout.setError(getString(R.string.validation_birth_date));
+            FeedbackRenderer.warning(binding.searchStatusText, R.string.validation_birth_date);
             return;
         }
         if (!CustomerInputRules.isE164Phone(phone)) {
             binding.editPhoneLayout.setError(getString(R.string.validation_phone_vietnam));
+            FeedbackRenderer.warning(binding.searchStatusText, R.string.validation_phone_vietnam);
             return;
         }
         binding.editPhoneInput.setText(phone);
         if (address.length() < 5) {
             binding.editAddressLayout.setError(getString(R.string.validation_address));
+            FeedbackRenderer.warning(binding.searchStatusText, R.string.validation_address);
             return;
         }
         Map<String, Object> patch = new HashMap<>();
@@ -264,7 +273,7 @@ public final class OfficerDashboardFragment extends Fragment {
     }
 
     private void clearCreateErrors() {
-        binding.createStatusText.setText("");
+        FeedbackRenderer.hide(binding.createStatusText);
         binding.createEmailLayout.setError(null);
         binding.createPasswordLayout.setError(null);
         binding.createFullNameLayout.setError(null);

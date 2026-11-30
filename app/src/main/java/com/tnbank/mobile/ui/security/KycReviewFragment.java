@@ -19,6 +19,7 @@ import com.tnbank.mobile.databinding.FragmentKycReviewBinding;
 import com.tnbank.mobile.domain.model.KycSubmission;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
 import java.util.List;
 
@@ -54,16 +55,16 @@ public final class KycReviewFragment extends Fragment {
             setLoading(state.getStatus() == UiState.Status.LOADING);
             if (state.getStatus() == UiState.Status.ERROR) {
                 binding.reviewGroup.setVisibility(View.GONE);
-                binding.statusText.setText(state.getError().getUserMessage());
+                FeedbackRenderer.error(binding.statusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
                 List<KycSubmission> queue = state.getData();
                 if (queue.isEmpty()) {
                     selected = null;
                     binding.reviewGroup.setVisibility(View.GONE);
-                    binding.statusText.setText(R.string.kyc_queue_empty);
+                    FeedbackRenderer.info(binding.statusText, R.string.kyc_queue_empty);
                 } else {
                     selected = queue.get(0);
-                    binding.statusText.setText("");
+                    FeedbackRenderer.hide(binding.statusText);
                     binding.reviewGroup.setVisibility(View.VISIBLE);
                     binding.headerText.setText(getString(R.string.kyc_review_header,
                             selected.getCustomerId(), selected.getId(), selected.getSubmittedAt()));
@@ -74,7 +75,7 @@ public final class KycReviewFragment extends Fragment {
         viewModel.getImageState().observe(getViewLifecycleOwner(), state -> {
             setLoading(state.getStatus() == UiState.Status.LOADING);
             if (state.getStatus() == UiState.Status.ERROR) {
-                binding.statusText.setText(state.getError().getUserMessage());
+                FeedbackRenderer.error(binding.statusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
                 byte[] bytes = state.getData();
                 binding.kycImage.setImageBitmap(BitmapFactory.decodeByteArray(bytes, 0, bytes.length));
@@ -83,7 +84,7 @@ public final class KycReviewFragment extends Fragment {
         viewModel.getReviewState().observe(getViewLifecycleOwner(), state -> {
             setLoading(state.getStatus() == UiState.Status.LOADING);
             if (state.getStatus() == UiState.Status.ERROR) {
-                Snackbar.make(binding.getRoot(), state.getError().getUserMessage(), Snackbar.LENGTH_LONG).show();
+                FeedbackRenderer.error(binding.statusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
                 Snackbar.make(binding.getRoot(), R.string.review_completed, Snackbar.LENGTH_LONG).show();
                 binding.reasonInput.setText("");
@@ -97,7 +98,7 @@ public final class KycReviewFragment extends Fragment {
         String reason = binding.reasonInput.getText() == null
                 ? "" : binding.reasonInput.getText().toString().trim();
         if (!"APPROVED".equals(decision) && (reason.length() < 5 || reason.length() > 300)) {
-            binding.statusText.setText(R.string.reason_required);
+            FeedbackRenderer.warning(binding.statusText, R.string.reason_required);
             return;
         }
         viewModel.review(selected.getId(), decision, reason);

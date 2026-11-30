@@ -22,6 +22,7 @@ import com.tnbank.mobile.databinding.FragmentTransferBinding;
 import com.tnbank.mobile.domain.model.BankAccount;
 import com.tnbank.mobile.domain.model.Beneficiary;
 import com.tnbank.mobile.domain.model.UserRole;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 import java.text.NumberFormat;
 import java.util.ArrayList;
@@ -82,7 +83,7 @@ public final class TransferFragment extends Fragment {
         faceFile=new File(dir,"face-"+ UUID.randomUUID()+".jpg"); Uri uri= FileProvider.getUriForFile(requireContext(), BuildConfig.APPLICATION_ID+".fileprovider",faceFile); cameraLauncher.launch(uri);
     } catch(IOException error){ showError(getString(R.string.camera_unavailable)); } }
     private void showError(String message) { if (binding == null) return; boolean visible=message!=null&&!message.isEmpty();
-        binding.errorText.setText(visible?getString(R.string.error_message_format,message):"");binding.errorText.setVisibility(visible?View.VISIBLE:View.GONE); }
+        if (visible) FeedbackRenderer.error(binding.errorText, message); else FeedbackRenderer.hide(binding.errorText); }
     private String kind(){ return binding.kindSpinner.getSelectedItemPosition()==0?"INTERNAL":"INTERBANK"; }
     private String bank(){ return "INTERNAL".equals(kind())?"TNBANK":text(binding.bankInput).toUpperCase(Locale.ROOT); }
     private static String text(android.widget.TextView v){ return v.getText().toString().trim(); }

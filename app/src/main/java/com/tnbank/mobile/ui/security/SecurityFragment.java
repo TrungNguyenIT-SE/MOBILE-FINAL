@@ -28,6 +28,7 @@ import com.tnbank.mobile.domain.model.KycSubmission;
 import com.tnbank.mobile.domain.model.OtpChallenge;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
 import java.io.File;
 import java.io.IOException;
@@ -42,7 +43,8 @@ public final class SecurityFragment extends Fragment {
     private final ActivityResultLauncher<String> permissionLauncher = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
                 if (granted) launchCamera();
-                else if (binding != null) binding.kycStatusText.setText(R.string.camera_permission_denied);
+                else if (binding != null) FeedbackRenderer.error(
+                        binding.kycStatusText, R.string.camera_permission_denied);
             });
 
     private final ActivityResultLauncher<Uri> cameraLauncher = registerForActivityResult(
@@ -56,7 +58,7 @@ public final class SecurityFragment extends Fragment {
                     binding.captureButton.setText(R.string.retake_selfie);
                 } else {
                     capturedFile = null;
-                    binding.kycStatusText.setText(R.string.camera_unavailable);
+                    FeedbackRenderer.error(binding.kycStatusText, R.string.camera_unavailable);
                 }
             });
 
@@ -85,7 +87,7 @@ public final class SecurityFragment extends Fragment {
 
     private void requestCapture() {
         if (!binding.consentCheckbox.isChecked()) {
-            binding.kycStatusText.setText(R.string.consent_required);
+            FeedbackRenderer.warning(binding.kycStatusText, R.string.consent_required);
             return;
         }
         if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
@@ -105,15 +107,15 @@ public final class SecurityFragment extends Fragment {
                     BuildConfig.APPLICATION_ID + ".fileprovider", capturedFile);
             cameraLauncher.launch(uri);
         } catch (IOException error) {
-            binding.kycStatusText.setText(R.string.camera_unavailable);
+            FeedbackRenderer.error(binding.kycStatusText, R.string.camera_unavailable);
         }
     }
 
     private void submitKyc() {
         if (!binding.consentCheckbox.isChecked()) {
-            binding.kycStatusText.setText(R.string.consent_required);
+            FeedbackRenderer.warning(binding.kycStatusText, R.string.consent_required);
         } else if (capturedFile == null || !capturedFile.exists() || capturedFile.length() == 0) {
-            binding.kycStatusText.setText(R.string.image_required);
+            FeedbackRenderer.warning(binding.kycStatusText, R.string.image_required);
         } else {
             viewModel.submitKyc(capturedFile);
         }
@@ -124,7 +126,7 @@ public final class SecurityFragment extends Fragment {
                 | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
         if (BiometricManager.from(requireContext()).canAuthenticate(authenticators)
                 != BiometricManager.BIOMETRIC_SUCCESS) {
-            binding.biometricStatusText.setText(R.string.biometric_unavailable);
+            FeedbackRenderer.warning(binding.biometricStatusText, R.string.biometric_unavailable);
             return;
         }
         BiometricPrompt prompt = new BiometricPrompt(this, ContextCompat.getMainExecutor(requireContext()),
@@ -132,12 +134,12 @@ public final class SecurityFragment extends Fragment {
                     @Override
                     public void onAuthenticationSucceeded(
                             @NonNull BiometricPrompt.AuthenticationResult result) {
-                        binding.biometricStatusText.setText(R.string.biometric_success);
+                        FeedbackRenderer.success(binding.biometricStatusText, R.string.biometric_success);
                     }
 
                     @Override
                     public void onAuthenticationError(int errorCode, @NonNull CharSequence message) {
-                        binding.biometricStatusText.setText(message);
+                        FeedbackRenderer.error(binding.biometricStatusText, message);
                     }
                 });
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
@@ -151,7 +153,7 @@ public final class SecurityFragment extends Fragment {
     private void verifyOtp() {
         String code = textOf(binding.otpInput.getText());
         if (challengeId.isEmpty() || !code.matches("^\\d{6}$")) {
-            binding.otpStatusText.setText(R.string.otp_hint);
+            FeedbackRenderer.warning(binding.otpStatusText, R.string.otp_hint);
             return;
         }
         viewModel.verifyOtp(challengeId, code);
@@ -164,7 +166,7 @@ public final class SecurityFragment extends Fragment {
             binding.captureButton.setEnabled(!loading);
             binding.submitButton.setEnabled(!loading && capturedFile != null);
             if (state.getStatus() == UiState.Status.ERROR) {
-                binding.kycStatusText.setText(state.getError().getUserMessage());
+                FeedbackRenderer.error(binding.kycStatusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
                 renderKyc(state.getData());
             }
@@ -173,11 +175,12 @@ public final class SecurityFragment extends Fragment {
             boolean loading = state.getStatus() == UiState.Status.LOADING;
             binding.createOtpButton.setEnabled(!loading);
             if (state.getStatus() == UiState.Status.ERROR) {
-                binding.otpStatusText.setText(state.getError().getUserMessage());
+                FeedbackRenderer.error(binding.otpStatusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
                 OtpChallenge challenge = state.getData();
                 challengeId = challenge.getChallengeId();
                 binding.verifyOtpButton.setEnabled(true);
+                FeedbackRenderer.info(binding.otpStatusText, R.string.otp_created);
                 if (!challenge.getDemoCode().isEmpty()) {
                     binding.otpDemoText.setText(getString(R.string.otp_demo_code,
                             challenge.getDemoCode(), challenge.getExpiresAt()));
@@ -189,9 +192,9 @@ public final class SecurityFragment extends Fragment {
             boolean loading = state.getStatus() == UiState.Status.LOADING;
             binding.verifyOtpButton.setEnabled(!loading && !challengeId.isEmpty());
             if (state.getStatus() == UiState.Status.ERROR) {
-                binding.otpStatusText.setText(state.getError().getUserMessage());
+                FeedbackRenderer.error(binding.otpStatusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
-                binding.otpStatusText.setText(R.string.otp_verified);
+                FeedbackRenderer.success(binding.otpStatusText, R.string.otp_verified);
                 binding.verifyOtpButton.setEnabled(false);
                 binding.otpInput.setText("");
             }
@@ -200,7 +203,7 @@ public final class SecurityFragment extends Fragment {
 
     private void renderKyc(KycSubmission submission) {
         String status = getString(KycStatusText.resourceFor(submission.getStatus()));
-        binding.kycStatusText.setText(submission.getSubmittedAt().isEmpty()
+        FeedbackRenderer.info(binding.kycStatusText, submission.getSubmittedAt().isEmpty()
                 ? getString(R.string.ekyc_status_only, status)
                 : getString(R.string.ekyc_status_detail, status, submission.getSubmittedAt()));
         boolean active = "SUBMITTED".equals(submission.getStatus())
@@ -208,11 +211,10 @@ public final class SecurityFragment extends Fragment {
         binding.captureButton.setEnabled(!active);
         binding.consentCheckbox.setEnabled(!active);
         if (!submission.getRejectionReason().isEmpty()) {
-            binding.rejectionText.setText(getString(R.string.ekyc_rejection_reason,
+            FeedbackRenderer.error(binding.rejectionText, getString(R.string.ekyc_rejection_reason,
                     submission.getRejectionReason()));
-            binding.rejectionText.setVisibility(View.VISIBLE);
         } else {
-            binding.rejectionText.setVisibility(View.GONE);
+            FeedbackRenderer.hide(binding.rejectionText);
         }
         if (!submission.getId().isEmpty()) {
             capturedFile = null;

@@ -28,6 +28,7 @@ import com.tnbank.mobile.databinding.FragmentChatBinding;
 import com.tnbank.mobile.domain.model.ChatMessage;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
 public final class ChatFragment extends Fragment {
     private FragmentChatBinding binding;
@@ -86,9 +87,8 @@ public final class ChatFragment extends Fragment {
         binding.chatProgress.setVisibility(state.loading ? View.VISIBLE : View.GONE);
         binding.chatSend.setEnabled(!state.loading && binding.chatInput.getText() != null
                 && !binding.chatInput.getText().toString().trim().isEmpty());
-        binding.chatError.setText(state.error.isEmpty() ? ""
-                : getString(R.string.error_message_format, state.error));
-        binding.chatError.setVisibility(state.error.isEmpty() ? View.GONE : View.VISIBLE);
+        if (state.error.isEmpty()) FeedbackRenderer.hide(binding.chatError);
+        else FeedbackRenderer.error(binding.chatError, state.error);
         binding.chatRetry.setVisibility(state.error.isEmpty() ? View.GONE : View.VISIBLE);
         binding.chatMessages.removeAllViews();
         if (state.messages.isEmpty()) binding.chatMessages.addView(binding.chatEmpty);
@@ -171,8 +171,7 @@ public final class ChatFragment extends Fragment {
             NavController nav = NavHostFragment.findNavController(this);
             nav.navigate(Uri.parse(deepLink));
         } catch (IllegalArgumentException error) {
-            binding.chatError.setText(R.string.chat_invalid_link);
-            binding.chatError.setVisibility(View.VISIBLE);
+            FeedbackRenderer.error(binding.chatError, R.string.chat_invalid_link);
         }
     }
 

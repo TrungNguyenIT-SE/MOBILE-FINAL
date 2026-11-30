@@ -25,6 +25,7 @@ import com.tnbank.mobile.domain.model.BankAccount;
 import com.tnbank.mobile.domain.model.TransactionPage;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
 import java.util.Locale;
 
@@ -92,9 +93,10 @@ public final class AccountDetailFragment extends Fragment {
         if (status.isEmpty()) status = "ALL";
         if ((!from.isEmpty() && !from.matches("^\\d{4}-\\d{2}-\\d{2}$")) ||
                 (!to.isEmpty() && !to.matches("^\\d{4}-\\d{2}-\\d{2}$"))) {
-            binding.historyStatusText.setText(R.string.invalid_history_date);
+            FeedbackRenderer.error(binding.historyStatusText, R.string.invalid_history_date);
             return;
         }
+        FeedbackRenderer.hide(binding.historyStatusText);
         viewModel.loadHistory(accountId, type, status, from, to, cursor);
     }
 
@@ -104,14 +106,17 @@ public final class AccountDetailFragment extends Fragment {
             amount = Long.parseLong(textOf(binding.amountInput.getText()));
         } catch (NumberFormatException error) {
             binding.amountInput.setError(getString(R.string.invalid_amount));
+            FeedbackRenderer.error(binding.errorText, R.string.invalid_amount);
             return;
         }
         long maximum = deposit ? 100_000_000L : 20_000_000L;
         if (amount <= 0 || amount > maximum) {
             binding.amountInput.setError(getString(R.string.invalid_amount));
+            FeedbackRenderer.error(binding.errorText, R.string.invalid_amount);
             return;
         }
         binding.amountInput.setError(null);
+        FeedbackRenderer.hide(binding.errorText);
         if (deposit) viewModel.deposit(accountId, amount);
         else viewModel.withdraw(accountId, amount);
     }
@@ -122,12 +127,10 @@ public final class AccountDetailFragment extends Fragment {
             binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
             if (state.getStatus() == UiState.Status.ERROR) {
                 binding.contentGroup.setVisibility(View.GONE);
-                binding.errorText.setText(getString(R.string.error_message_format,
-                        state.getError().getUserMessage()));
-                binding.errorText.setVisibility(View.VISIBLE);
+                FeedbackRenderer.error(binding.errorText, state.getError().getUserMessage());
                 binding.retryButton.setVisibility(state.getError().isRetryable() ? View.VISIBLE : View.GONE);
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
-                binding.errorText.setVisibility(View.GONE);
+                FeedbackRenderer.hide(binding.errorText);
                 binding.retryButton.setVisibility(View.GONE);
                 binding.contentGroup.setVisibility(View.VISIBLE);
                 renderAccount(state.getData());
@@ -137,8 +140,7 @@ public final class AccountDetailFragment extends Fragment {
             binding.historyProgress.setVisibility(
                     state.getStatus() == UiState.Status.LOADING ? View.VISIBLE : View.GONE);
             if (state.getStatus() == UiState.Status.ERROR) {
-                binding.historyStatusText.setText(getString(R.string.error_message_format,
-                        state.getError().getUserMessage()));
+                FeedbackRenderer.error(binding.historyStatusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
                 renderHistory(state.getData());
             }
@@ -148,7 +150,7 @@ public final class AccountDetailFragment extends Fragment {
             binding.depositButton.setEnabled(!loading);
             binding.withdrawButton.setEnabled(!loading);
             if (state.getStatus() == UiState.Status.ERROR) {
-                Snackbar.make(binding.getRoot(), state.getError().getUserMessage(), Snackbar.LENGTH_LONG).show();
+                FeedbackRenderer.error(binding.errorText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
                 Snackbar.make(binding.getRoot(), R.string.money_operation_completed, Snackbar.LENGTH_LONG).show();
                 binding.amountInput.setText("");
@@ -189,8 +191,8 @@ public final class AccountDetailFragment extends Fragment {
 
     private void renderHistory(TransactionPage page) {
         binding.historyContainer.removeAllViews();
-        if (page.getItems().isEmpty()) binding.historyStatusText.setText(R.string.transaction_empty);
-        else binding.historyStatusText.setText("");
+        if (page.getItems().isEmpty()) FeedbackRenderer.info(binding.historyStatusText, R.string.transaction_empty);
+        else FeedbackRenderer.hide(binding.historyStatusText);
         for (AccountTransaction transaction : page.getItems()) {
             TextView row = new TextView(requireContext());
             row.setPadding(dp(18), dp(16), dp(18), dp(16));

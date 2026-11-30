@@ -37,6 +37,7 @@ import com.tnbank.mobile.databinding.FragmentBranchMapBinding;
 import com.tnbank.mobile.domain.model.Branch;
 import com.tnbank.mobile.domain.model.RoutePoint;
 import com.tnbank.mobile.domain.model.UserRole;
+import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.annotations.MarkerOptions;
@@ -274,8 +275,8 @@ public final class BranchMapFragment extends Fragment {
             binding.mapProgress.setVisibility(state.loading ? View.VISIBLE : View.GONE);
         }
         boolean hasError = !state.error.isEmpty();
-        binding.mapError.setText(hasError ? getString(R.string.error_message_format, state.error) : "");
-        binding.mapError.setVisibility(hasError ? View.VISIBLE : View.GONE);
+        if (hasError) FeedbackRenderer.error(binding.mapError, state.error);
+        else FeedbackRenderer.hide(binding.mapError);
         binding.retryMapButton.setVisibility(hasError ? View.VISIBLE : View.GONE);
         binding.routeNotice.setVisibility(state.routeEstimated ? View.VISIBLE : View.GONE);
         if (map == null || !styleReady) {

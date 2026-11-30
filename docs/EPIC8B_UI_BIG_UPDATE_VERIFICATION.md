@@ -27,6 +27,7 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
   - Cá nhân → Customer Profile.
 - Bottom navigation cao 80dp, icon 24dp và dùng item padding mặc định Material; nhãn không bị cắt và viewport nội dung không bị thu hẹp quá mức.
 - Account Detail/Security/Map và màn hình Officer không hiển thị customer bottom navigation sai role/context.
+- Feedback không còn là chữ đỏ rời rạc: error/success/warning/info dùng banner 72dp có icon, container + stroke semantic, title đậm, body và live region. Field validation vẫn gắn vào ô sai; lỗi nghiệp vụ như sai credential, thiếu số dư và OTP sai hiển thị ở cấp form.
 
 ### Guest/Auth
 
