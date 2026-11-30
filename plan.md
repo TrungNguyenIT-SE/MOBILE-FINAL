@@ -415,6 +415,7 @@ Kết quả kiểm chứng chi tiết: `docs/EPIC0_VERIFICATION.md`.
 - [-] Officer tìm chính xác customer theo mã/email qua Worker API có audit; đạt emulator và live cloud smoke.
 - [-] Officer sửa profile qua allowlist và audit trước/sau; đạt emulator và live cloud smoke.
 - [x] Quản lý customer dùng máy trạng thái rõ ràng: `ACTIVE -> LOCKED` khi vô hiệu hóa, chỉ `LOCKED -> ACTIVE` mới được kích hoạt lại; xóa customer chuyển tombstone nội bộ sang `DELETED` và xóa Firebase Auth identity để đăng nhập giống tài khoản chưa đăng ký. Chỉ cho phép xóa khi toàn bộ số dư/dư nợ bằng 0; audit/ledger vẫn được giữ.
+- [x] Email của customer `DELETED` được giải phóng/anonymize trong tombstone; có compatibility cleanup cho bản cũ chỉ disable Auth. Officer có thể tạo customer mới cùng email, tìm kiếm sẽ ưu tiên UID mới không `DELETED`, và luồng login → bắt buộc đổi mật khẩu → tải account đã đạt emulator integration.
 - [x] Customer do Officer tạo có `mustChangePassword=true`; lần đăng nhập đầu bị điều hướng bắt buộc đổi mật khẩu. Bốn tiêu chí được kiểm tra realtime, chuyển xanh khi đạt và có thanh độ mạnh; Worker và Firestore Rules chặn dữ liệu/chức năng cho tới khi hoàn tất.
 
 Acceptance:

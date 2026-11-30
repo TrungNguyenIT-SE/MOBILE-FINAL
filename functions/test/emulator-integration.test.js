@@ -637,6 +637,39 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
       deletedClient.auth, "deleted.customer@tnbank.test", CUSTOMER_PASSWORD));
   await deleteApp(deletedClient.app);
 
+  // Simulate a customer deleted by the previous release: Firestore tombstone
+  // retained the email and the Firebase Auth identity was only disabled.
+  await adminDb.collection("users").doc(deletedCustomer.uid).update({
+    email: "deleted.customer@tnbank.test"
+  });
+  await adminAuth.createUser({uid: deletedCustomer.uid,
+    email: "deleted.customer@tnbank.test", password: CUSTOMER_PASSWORD, disabled: true});
+
+  const recreatedCustomer = await api("/v1/customers", "POST", officerToken, {
+    requestId: "integration-recreate-deleted-email-0001",
+    email: "deleted.customer@tnbank.test",
+    temporaryPassword: CUSTOMER_PASSWORD,
+    fullName: "Recreated Customer",
+    dateOfBirth: "2001-06-07",
+    phone: "+84916666666",
+    address: "06 Le Loi, Ho Chi Minh City",
+    accountTypes: ["CHECKING"],
+    initialDepositMinor: 0
+  });
+  assert.notEqual(recreatedCustomer.uid, deletedCustomer.uid);
+  const foundRecreated = await api(
+      "/v1/customers/search?q=deleted.customer%40tnbank.test", "GET", officerToken);
+  assert.equal(foundRecreated.uid, recreatedCustomer.uid);
+  const recreatedClient = createClient("recreated-customer-client");
+  const recreatedCredential = await signInWithEmailAndPassword(
+      recreatedClient.auth, "deleted.customer@tnbank.test", CUSTOMER_PASSWORD);
+  const recreatedToken = await getIdToken(recreatedCredential.user, true);
+  await assert.rejects(api("/v1/accounts", "GET", recreatedToken));
+  await api("/v1/security/password-change-complete", "POST", recreatedToken,
+      {newPassword: "Recreated#Password2"});
+  assert.equal((await api("/v1/accounts", "GET", recreatedToken)).length, 1);
+  await deleteApp(recreatedClient.app);
+
   await api(`/v1/customers/${customerUid}/status`, "PATCH", officerToken, {status: "LOCKED"});
   await assert.rejects(getDoc(ownProfile));
   await signOut(customer.auth);

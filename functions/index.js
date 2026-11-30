@@ -228,6 +228,32 @@ function accountData(ownerId, type, now) {
   return data;
 }
 
+async function releaseDeletedEmail(env, email, actorId) {
+  const matches = await queryCollection(env, "users", "email", email, 20);
+  const deleted = matches.filter((item) => item.role === "CUSTOMER" && item.status === "DELETED");
+  for (const tombstone of deleted) {
+    await deleteAuthUser(env, tombstone.id).catch(() => undefined);
+  }
+  if (!deleted.length) return;
+  const now = new Date();
+  const emailHash = await sha256(email);
+  const writes = [];
+  for (const tombstone of deleted) {
+    writes.push(updateWrite(env, "users", tombstone.id, {
+      email: `deleted-${tombstone.id}@tombstone.invalid`,
+      deletedEmailHash: emailHash,
+      emailReleasedAt: now,
+      updatedAt: now
+    }));
+    writes.push(createWrite(env, "auditLogs", crypto.randomUUID(), {
+      actorId, action: "DELETED_CUSTOMER_EMAIL_RELEASED", targetType: "CUSTOMER",
+      targetId: tombstone.id, beforeHash: emailHash,
+      afterHash: await sha256(`released:${tombstone.id}`), time: now
+    }));
+  }
+  await commitWrites(env, writes);
+}
+
 async function createCustomer(request, env, actor) {
   let input;
   try {
@@ -256,6 +282,7 @@ async function createCustomer(request, env, actor) {
 
   let uid = null;
   try {
+    await releaseDeletedEmail(env, input.email, actor.uid);
     uid = await createAuthUser(env, input);
     const now = new Date();
     const customerId = `CUS-${uid.substring(0, 8).toUpperCase()}`;
@@ -358,10 +385,12 @@ async function searchCustomer(url, env, actor) {
     } catch (error) {
       throw new ApiError(400, "INVALID_ARGUMENT", error.message);
     }
-    const users = await queryCollection(env, "users", "email", email, 1);
-    if (!users.length || users[0].role !== "CUSTOMER") matches = [];
+    const users = await queryCollection(env, "users", "email", email, 20);
+    const customer = users.find((item) => item.role === "CUSTOMER" && item.status !== "DELETED") ||
+      users.find((item) => item.role === "CUSTOMER");
+    if (!customer) matches = [];
     else {
-      const profile = await getDocument(env, "customerProfiles", users[0].id);
+      const profile = await getDocument(env, "customerProfiles", customer.id);
       matches = profile ? [profile] : [];
     }
   }
@@ -468,8 +497,11 @@ async function deleteCustomer(env, actor, uid) {
         "Không thể xóa khi tài khoản còn số dư hoặc dư nợ.");
   }
   const now = new Date();
+  const deletedEmailHash = await sha256(user.email || uid);
   const writes = [
-    updateWrite(env, "users", uid, {status: "DELETED", deletedAt: now, updatedAt: now}),
+    updateWrite(env, "users", uid, {status: "DELETED",
+      email: `deleted-${uid}@tombstone.invalid`, deletedEmailHash,
+      emailReleasedAt: now, deletedAt: now, updatedAt: now}),
     createWrite(env, "auditLogs", crypto.randomUUID(), {
       actorId: actor.uid, action: "CUSTOMER_DELETED", targetType: "CUSTOMER", targetId: uid,
       beforeHash: await sha256(user.status), afterHash: await sha256("DELETED"), time: now
