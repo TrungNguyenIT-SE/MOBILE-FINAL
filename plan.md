@@ -420,7 +420,8 @@ Acceptance:
 
 - [-] Customer không thể truy cập officer UI bằng menu, deep link hay API: đạt navigation/API tests local; chờ test cloud và thiết bị thật.
 - [-] Customer A không xem/sửa dữ liệu Customer B: đạt Rules + integration emulator; chờ staging smoke test.
-- [-] Officer tạo customer và đủ ba tài khoản: đạt emulator + live smoke ba môi trường; Android form đã có lịch `dd/MM/yyyy`, chuyển ISO cho backend, tự chuẩn hóa số `0…` sang `+84…` và báo lỗi từng trường; chờ evidence tạo thành công end-to-end từ Android UI.
+- [-] Officer tạo customer và chỉ mở các loại tài khoản khách yêu cầu (`CHECKING`/`SAVING`/`MORTGAGE`), mặc định chọn tài khoản thanh toán; có thể ghi nhận tiền mặt nộp ban đầu ngay khi tạo nếu mở Checking. Backend tạo transaction + double-entry ledger + audit, không gán số dư ở client; chờ evidence end-to-end từ Android UI.
+- [x] Địa chỉ Customer/Officer dùng chung bộ chọn hành chính hai cấp hiện hành: 34 Tỉnh/Thành phố → Phường/Xã/Đặc khu → Số nhà, tên đường; không tiếp tục yêu cầu Quận/Huyện theo cấu trúc cũ sau 01/07/2025.
 - [-] Mọi sửa đổi nhạy cảm có actor/time/target trong audit: đạt emulator assertion và live cloud flow; chờ evidence báo cáo/UI.
 
 Kết quả, ma trận acceptance và các blocker để đạt Definition of Done: `docs/EPIC1_VERIFICATION.md`.
@@ -451,7 +452,7 @@ Kết quả, giới hạn và blocker để đạt Definition of Done: `docs/EPI
 ### EPIC 3 - Account management
 
 - [-] Dashboard và trang Tài khoản hiển thị ba thẻ premium đồng bộ nhưng có nhận diện riêng: thanh toán navy/teal, tiết kiệm emerald, khoản vay thế chấp tím than; tên loại/trạng thái đều được Việt hóa, số nhạy cảm che mặc định và Mortgage không bị cộng nhầm vào tổng tài sản. UI/Worker/emulator đạt, chờ authenticated cloud UI evidence.
-- [-] Checking detail có số dư, trạng thái, lịch sử, nạp/rút; Customer Home có CTA `Nạp tiền vào Checking` và account card có chỉ dẫn để khách hàng tự tạo số dư qua đúng deposit transaction/ledger, tuyệt đối không gán balance ở Android hoặc sửa tay Firestore. Build/test đạt, chờ cloud manual evidence.
+- [-] Checking detail có số dư, trạng thái, lịch sử, `Nạp tiền tại quầy`/rút; Customer Home giữ CTA nạp tiền. Khi Officer tạo khách hàng có thể nhập khoản nộp ban đầu tại quầy; cả hai luồng đều tạo deposit transaction/ledger, tuyệt đối không gán balance ở Android hoặc sửa tay Firestore. Build/test đạt, chờ cloud manual evidence.
 - [-] Saving detail có số dư, lãi suất hiệu lực, lợi nhuận tháng và lịch sử; công thức/test biên đạt, chờ cloud manual evidence.
 - [-] Mortgage detail có dư nợ, khoản phải trả, tần suất monthly/biweekly, số kỳ/năm và kỳ tiếp theo; build/test đạt, chờ dữ liệu cloud thực tế.
 - [-] Officer tạo savings rate có effective date, idempotency và audit bất biến; integration đạt, chờ cloud manual evidence.
@@ -875,7 +876,7 @@ Mỗi test case quan trọng lưu:
 - [-] Savings rate/profit, mortgage monthly/biweekly amount và transaction history đã hoàn thiện local; chờ cloud UI evidence.
 - [x] Unit/Rules/emulator integration/connected tests cho role, profile và account view.
 - [ ] Phát hành closed-test build đầu tiên chậm nhất cuối tuần 2; xác minh ít nhất 12 tester đã opt-in và duy trì liên tục trong 14 ngày nếu tài khoản bị áp dụng quy định này.
-- [ ] Demo gate: officer tạo customer + bank accounts; customer đăng nhập và xem đúng ba loại account.
+- [ ] Demo gate: officer tạo customer + các account khách yêu cầu; customer đăng nhập và chỉ xem đúng các loại account đã mở.
 
 ### Tuần 3 - Security, eKYC, 2FA và giao dịch cốt lõi
 
@@ -1228,7 +1229,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 
 - [-] User profiles hoàn thiện code/cloud; chờ device recording và password-recovery delivery evidence.
 - [-] Authentication/authorization hoàn thiện Rules/Worker/navigation tests; chờ staging cross-user/device evidence.
-- [-] Officer tạo customer và checking/saving/mortgage đạt emulator/live cloud; chờ Android device evidence.
+- [-] Officer tạo customer và account theo lựa chọn đạt emulator; khoản nộp ban đầu tại quầy có transaction/ledger/audit; chờ deploy live và Android device evidence.
 - [-] eKYC capture/KV/review/status đạt code/integration; chờ authenticated cloud/device evidence.
 - [-] OTP/2FA TTL/attempt/cooldown/replay đạt test; chờ manual UI và production-provider decision.
 - [-] Three account types hoàn thiện Android/Worker và test emulator; chờ cloud UI evidence.
@@ -1357,6 +1358,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 30/11/2026 | Chuẩn hóa feedback form và lỗi nghiệp vụ | Chữ đỏ rời rạc khó quét, không phân biệt lỗi/cảnh báo/thành công/thông tin | Theo yêu cầu người dùng | `FeedbackRenderer` và bộ banner semantic có icon/title/body/accessibility đã áp dụng cho sai mật khẩu, thiếu số dư, validation, OTP/eKYC, account/history, map/chat và officer; unit/lint/assemble đạt, connected test chờ mở lại AVD |
 | 30/11/2026 | Tái cấu trúc Officer workspace và password-reset UX | Officer cũ hiển thị toàn bộ form dài cùng lúc; dialog reset password mặc định không đồng bộ brand | Theo yêu cầu người dùng | Officer có banner + lưới 4 thẻ icon, form contextual đóng/mở và giữ state khi rotate; reset dialog dùng logo/copy/privacy/validation TNBANK, Firebase email ưu tiên `vi`, có checklist branding template theo từng môi trường; unit/lint/assemble đạt |
 | 01/12/2026 | Đồng bộ số dư tức thời, chuẩn hóa lịch sử và kiểm chứng transfer hai đầu | UI tiện ích bỏ qua số dư receipt, append trùng order và spinner không refresh khi số account không đổi; lịch sử cũ là text thô | Theo phản hồi người dùng | Local balance update + authoritative reload, upsert/dedupe `orderId`, receipt/history card và metadata direction/counterparty; integration tra cứu đúng/sai account, source debit, destination credit, utility balance và unique history đạt |
+| 01/12/2026 | Chuẩn hóa địa chỉ hai cấp, mở account theo yêu cầu và khoản nộp ban đầu tại quầy | Đề chỉ quy định ba loại account có thể có, không bắt buộc mỗi customer sở hữu cả ba; Việt Nam không còn cấp huyện từ 01/07/2025 | Đối chiếu PDF, Marking.xlsx và phản hồi người dùng | Customer/Officer dùng chung Tỉnh/Thành phố → Phường/Xã/Đặc khu; Officer chọn account cần mở, tiền mặt ban đầu tạo transaction + double-entry ledger + audit; Customer vẫn giữ `Nạp tiền tại quầy` |
 
 Tiến độ tổng thể:
 

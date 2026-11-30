@@ -86,12 +86,49 @@
                         <com.google.android.material.textfield.TextInputEditText android:id="@+id/phoneInput"
                             android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="phone" />
                     </com.google.android.material.textfield.TextInputLayout>
-                    <com.google.android.material.textfield.TextInputLayout android:id="@+id/addressLayout"
-                        style="@style/Widget.TNBank.TextInputLayout" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:layout_marginTop="12dp" android:hint="@string/address_hint">
-                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/addressInput"
-                            android:layout_width="match_parent" android:layout_height="wrap_content"
-                            android:inputType="textPostalAddress" android:maxLines="3" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/addressProvinceLayout"
+                        style="@style/Widget.TNBank.TextInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/province_city_hint"
+                        app:endIconMode="dropdown_menu">
+                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                            android:id="@+id/addressProvinceInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="none" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/addressWardLayout"
+                        style="@style/Widget.TNBank.TextInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/ward_commune_hint"
+                        app:endIconMode="dropdown_menu">
+                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                            android:id="@+id/addressWardInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="none" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/addressDetailLayout"
+                        style="@style/Widget.TNBank.TextInputLayout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/address_detail_hint">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/addressDetailInput"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textPostalAddress"
+                            android:maxLines="2" />
                     </com.google.android.material.textfield.TextInputLayout>
                     <com.google.android.material.button.MaterialButton android:id="@+id/saveButton"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp"

@@ -254,7 +254,8 @@ async function createCustomer(request, env, actor) {
     uid = await createAuthUser(env, input);
     const now = new Date();
     const customerId = `CUS-${uid.substring(0, 8).toUpperCase()}`;
-    const result = {uid, customerId};
+    const result = {uid, customerId, accountTypes: input.accountTypes,
+      initialDepositMinor: input.initialDepositMinor};
     const profile = {
       customerId,
       fullName: input.fullName,
@@ -271,8 +272,49 @@ async function createCustomer(request, env, actor) {
       }),
       createWrite(env, "customerProfiles", uid, profile)
     ];
-    for (const type of ["CHECKING", "SAVING", "MORTGAGE"]) {
-      writes.push(createWrite(env, "bankAccounts", crypto.randomUUID(), accountData(uid, type, now)));
+    for (const type of input.accountTypes) {
+      const accountId = crypto.randomUUID();
+      const account = accountData(uid, type, now);
+      if (type === "CHECKING" && input.initialDepositMinor > 0) {
+        const transactionId = crypto.randomUUID();
+        account.balanceMinor = input.initialDepositMinor;
+        writes.push(createWrite(env, "bankAccounts", accountId, account));
+        writes.push(createWrite(env, "transactions", transactionId, {
+          ownerId: uid,
+          accountId,
+          type: "DEPOSIT",
+          amountMinor: input.initialDepositMinor,
+          currency: "VND",
+          status: "COMPLETED",
+          balanceBeforeMinor: 0,
+          balanceAfterMinor: input.initialDepositMinor,
+          direction: "CREDIT",
+          counterpartyName: "TNBANK - Nạp tiền tại quầy",
+          channel: "BRANCH_COUNTER",
+          performedBy: actor.uid,
+          createdAt: now,
+          completedAt: now
+        }));
+        writes.push(createWrite(env, "ledgerEntries", `${transactionId}-customer`, {
+          transactionId, accountId, ownerId: uid, direction: "CREDIT",
+          amountMinor: input.initialDepositMinor, createdAt: now
+        }));
+        writes.push(createWrite(env, "ledgerEntries", `${transactionId}-system`, {
+          transactionId, accountId: "SYSTEM_CASH", ownerId: "SYSTEM", direction: "DEBIT",
+          amountMinor: input.initialDepositMinor, createdAt: now
+        }));
+        writes.push(createWrite(env, "auditLogs", crypto.randomUUID(), {
+          actorId: actor.uid,
+          action: "INITIAL_COUNTER_DEPOSIT",
+          targetType: "BANK_ACCOUNT",
+          targetId: accountId,
+          beforeHash: await sha256("0"),
+          afterHash: await sha256(String(input.initialDepositMinor)),
+          time: now
+        }));
+      } else {
+        writes.push(createWrite(env, "bankAccounts", accountId, account));
+      }
     }
     writes.push(createWrite(env, "auditLogs", crypto.randomUUID(), {
       actorId: actor.uid,

@@ -26,8 +26,11 @@ import com.tnbank.mobile.domain.model.CustomerProfile;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.domain.model.UserStatus;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.AddressSelectionController;
 import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -42,6 +45,8 @@ public final class OfficerDashboardFragment extends Fragment {
     private FragmentOfficerDashboardBinding binding;
     private OfficerDashboardViewModel viewModel;
     private CustomerOverview selectedCustomer;
+    private AddressSelectionController createAddressController;
+    private AddressSelectionController editAddressController;
     private String activeSection = SECTION_NONE;
 
     @Nullable
@@ -56,6 +61,14 @@ public final class OfficerDashboardFragment extends Fragment {
         super.onViewCreated(view, state);
         if (!RootNavigator.requireRole(this, UserRole.OFFICER)) return;
         viewModel = new ViewModelProvider(this).get(OfficerDashboardViewModel.class);
+        createAddressController = new AddressSelectionController(requireContext(),
+                binding.createAddressProvinceLayout, binding.createAddressProvinceInput,
+                binding.createAddressWardLayout, binding.createAddressWardInput,
+                binding.createAddressDetailLayout, binding.createAddressDetailInput);
+        editAddressController = new AddressSelectionController(requireContext(),
+                binding.editAddressProvinceLayout, binding.editAddressProvinceInput,
+                binding.editAddressWardLayout, binding.editAddressWardInput,
+                binding.editAddressDetailLayout, binding.editAddressDetailInput);
         if (state != null) {
             activeSection = state.getString(STATE_ACTIVE_SECTION, SECTION_NONE);
         }
@@ -72,6 +85,10 @@ public final class OfficerDashboardFragment extends Fragment {
         binding.closeCreateFormButton.setOnClickListener(ignored -> showSection(SECTION_NONE));
         binding.closeSearchFormButton.setOnClickListener(ignored -> showSection(SECTION_NONE));
         binding.createButton.setOnClickListener(ignored -> createCustomer());
+        binding.createCheckingAccountCheck.setOnCheckedChangeListener((button, checked) -> {
+            binding.createInitialDepositLayout.setEnabled(checked);
+            if (!checked) binding.createInitialDepositInput.setText("");
+        });
         binding.createDobInput.setOnClickListener(ignored -> showDatePicker(true));
         binding.createDobLayout.setEndIconOnClickListener(ignored -> showDatePicker(true));
         binding.editDobInput.setOnClickListener(ignored -> showDatePicker(false));
@@ -131,6 +148,7 @@ public final class OfficerDashboardFragment extends Fragment {
                 FeedbackRenderer.success(binding.createStatusText,
                         getString(R.string.customer_created, customerId));
                 binding.createPasswordInput.setText("");
+                binding.createInitialDepositInput.setText("");
             }
         });
         viewModel.getCustomerState().observe(getViewLifecycleOwner(), state -> {
@@ -166,7 +184,7 @@ public final class OfficerDashboardFragment extends Fragment {
         String dob = textOf(binding.createDobInput.getText());
         String phone = CustomerInputRules.normalizeVietnamPhone(
                 textOf(binding.createPhoneInput.getText()));
-        String address = textOf(binding.createAddressInput.getText());
+        String address = createAddressController.validatedAddress();
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             binding.createEmailLayout.setError(getString(R.string.error_email_invalid));
             FeedbackRenderer.warning(binding.createStatusText, R.string.error_email_invalid);
@@ -197,9 +215,33 @@ public final class OfficerDashboardFragment extends Fragment {
             return;
         }
         binding.createPhoneInput.setText(phone);
-        if (address.length() < 5) {
-            binding.createAddressLayout.setError(getString(R.string.validation_address));
-            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_address);
+        if (address.isEmpty()) {
+            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_address_selection);
+            return;
+        }
+        List<String> accountTypes = new ArrayList<>();
+        if (binding.createCheckingAccountCheck.isChecked()) accountTypes.add("CHECKING");
+        if (binding.createSavingAccountCheck.isChecked()) accountTypes.add("SAVING");
+        if (binding.createMortgageAccountCheck.isChecked()) accountTypes.add("MORTGAGE");
+        if (accountTypes.isEmpty()) {
+            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_account_type_required);
+            return;
+        }
+        long initialDepositMinor = 0L;
+        String initialDepositText = textOf(binding.createInitialDepositInput.getText());
+        if (!initialDepositText.isEmpty()) {
+            try {
+                initialDepositMinor = Long.parseLong(initialDepositText);
+            } catch (NumberFormatException error) {
+                binding.createInitialDepositLayout.setError(getString(R.string.validation_initial_deposit));
+                FeedbackRenderer.warning(binding.createStatusText, R.string.validation_initial_deposit);
+                return;
+            }
+        }
+        if (initialDepositMinor < 0 || initialDepositMinor > 100_000_000L ||
+                (initialDepositMinor > 0 && !accountTypes.contains("CHECKING"))) {
+            binding.createInitialDepositLayout.setError(getString(R.string.validation_initial_deposit));
+            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_initial_deposit);
             return;
         }
         Map<String, Object> input = new HashMap<>();
@@ -210,6 +252,8 @@ public final class OfficerDashboardFragment extends Fragment {
         input.put("dateOfBirth", dob);
         input.put("phone", phone);
         input.put("address", address);
+        input.put("accountTypes", accountTypes);
+        input.put("initialDepositMinor", initialDepositMinor);
         viewModel.createCustomer(input);
     }
 
@@ -242,7 +286,7 @@ public final class OfficerDashboardFragment extends Fragment {
         binding.editFullNameInput.setText(profile.getFullName());
         binding.editDobInput.setText(CustomerInputRules.toDisplayDate(profile.getDateOfBirth()));
         binding.editPhoneInput.setText(profile.getPhone());
-        binding.editAddressInput.setText(profile.getAddress());
+        editAddressController.setAddress(profile.getAddress());
     }
 
     private void updateCustomer() {
@@ -251,7 +295,7 @@ public final class OfficerDashboardFragment extends Fragment {
         String fullName = textOf(binding.editFullNameInput.getText());
         String dob = textOf(binding.editDobInput.getText());
         String phone = CustomerInputRules.normalizeVietnamPhone(textOf(binding.editPhoneInput.getText()));
-        String address = textOf(binding.editAddressInput.getText());
+        String address = editAddressController.validatedAddress();
         if (fullName.length() < 2) {
             binding.editFullNameLayout.setError(getString(R.string.validation_full_name));
             FeedbackRenderer.warning(binding.searchStatusText, R.string.validation_full_name);
@@ -270,9 +314,8 @@ public final class OfficerDashboardFragment extends Fragment {
             return;
         }
         binding.editPhoneInput.setText(phone);
-        if (address.length() < 5) {
-            binding.editAddressLayout.setError(getString(R.string.validation_address));
-            FeedbackRenderer.warning(binding.searchStatusText, R.string.validation_address);
+        if (address.isEmpty()) {
+            FeedbackRenderer.warning(binding.searchStatusText, R.string.validation_address_selection);
             return;
         }
         Map<String, Object> patch = new HashMap<>();
@@ -282,6 +325,7 @@ public final class OfficerDashboardFragment extends Fragment {
         patch.put("address", address);
         viewModel.update(selectedCustomer.getProfile().getUid(), patch);
     }
+
 
     private void showDatePicker(boolean createMode) {
         String currentText = textOf(createMode
@@ -322,14 +366,15 @@ public final class OfficerDashboardFragment extends Fragment {
         binding.createFullNameLayout.setError(null);
         binding.createDobLayout.setError(null);
         binding.createPhoneLayout.setError(null);
-        binding.createAddressLayout.setError(null);
+        createAddressController.clearErrors();
+        binding.createInitialDepositLayout.setError(null);
     }
 
     private void clearEditErrors() {
         binding.editFullNameLayout.setError(null);
         binding.editDobLayout.setError(null);
         binding.editPhoneLayout.setError(null);
-        binding.editAddressLayout.setError(null);
+        editAddressController.clearErrors();
     }
 
     private void setStatus(UserStatus status) {
@@ -348,6 +393,7 @@ public final class OfficerDashboardFragment extends Fragment {
     private static String textOf(CharSequence value) {
         return value == null ? "" : value.toString().trim();
     }
+
 
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {

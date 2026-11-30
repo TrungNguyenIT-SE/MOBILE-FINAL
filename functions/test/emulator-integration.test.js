@@ -156,7 +156,9 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     fullName: "Integration Customer",
     dateOfBirth: "2000-01-02",
     phone: "+84912345678",
-    address: "01 Nguyen Hue, Ho Chi Minh City"
+    address: "01 Nguyen Hue, Ho Chi Minh City",
+    accountTypes: ["CHECKING", "SAVING", "MORTGAGE"],
+    initialDepositMinor: 0
   });
   assert.match(created.customerId, /^CUS-/);
   const customerUid = created.uid;
@@ -167,7 +169,9 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     fullName: "Idempotency Customer",
     dateOfBirth: "2001-02-03",
     phone: "+84911111111",
-    address: "04 Ham Nghi, Ho Chi Minh City"
+    address: "04 Ham Nghi, Ho Chi Minh City",
+    accountTypes: ["CHECKING"],
+    initialDepositMinor: 500_000
   };
   const raceResults = await Promise.allSettled([
     api("/v1/customers", "POST", officerToken, {...duplicatePayload, email: "race-a@tnbank.test"}),
@@ -182,6 +186,14 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   const raceUsers = authUsers.users.filter((user) =>
     ["race-a@tnbank.test", "race-b@tnbank.test"].includes(user.email));
   assert.equal(raceUsers.length, 1);
+  const requestedAccounts = await adminDb.collection("bankAccounts")
+      .where("ownerId", "==", raceUsers[0].uid).get();
+  assert.equal(requestedAccounts.size, 1);
+  assert.equal(requestedAccounts.docs[0].data().type, "CHECKING");
+  assert.equal(requestedAccounts.docs[0].data().balanceMinor, 500_000);
+  const initialDeposits = await adminDb.collection("transactions")
+      .where("ownerId", "==", raceUsers[0].uid).get();
+  assert.equal(initialDeposits.docs.filter((item) => item.data().type === "DEPOSIT").length, 1);
 
   const accounts = await adminDb.collection("bankAccounts").where("ownerId", "==", customerUid).get();
   assert.deepEqual(

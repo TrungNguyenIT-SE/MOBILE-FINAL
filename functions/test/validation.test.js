@@ -26,6 +26,27 @@ test("validates a complete customer request", () => {
   assert.equal(value.dateOfBirth, "2000-01-02");
 });
 
+test("creates only the account types explicitly requested by the customer", () => {
+  const input = validateCustomerInput({
+    requestId: "request-account-types-01",
+    email: "accounts@example.com",
+    temporaryPassword: "StrongPassword!1",
+    fullName: "Account Customer",
+    dateOfBirth: "1995-06-20",
+    phone: "+84911111111",
+    address: "12 Nguyen Hue, Phuong Sai Gon, Thanh pho Ho Chi Minh",
+    accountTypes: ["checking", "SAVING", "CHECKING"],
+    initialDepositMinor: 500_000
+  });
+  assert.deepEqual(input.accountTypes, ["CHECKING", "SAVING"]);
+  assert.equal(input.initialDepositMinor, 500_000);
+  assert.throws(() => validateCustomerInput({...input, requestId: "request-account-types-02",
+    temporaryPassword: "StrongPassword!1", accountTypes: []}), /accountTypes/);
+  assert.throws(() => validateCustomerInput({...input, requestId: "request-account-types-03",
+    temporaryPassword: "StrongPassword!1", accountTypes: ["SAVING"],
+    initialDepositMinor: 1_000_000}), /initialDepositMinor/);
+});
+
 test("rejects weak passwords and invalid profile fields", () => {
   assert.throws(() => validateCustomerInput({
     requestId: "12345678-1234-1234-1234-123456789012",

@@ -59,6 +59,18 @@ export function validateCustomerInput(data) {
   if (!REQUEST_ID_PATTERN.test(requestId)) {
     throw new Error("requestId contains unsupported characters");
   }
+  const requestedTypes = Array.isArray(data.accountTypes) ? data.accountTypes : ["CHECKING"];
+  const accountTypes = [...new Set(requestedTypes.map((value) => String(value).trim().toUpperCase()))];
+  if (accountTypes.length === 0 || accountTypes.length > 3 ||
+      accountTypes.some((value) => !["CHECKING", "SAVING", "MORTGAGE"].includes(value))) {
+    throw new Error("accountTypes must contain at least one supported account type");
+  }
+  const initialDepositMinor = Number(data.initialDepositMinor || 0);
+  if (!Number.isSafeInteger(initialDepositMinor) || initialDepositMinor < 0 ||
+      initialDepositMinor > 100_000_000 ||
+      (initialDepositMinor > 0 && !accountTypes.includes("CHECKING"))) {
+    throw new Error("initialDepositMinor requires CHECKING and must be between 0 and 100000000");
+  }
   return {
     requestId,
     email: normalizeEmail(data.email),
@@ -67,6 +79,8 @@ export function validateCustomerInput(data) {
     dateOfBirth: normalizeDate(data.dateOfBirth),
     phone: normalizePhone(data.phone),
     address: requireString(data.address, "address", 5, 200),
+    accountTypes,
+    initialDepositMinor,
   };
 }
 

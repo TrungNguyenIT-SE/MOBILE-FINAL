@@ -21,12 +21,14 @@ import com.tnbank.mobile.domain.customer.CustomerInputRules;
 import com.tnbank.mobile.domain.model.CustomerProfile;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
+import com.tnbank.mobile.ui.common.AddressSelectionController;
 import com.tnbank.mobile.ui.common.FeedbackRenderer;
 import com.tnbank.mobile.ui.theme.AppBackgroundManager;
 
 public final class CustomerProfileFragment extends Fragment {
     private FragmentCustomerProfileBinding binding;
     private CustomerProfileViewModel viewModel;
+    private AddressSelectionController addressController;
     private boolean updateRequested;
 
     @Nullable
@@ -41,6 +43,10 @@ public final class CustomerProfileFragment extends Fragment {
         super.onViewCreated(view, state);
         if (!RootNavigator.requireRole(this, UserRole.CUSTOMER)) return;
         viewModel = new ViewModelProvider(this).get(CustomerProfileViewModel.class);
+        addressController = new AddressSelectionController(requireContext(),
+                binding.addressProvinceLayout, binding.addressProvinceInput,
+                binding.addressWardLayout, binding.addressWardInput,
+                binding.addressDetailLayout, binding.addressDetailInput);
         binding.saveButton.setOnClickListener(ignored -> save());
         binding.backButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this).navigateUp());
         binding.logoutButton.setOnClickListener(ignored -> confirmLogout());
@@ -93,17 +99,15 @@ public final class CustomerProfileFragment extends Fragment {
     private void save() {
         FeedbackRenderer.hide(binding.errorText);
         String phone = textOf(binding.phoneInput.getText());
-        String address = textOf(binding.addressInput.getText());
+        String address = addressController.validatedAddress();
         binding.phoneLayout.setError(null);
-        binding.addressLayout.setError(null);
         if (!phone.matches("^\\+[1-9]\\d{7,14}$")) {
             binding.phoneLayout.setError(getString(R.string.validation_phone));
             FeedbackRenderer.warning(binding.errorText, R.string.validation_phone);
             return;
         }
-        if (address.length() < 5 || address.length() > 200) {
-            binding.addressLayout.setError(getString(R.string.validation_required));
-            FeedbackRenderer.warning(binding.errorText, R.string.validation_required);
+        if (address.isEmpty() || address.length() > 200) {
+            FeedbackRenderer.warning(binding.errorText, R.string.validation_address_selection);
             return;
         }
         updateRequested = true;
@@ -125,7 +129,7 @@ public final class CustomerProfileFragment extends Fragment {
             binding.avatarText.setText(initialsOf(profile.getFullName()));
             binding.dateOfBirthText.setText(CustomerInputRules.toDisplayDate(profile.getDateOfBirth()));
             binding.phoneInput.setText(profile.getPhone());
-            binding.addressInput.setText(profile.getAddress());
+            addressController.setAddress(profile.getAddress());
             if (updateRequested) {
                 updateRequested = false;
                 Snackbar.make(binding.getRoot(), R.string.profile_updated, Snackbar.LENGTH_LONG).show();
