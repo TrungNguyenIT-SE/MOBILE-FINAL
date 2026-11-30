@@ -29,14 +29,16 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
 
 ### Guest/Auth
 
-- Splash dùng logo master và brand background, giữ nguyên session routing.
-- Login có edge-to-edge artwork, logo/wordmark, premium form card, security cue, password toggle, recover flow, loading/error state.
+- `Theme.SplashScreen` đã được gắn trực tiếp cho launcher Activity: cold start dùng nền navy và splash plate TNBANK, không còn starting window trắng.
+- In-app Splash dùng gradient navy/emerald, glow, white/gold logo plate, wordmark, tagline và progress đồng bộ với native Splash; session routing không đổi.
+- Login bỏ cách đặt logo navy trực tiếp trên nền tối. Logo/wordmark được khóa thành brand lockup tương phản cao, premium form card, security cue, password toggle, recover flow, loading/error state.
 - Không hard-code credential và không đưa secret vào artwork/log.
 
 ### Customer Home và Account
 
 - Customer Home có branded balance hero, customer/KYC context, mask mặc định và total balance từ dữ liệu repository.
 - Sáu quick action giữ nguyên navigation/role checks.
+- Sáu quick action có icon vector, white surface, outline/elevation và touch target 88dp thay cho các khối tonal phẳng.
 - Account item được render thành accessible premium card bằng dữ liệu thật.
 - Banner dùng artwork không chữ; copy là Android text.
 - Account List là destination riêng, có mask toggle, loading/empty/error/retry và CTA chuyển tiền.
@@ -44,7 +46,7 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
 
 ### Transfer và Utilities
 
-- Transfer được chia thành ba vùng rõ: người nhận, amount/note, confirmation/security.
+- Transfer có branded header và stepper 1-2-3; nội dung tiếp tục chia thành ba vùng rõ: người nhận, amount/note, confirmation/security.
 - Giữ nguyên resolve beneficiary, prepare, confirmation, OTP, face proof, commit và receipt.
 - Utilities có brand banner, source/category/item form card, quote, OTP/payment, receipt và history hierarchy.
 - Không thay đổi ViewModel hoặc repository contract của hai luồng tiền.
@@ -53,10 +55,12 @@ Phạm vi: Android Java/XML của TNBANK. Không thay đổi Worker API, Firebas
 
 - Security/eKYC hiển thị ba step card: identity/eKYC, device biometric, two-factor authentication.
 - Consent, camera, review, rejection, biometric và OTP state giữ nguyên.
-- MapLibre nằm trong full-height premium card; attribution, permission, fallback và route action giữ nguyên.
+- MapLibre dùng OSM raster style có attribution, premium header/full-height card và màu nền offline thay cho GL surface đen.
+- Tọa độ AVD ngoài bán kính phục vụ 120 km được chuyển về fallback TP.HCM; camera không còn fit từ Hoa Kỳ sang Việt Nam rồi hiển thị bản đồ toàn cầu.
+- Danh sách chi nhánh demo cục bộ hiển thị ngay khi Worker/DNS lỗi; route API lỗi sẽ dựng tuyến và ETA ước tính đến chi nhánh gần nhất với cảnh báo rõ, không giả là route chính xác.
 - Chat có assistant avatar, actionable suggestion chips, privacy cue, bubble/provider/error/deep-link state.
 - Officer có brand workspace riêng và quick action; create/search/update/KYC/rate flow giữ nguyên IDs và logic.
-- Customer Profile, KYC Review và Savings Policy nhận container/token/component mới.
+- Customer Profile có branded hero, avatar initials, identity card và contact card; KYC Review và Savings Policy nhận container/token/component mới.
 
 ## 2. File chính
 
@@ -90,8 +94,12 @@ Physical resolution: 1080x2400
 
 Các bằng chứng:
 
-- [`login_edge_to_edge.png`](evidence/ui_big_update/login_edge_to_edge.png): Login cuối cùng, edge-to-edge, không PII.
-- [`login.png`](evidence/ui_big_update/login.png): ảnh chẩn đoán trước khi sửa destination-aware top inset.
+- [`splash_native_final.png`](evidence/ui_big_update/splash_native_final.png): native Android Splash, nền navy và logo đúng nhận diện.
+- [`login_final_v2.png`](evidence/ui_big_update/login_final_v2.png): Login v2, brand lockup tương phản cao, không PII.
+- Profile v2 đã được kiểm tra trực quan trên AVD; screenshot không commit vì chứa tên, customer ID, số điện thoại và địa chỉ của tài khoản dev.
+- [`transfer_final.png`](evidence/ui_big_update/transfer_final.png): Transfer v2 có branded header và stepper.
+- [`map_final_offline.png`](evidence/ui_big_update/map_final_offline.png): Map v2 khi AVD mất DNS; nền sáng, camera TP.HCM và marker fallback vẫn hoạt động.
+- [`login_edge_to_edge.png`](evidence/ui_big_update/login_edge_to_edge.png): Login trước remediation v2, dùng đối chiếu inset.
 - `app/build/reports/lint-results-debug.html`: lint report local, không commit build output.
 - `app/build/reports/androidTests/connected`: connected-test report local.
 
@@ -114,6 +122,7 @@ Các bằng chứng:
 - [ ] Kiểm tra 320dp, 360dp, 600dp, landscape/multi-window; font 130% và 200%.
 - [ ] Chạy TalkBack focus order và Accessibility Scanner trên các luồng tiền/security.
 - [ ] Kiểm tra launcher mask circle/squircle/teardrop và logo 24dp/48dp.
+- [ ] Chụp Map online-tile + route thật khi AVD/device có DNS ổn định; evidence hiện tại chủ ý chứng minh offline degradation.
 - [ ] Profile scroll/memory bằng thiết bị thật hoặc profiler; xác nhận ảnh không gây OOM.
 
 ### Polish/data contract còn thiếu

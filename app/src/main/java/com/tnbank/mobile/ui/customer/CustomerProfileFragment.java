@@ -72,8 +72,9 @@ public final class CustomerProfileFragment extends Fragment {
             binding.errorText.setVisibility(View.GONE);
             binding.contentGroup.setVisibility(View.VISIBLE);
             CustomerProfile profile = state.getData();
-            binding.customerIdText.setText(getString(R.string.customer_id_label, profile.getCustomerId()));
+            binding.customerIdText.setText(profile.getCustomerId());
             binding.fullNameText.setText(profile.getFullName());
+            binding.avatarText.setText(initialsOf(profile.getFullName()));
             binding.dateOfBirthText.setText(CustomerInputRules.toDisplayDate(profile.getDateOfBirth()));
             binding.phoneInput.setText(profile.getPhone());
             binding.addressInput.setText(profile.getAddress());
@@ -86,6 +87,15 @@ public final class CustomerProfileFragment extends Fragment {
 
     private static String textOf(CharSequence value) {
         return value == null ? "" : value.toString().trim();
+    }
+
+    private static String initialsOf(String fullName) {
+        String value = fullName == null ? "" : fullName.trim();
+        if (value.isEmpty()) return "TN";
+        String[] words = value.split("\\s+");
+        String first = words[0].substring(0, 1);
+        String last = words.length > 1 ? words[words.length - 1].substring(0, 1) : "";
+        return (first + last).toUpperCase(java.util.Locale.forLanguageTag("vi-VN"));
     }
 
     @Override

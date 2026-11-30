@@ -152,7 +152,10 @@
     <string name="pay_utility">Thanh toán / đặt dịch vụ</string>
     <string name="utility_history">Lịch sử order và biên lai</string>
     <string name="utility_receipt">%1$s • %2$s\nTham chiếu: %3$s\nSố tiền: %4$d VND\nTrạng thái: %5$s\nTransaction: %6$s\nThời gian: %7$s</string>
-    <string name="branch_map_title">Chi nhánh và tuyến đi bộ</string>
+    <string name="branch_map_title">Chi nhánh gần bạn</string>
+    <string name="branch_map_subtitle">Khám phá điểm giao dịch TNBANK và chọn tuyến phù hợp.</string>
+    <string name="map_service_area_notice">Bản đồ đang ưu tiên khu vực TP.HCM.</string>
+    <string name="route_estimated_notice">Dịch vụ định tuyến đang bận. TNBANK hiển thị lộ trình và thời gian ước tính đến chi nhánh gần nhất.</string>
     <string name="location_requesting">Đang xác định vị trí…</string>
     <string name="location_permission_title">Cho phép truy cập vị trí</string>
     <string name="location_permission_rationale">TNBANK cần vị trí khi bạn mở bản đồ để tìm chi nhánh có tuyến đi bộ ngắn nhất. Vị trí không được thu thập nền.</string>
@@ -161,6 +164,7 @@
     <string name="location_permission_denied">Quyền vị trí bị từ chối.</string>
     <string name="location_disabled">Dịch vụ vị trí đang tắt.</string>
     <string name="location_unavailable">Không thể lấy vị trí hiện tại.</string>
+    <string name="location_outside_service_area">Vị trí giả lập nằm ngoài khu vực phục vụ.</string>
     <string name="location_fallback">Tạm dùng trung tâm TP.HCM; bạn vẫn có thể xem chi nhánh.</string>
     <string name="location_fallback_status">%1$s %2$s</string>
     <string name="branch_marker_details">%1$s • %2$s</string>
@@ -169,6 +173,7 @@
     <string name="your_location">Vị trí của bạn</string>
     <string name="find_shortest_walking_route">Tìm tuyến đi bộ ngắn nhất</string>
     <string name="route_result">Chi nhánh: %1$s\nQuãng đường đi bộ: %2$.2f km\nThời gian dự kiến: %3$d phút</string>
+    <string name="route_result_estimated">%1$s\nKhoảng cách ước tính: %2$.2f km · khoảng %3$d phút đi bộ</string>
     <string name="map_attribution">© OpenStreetMap contributors · MapLibre</string>
     <string name="map_attribution_content_description">Mở thông tin bản quyền dữ liệu bản đồ OpenStreetMap</string>
     <string name="chat_title">Trợ lý TNBANK</string>
@@ -208,6 +213,12 @@
     <string name="form_required_note">Các trường có thông báo lỗi cần được sửa trước khi tiếp tục.</string>
     <string name="status_accessibility">Trạng thái</string>
     <string name="decorative_image" translatable="false"></string>
+    <string name="profile_verified_customer">✓ Hồ sơ khách hàng đã xác thực</string>
+    <string name="profile_identity_section">Thông tin định danh</string>
+    <string name="profile_customer_code">Mã khách hàng</string>
+    <string name="profile_date_of_birth">Ngày sinh</string>
+    <string name="profile_contact_section">Thông tin liên hệ</string>
+    <string name="profile_contact_description">Duy trì thông tin chính xác để nhận cảnh báo giao dịch và hỗ trợ bảo mật.</string>
     <string name="nav_home">Tổng quan</string>
     <string name="nav_assistant">Trợ lý</string>
     <string name="nav_profile">Cá nhân</string>

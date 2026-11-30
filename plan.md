@@ -594,7 +594,7 @@ Acceptance/evidence, wireframe, contrast, state matrix và checklist manual trư
 
 ### EPIC 8B - UI/UX Big Update: premium digital banking
 
-> Trạng thái: **đã triển khai premium vertical slice, đang chờ manual hardening/evidence để hoàn tất**. EPIC 8 ở trên là baseline về tính nhất quán, privacy và accessibility; EPIC 8B là đợt nâng cấp lớn về thẩm mỹ, phân cấp thông tin và trải nghiệm sản phẩm. Chỉ các mục có code/build/test hoặc evidence tương ứng mới được đánh dấu `[x]`.
+> Trạng thái: **đã triển khai premium vertical slice và đợt visual remediation v2, đang chờ manual hardening/evidence để hoàn tất**. EPIC 8 ở trên là baseline về tính nhất quán, privacy và accessibility; EPIC 8B là đợt nâng cấp lớn về thẩm mỹ, phân cấp thông tin và trải nghiệm sản phẩm. Chỉ các mục có code/build/test hoặc evidence tương ứng mới được đánh dấu `[x]`.
 
 Tài liệu triển khai chi tiết, đặc tả asset và prompt tạo ảnh: [`docs/UI_BIG_UPDATE_PLAN_AND_PROMPTS.md`](docs/UI_BIG_UPDATE_PLAN_AND_PROMPTS.md).
 
@@ -613,7 +613,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 
 **Pha 0 - Baseline và khóa art direction**
 
-- [-] Đã có Login screenshot 1080x2400 và cold-start evidence; còn full light/dark, 360x800 và font 130% cho màn hình authenticated.
+- [-] Đã có native Splash, branded Splash, Login, Customer Home, Profile, Transfer và Map offline screenshot 1080x2400; còn full dark, 360x800 và font 130% cho màn hình authenticated.
 - [x] Đã audit UI inventory, component/state/asset và ghi kết quả vào kế hoạch + verification.
 - [x] Đã chốt palette, logo direction, typography, icon style, spacing và triển khai Login, Customer Home, Transfer làm màn hình chuẩn.
 - [x] Wireframe và asset safe area đã được chốt trước khi tích hợp.
@@ -621,17 +621,17 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 **Pha 1 - Brand foundation và component kit**
 
 - [x] Chuẩn hóa token semantic cho light/dark: primary, secondary, accent, surface, container, text, outline, success, warning và error.
-- [-] Đã tạo PNG logo master và adaptive app icon v2; còn vector hóa, tạo/kiểm tra biến thể đơn sắc, splash mark ở 24dp/48dp và launcher mask trước khi thay asset hiện tại.
+- [-] Đã tạo PNG logo master, adaptive app icon v2 và native splash plate tương phản cao; còn vector hóa, tạo/kiểm tra biến thể đơn sắc, mark ở 24dp/48dp và launcher mask.
 - [-] Đã có balance hero, premium/account/banner cards, quick action, section/eyebrow, transaction row, empty/error state và bottom navigation; còn skeleton/status chip/top bar component hóa hoàn toàn.
-- [-] Bottom navigation đã dùng hệ vector thống nhất; còn chuẩn hóa icon cho toàn bộ quick action và form.
+- [-] Bottom navigation và sáu Customer Home quick action đã dùng hệ vector thống nhất; còn chuẩn hóa icon cho toàn bộ form/supporting flow.
 - [x] Đã tạo, tối ưu và tích hợp WebP production không chứa chữ vào Splash, Login, Home, Account, Utilities và Chat; Login crop/light đã có emulator evidence.
 
 **Pha 2 - Demo impact: App shell, Login và Customer Home**
 
-- [x] Splash dùng brand background/mark, giữ session routing hiện có và cold start không tạo màn hình đen.
-- [x] Login có brand hero, trust/security cues, password visibility, recover flow, lỗi/loading và edge-to-edge đúng system bar.
+- [x] Native Android Splash và in-app Splash dùng cùng brand background/mark tương phản cao, giữ session routing và không còn màn hình trắng/logo chìm.
+- [x] Login dùng gradient brand riêng, logo nằm trên white/gold plate nên không hòa vào nền; trust/security cues, password visibility, recover flow, lỗi/loading và edge-to-edge đúng system bar.
 - [x] App shell xử lý inset theo destination và bottom navigation 5 mục thật: Tổng quan, Tài khoản, Thanh toán, Trợ lý, Cá nhân.
-- [-] Customer Home có greeting, balance hero che mặc định, quick actions, account cards và banner; còn avatar/notification, carousel, spending insight và recent transactions khi bổ sung data contract.
+- [-] Customer Home có greeting, balance hero che mặc định, sáu quick-action card có icon, account cards và banner; còn avatar/notification, carousel, spending insight và recent transactions khi bổ sung data contract.
 - [x] Banner dùng artwork không chữ; title/body/CTA được dựng bằng Android view.
 - [-] Home giữ loading/empty/error/offline và layout ổn định; còn pull-to-refresh và skeleton.
 
@@ -647,9 +647,9 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 
 - [-] Utilities có banner, nhóm dịch vụ, source/quote/OTP/receipt/history rõ; còn favorites/recent/search catalog.
 - [x] eKYC/2FA có 3 step card, consent, capture/review, biometric, OTP và status/error state dễ quét.
-- [-] MapLibre nằm trong premium full-height card, attribution/permission/route state giữ nguyên; còn bottom sheet chi tiết chi nhánh.
+- [-] MapLibre có premium header/full-height card, OSM raster, guard tọa độ giả lập ngoài vùng phục vụ, camera TP.HCM, nền offline + branch seed và route ước tính dự phòng; còn bottom sheet chi tiết chi nhánh và online-tile evidence khi AVD DNS ổn định.
 - [x] Chat dùng assistant avatar, suggestion chips có hành động, bubble rõ vai trò, loading/provider/error và deep-link card.
-- [-] Profile và Security đã chia section/card; còn session-management UI và gom logout vào Profile.
+- [-] Profile đã có branded identity hero, avatar initials, identity/contact cards; Security đã chia step card; còn session-management UI và gom logout vào Profile.
 
 **Pha 5 - Officer workspace**
 
@@ -663,9 +663,9 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [ ] Motion 150-300ms, có mục đích, không chặn thao tác; tôn trọng animator scale/reduced motion và không animate số dư nhạy cảm.
 - [-] Automated hierarchy/connected test đã đạt trên resizable AVD; còn manual 320dp, 360dp, 600dp, landscape/multi-window và font 130%/200% cho UI mới.
 - [-] Semantic labels/live region/touch target baseline được giữ và lint đạt; còn manual TalkBack focus/Scanner matrix trên UI mới.
-- [-] Cold-start/Login và ảnh WebP đã kiểm tra trên emulator, APK build đạt; còn authenticated scroll/memory/profile trên thiết bị thật.
+- [-] Native Splash/in-app Splash/Login/Home/Profile/Transfer/Map offline đã kiểm tra trực quan trên emulator, APK build đạt; còn full matrix và thiết bị thật.
 - [x] Android unit, lint, assemble và 6/6 connected tests đều xanh sau UI Big Update.
-- [-] Đã có Login golden screenshot không PII; còn authenticated light/dark screenshot/video sau manual test.
+- [-] Đã có Login/Splash golden screenshot không PII và authenticated Home/Profile/Transfer/Map light evidence; còn dark screenshot/video và officer evidence.
 
 #### Definition of Done của UI Big Update
 
@@ -1345,6 +1345,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 30/11/2026 | Chuẩn hóa form Officer tạo/sửa customer: lịch ngày sinh `dd/MM/yyyy`, ISO ở API, số Việt Nam → E.164 và lỗi theo từng trường | Dữ liệu trong ảnh bị chặn vì địa chỉ `hcm` dưới 5 ký tự; số `036…` chưa ở E.164 nhưng UI cũ chỉ báo lỗi chung | Theo yêu cầu người dùng + device diagnosis | 14/14 unit, build, lint, 6/6 connected tests, calendar/device evidence và Actions run #7 đạt; không đổi Worker contract |
 | 30/11/2026 | Lập EPIC 8B UI/UX Big Update và art direction nguyên bản cho TNBANK | UI hiện tại đạt baseline chức năng/accessibility nhưng chưa có hierarchy, component và hình ảnh ở mức sản phẩm ngân hàng số cao cấp | Theo yêu cầu người dùng | Ưu tiên Login, Customer Home và Transfer trước; bổ sung asset manifest, prompt logo/banner/background, quality gate và rollout đến Officer; trạng thái chưa triển khai |
 | 30/11/2026 | Triển khai premium vertical slice EPIC 8B bằng Java/XML, asset WebP và Material Components | Nâng hierarchy/brand/trải nghiệm nhưng giữ nguyên repository, role, OTP và transaction boundary | Theo yêu cầu người dùng | App shell 5 mục, Account List destination, Splash/Login/Home/Transfer/Utilities/Security/Map/Chat/Officer đã nâng cấp; unit/lint/assemble và 6/6 connected tests đạt; còn manual authenticated/responsive/TalkBack evidence và polish nâng cao |
+| 30/11/2026 | Visual remediation EPIC 8B v2 cho Splash/Login/Home/Profile/Transfer/Map | Ảnh AVD cho thấy native Splash trắng/logo khuất, logo Login thiếu tương phản, nhiều màn hình còn phẳng và camera map fit tọa độ AVD ngoài Việt Nam | Theo phản hồi và 6 screenshot của người dùng | Đồng bộ native/in-app Splash, white/gold logo plate, premium identity/stepper/action card, OSM raster + 120km service guard + offline branch/route fallback; unit/lint/assemble và 6/6 connected tests đạt, có emulator evidence v2 |
 
 Tiến độ tổng thể:
 

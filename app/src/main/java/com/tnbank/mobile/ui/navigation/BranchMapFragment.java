@@ -38,11 +38,19 @@ import org.maplibre.android.camera.CameraUpdateFactory;
 import org.maplibre.android.geometry.LatLng;
 import org.maplibre.android.geometry.LatLngBounds;
 import org.maplibre.android.maps.MapLibreMap;
+import org.maplibre.android.maps.Style;
 
 public final class BranchMapFragment extends Fragment {
     private static final double FALLBACK_LAT = 10.7769;
     private static final double FALLBACK_LON = 106.7009;
-    private static final String DEMO_STYLE = "https://demotiles.maplibre.org/style.json";
+    private static final double SERVICE_RADIUS_METERS = 120_000.0;
+    private static final String OSM_RASTER_STYLE = "{\"version\":8,\"name\":\"TNBANK OSM\"," +
+            "\"sources\":{\"osm\":{\"type\":\"raster\",\"tiles\":[" +
+            "\"https://tile.openstreetmap.org/{z}/{x}/{y}.png\"],\"tileSize\":256," +
+            "\"maxzoom\":19,\"attribution\":\"© OpenStreetMap contributors\"}}," +
+            "\"layers\":[{\"id\":\"offline-background\",\"type\":\"background\"," +
+            "\"paint\":{\"background-color\":\"#DDEEF2\"}}," +
+            "{\"id\":\"osm\",\"type\":\"raster\",\"source\":\"osm\"}]}";
     private static final String OSM_COPYRIGHT = "https://www.openstreetmap.org/copyright";
 
     private FragmentBranchMapBinding binding;
@@ -85,7 +93,10 @@ public final class BranchMapFragment extends Fragment {
         binding.mapLibreMap.onCreate(savedInstanceState);
         binding.mapLibreMap.getMapAsync(value -> {
             map = value;
-            map.setStyle(DEMO_STYLE, style -> {
+            map.getUiSettings().setLogoEnabled(false);
+            map.getUiSettings().setAttributionEnabled(false);
+            map.getUiSettings().setRotateGesturesEnabled(false);
+            map.setStyle(new Style.Builder().fromJson(OSM_RASTER_STYLE), style -> {
                 styleReady = true;
                 render(viewModel.getState().getValue());
                 requestLocation();
@@ -158,8 +169,15 @@ public final class BranchMapFragment extends Fragment {
     }
 
     private void applyLocation(Location location) {
-        currentLat = location.getLatitude();
-        currentLon = location.getLongitude();
+        double latitude = location.getLatitude();
+        double longitude = location.getLongitude();
+        if (BranchMapViewModel.haversine(latitude, longitude, FALLBACK_LAT, FALLBACK_LON)
+                > SERVICE_RADIUS_METERS) {
+            useFallback(R.string.location_outside_service_area);
+            return;
+        }
+        currentLat = latitude;
+        currentLon = longitude;
         binding.mapStatus.setText(R.string.location_ready);
         render(viewModel.getState().getValue());
     }
@@ -183,6 +201,7 @@ public final class BranchMapFragment extends Fragment {
         binding.mapError.setText(hasError ? getString(R.string.error_message_format, state.error) : "");
         binding.mapError.setVisibility(hasError ? View.VISIBLE : View.GONE);
         binding.retryMapButton.setVisibility(hasError ? View.VISIBLE : View.GONE);
+        binding.routeNotice.setVisibility(state.routeEstimated ? View.VISIBLE : View.GONE);
         if (map == null || !styleReady) {
             return;
         }
@@ -210,9 +229,13 @@ public final class BranchMapFragment extends Fragment {
             }
             map.addPolyline(line);
             Branch branch = state.route.getBranch();
-            binding.routeResult.setText(getString(R.string.route_result, branch.getName(),
-                    state.route.getDistanceMeters() / 1000.0,
+            binding.routeResult.setText(getString(state.routeEstimated
+                            ? R.string.route_result_estimated : R.string.route_result,
+                    branch.getName(), state.route.getDistanceMeters() / 1000.0,
                     Math.max(1, state.route.getDurationSeconds() / 60)));
+            binding.routeResult.setVisibility(View.VISIBLE);
+        } else {
+            binding.routeResult.setVisibility(View.GONE);
         }
         if (!state.branches.isEmpty()) {
             try {

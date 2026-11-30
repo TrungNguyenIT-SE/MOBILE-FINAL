@@ -1,7 +1,7 @@
 # TNBANK UI/UX Big Update — Kế hoạch và prompt tạo ảnh
 
 Ngày lập: 30/11/2026  
-Trạng thái: premium vertical slice đã triển khai; manual hardening/evidence còn tiếp tục
+Trạng thái: premium vertical slice + visual remediation v2 đã triển khai; manual hardening/evidence còn tiếp tục
 Phạm vi: Android Java/XML, Material Components, Customer và Officer  
 
 ## 0. Trạng thái bộ nhận diện đã tạo
@@ -15,6 +15,7 @@ Công cụ: image generation tích hợp, sau đó tối ưu WebP bằng `cwebp`
 - Các asset chính đã được kích hoạt trong launcher, Splash, Login, Home, Account, Utilities và Chat. Empty-state/assistant variant vẫn cần duyệt trên light/dark surface và launcher mask cần kiểm tra thủ công.
 - Prompt thực thi giữ nguyên nội dung các mục 8-11, được chuẩn hóa thêm theo schema `logo-brand`, `stylized-concept` hoặc `ads-marketing`; tất cả đều dùng logo master v2 làm identity reference cho các ảnh tiếp theo.
 - Trạng thái hiện tại là **generated + optimized + integrated, pending full authenticated/device approval**.
+- Remediation v2 đã tách logo khỏi nền tối bằng white/gold plate, đồng bộ native/in-app Splash, thêm icon quick action, nâng Profile/Transfer/Map và bổ sung map offline degradation.
 
 ## 1. Kết quả cần đạt
 

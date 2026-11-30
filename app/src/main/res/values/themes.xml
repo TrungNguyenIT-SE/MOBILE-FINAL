@@ -25,4 +25,11 @@
         <item name="android:navigationBarColor">@color/tnbank_surface_container</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
+
+    <style name="Theme.TNBank.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/tnbank_navy</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_brand</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/white</item>
+        <item name="postSplashScreenTheme">@style/Theme.TNBank</item>
+    </style>
 </resources>

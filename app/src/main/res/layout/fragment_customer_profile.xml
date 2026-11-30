@@ -1,97 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/tnbank_surface"
-    android:fillViewport="true">
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/tnbank_surface" android:clipToPadding="false" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingBottom="32dp">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="@dimen/screen_padding">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="236dp"
+            android:background="@drawable/bg_profile_header">
+            <View android:layout_width="260dp" android:layout_height="260dp" android:layout_gravity="end|top"
+                android:layout_marginTop="-120dp" android:layout_marginEnd="-90dp"
+                android:background="@drawable/bg_brand_glow" android:importantForAccessibility="no" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                android:gravity="center" android:orientation="vertical" android:padding="20dp">
+                <TextView style="@style/TextAppearance.Material3.LabelLarge" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:letterSpacing="0.12" android:text="@string/profile_title"
+                    android:textAllCaps="true" android:textColor="@color/tnbank_on_hero_secondary" />
+                <TextView android:id="@+id/avatarText" android:layout_width="76dp" android:layout_height="76dp"
+                    android:layout_marginTop="14dp" android:background="@drawable/bg_avatar_ring" android:gravity="center"
+                    android:text="TN" android:textColor="@color/white" android:textSize="25sp" android:textStyle="bold" />
+                <TextView android:id="@+id/fullNameText" style="@style/TextAppearance.Material3.TitleLarge"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp"
+                    android:textColor="@color/white" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                    android:text="@string/profile_verified_customer" android:textColor="@color/tnbank_mint" />
+            </LinearLayout>
+        </FrameLayout>
 
-        <TextView
-            style="@style/TextAppearance.TNBank.ScreenTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/profile_title"
-            android:accessibilityHeading="true" />
-
-        <ProgressBar
-            android:id="@+id/progress"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="24dp"
+        <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="24dp"
             android:contentDescription="@string/loading_content_description" />
+        <TextView android:id="@+id/errorText" style="@style/Widget.TNBank.Status.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="20dp"
+            android:layout_marginTop="16dp" android:layout_marginEnd="20dp" android:gravity="center" android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/errorText"
-            style="@style/Widget.TNBank.Status.Error"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:visibility="gone" />
+        <LinearLayout android:id="@+id/contentGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:visibility="gone">
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.TNBank.Card.Premium"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="20dp"
+                android:layout_marginTop="-18dp" android:layout_marginEnd="20dp" app:cardElevation="8dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="20dp">
+                    <TextView style="@style/TextAppearance.TNBank.Eyebrow" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:text="@string/profile_identity_section" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp" android:orientation="horizontal">
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView style="@style/TextAppearance.Material3.LabelMedium" android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" android:text="@string/profile_customer_code"
+                                android:textColor="@color/tnbank_text_secondary" />
+                            <TextView android:id="@+id/customerIdText" style="@style/TextAppearance.Material3.TitleMedium"
+                                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                                android:textColor="@color/tnbank_text" android:textStyle="bold" />
+                        </LinearLayout>
+                        <View android:layout_width="1dp" android:layout_height="44dp" android:layout_marginHorizontal="16dp"
+                            android:background="@color/tnbank_outline_variant" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView style="@style/TextAppearance.Material3.LabelMedium" android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" android:text="@string/profile_date_of_birth"
+                                android:textColor="@color/tnbank_text_secondary" />
+                            <TextView android:id="@+id/dateOfBirthText" style="@style/TextAppearance.Material3.TitleMedium"
+                                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                                android:textColor="@color/tnbank_text" android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
-        <LinearLayout
-            android:id="@+id/contentGroup"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_section_card"
-            android:orientation="vertical"
-            android:padding="@dimen/card_padding"
-            android:visibility="gone">
-
-            <TextView android:id="@+id/customerIdText" android:layout_width="match_parent" android:layout_height="wrap_content" />
-            <TextView android:id="@+id/fullNameText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" />
-            <TextView android:id="@+id/dateOfBirthText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/phoneLayout"
-                style="@style/Widget.TNBank.TextInputLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:hint="@string/phone_hint">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/phoneInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="phone" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/addressLayout"
-                style="@style/Widget.TNBank.TextInputLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/address_hint">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/addressInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="textPostalAddress"
-                    android:maxLines="3" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/saveButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/save_changes" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/backButton"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/back" />
+            <TextView style="@style/TextAppearance.TNBank.SectionTitle" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginStart="20dp" android:layout_marginTop="28dp"
+                android:layout_marginEnd="20dp" android:text="@string/profile_contact_section" />
+            <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginStart="20dp" android:layout_marginTop="4dp"
+                android:layout_marginEnd="20dp" android:text="@string/profile_contact_description" />
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.TNBank.Card.Premium"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="20dp"
+                android:layout_marginTop="14dp" android:layout_marginEnd="20dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="20dp">
+                    <com.google.android.material.textfield.TextInputLayout android:id="@+id/phoneLayout"
+                        style="@style/Widget.TNBank.TextInputLayout" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:hint="@string/phone_hint">
+                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/phoneInput"
+                            android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="phone" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.textfield.TextInputLayout android:id="@+id/addressLayout"
+                        style="@style/Widget.TNBank.TextInputLayout" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="12dp" android:hint="@string/address_hint">
+                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/addressInput"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:inputType="textPostalAddress" android:maxLines="3" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/saveButton"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp"
+                        android:minHeight="54dp" android:text="@string/save_changes" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.button.MaterialButton android:id="@+id/backButton"
+                style="@style/Widget.TNBank.Button.Outlined" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginStart="20dp" android:layout_marginTop="16dp"
+                android:layout_marginEnd="20dp" android:text="@string/back" android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

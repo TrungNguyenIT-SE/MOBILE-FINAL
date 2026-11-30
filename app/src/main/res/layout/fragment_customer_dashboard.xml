@@ -167,7 +167,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:text="@string/transfer_title" />
+                    android:text="@string/transfer_title"
+                    app:icon="@drawable/ic_transfer"
+                    app:iconGravity="top" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/utilitiesButton"
@@ -177,7 +179,9 @@
                     android:layout_marginStart="6dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:text="@string/utilities_title" />
+                    android:text="@string/utilities_title"
+                    app:icon="@drawable/ic_nav_utilities"
+                    app:iconGravity="top" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/securityButton"
@@ -186,7 +190,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:text="@string/home_security_center" />
+                    android:text="@string/home_security_center"
+                    app:icon="@drawable/ic_shield"
+                    app:iconGravity="top" />
             </LinearLayout>
 
             <LinearLayout
@@ -205,7 +211,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:text="@string/profile" />
+                    android:text="@string/profile"
+                    app:icon="@drawable/ic_nav_profile"
+                    app:iconGravity="top" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/branchMapButton"
@@ -215,7 +223,9 @@
                     android:layout_marginStart="6dp"
                     android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:text="@string/home_branches" />
+                    android:text="@string/home_branches"
+                    app:icon="@drawable/ic_location"
+                    app:iconGravity="top" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/chatButton"
@@ -224,7 +234,9 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:text="@string/chat_title" />
+                    android:text="@string/chat_title"
+                    app:icon="@drawable/ic_nav_chat"
+                    app:iconGravity="top" />
             </LinearLayout>
 
             <TextView
