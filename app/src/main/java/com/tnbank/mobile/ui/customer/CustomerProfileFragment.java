@@ -12,7 +12,9 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.snackbar.Snackbar;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.tnbank.mobile.R;
+import com.tnbank.mobile.core.di.AppContainer;
 import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentCustomerProfileBinding;
 import com.tnbank.mobile.domain.customer.CustomerInputRules;
@@ -40,8 +42,21 @@ public final class CustomerProfileFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(CustomerProfileViewModel.class);
         binding.saveButton.setOnClickListener(ignored -> save());
         binding.backButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this).navigateUp());
+        binding.logoutButton.setOnClickListener(ignored -> confirmLogout());
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
         viewModel.load();
+    }
+
+    private void confirmLogout() {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.logout_confirm_title)
+                .setMessage(R.string.logout_confirm_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.logout, (dialog, which) -> {
+                    AppContainer.getAuthRepository().signOut();
+                    RootNavigator.navigateRoot(this, R.id.loginFragment);
+                })
+                .show();
     }
 
     private void save() {

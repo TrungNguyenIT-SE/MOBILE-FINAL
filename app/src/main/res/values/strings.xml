@@ -24,6 +24,9 @@
     <string name="offline_message">Thiết bị đang ngoại tuyến. Vui lòng kiểm tra kết nối.</string>
     <string name="retry">Thử lại</string>
     <string name="logout">Đăng xuất</string>
+    <string name="logout_confirm_title">Đăng xuất khỏi TNBANK?</string>
+    <string name="logout_confirm_message">Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng các dịch vụ ngân hàng.</string>
+    <string name="cancel">Hủy</string>
     <string name="customer_dashboard_title">Tổng quan khách hàng</string>
     <string name="officer_dashboard_title">Quản lý khách hàng</string>
     <string name="profile">Hồ sơ</string>
@@ -110,6 +113,8 @@
     <string name="checking_actions_title">Nạp và rút tiền Checking</string>
     <string name="amount_vnd_hint">Số tiền VND nguyên</string>
     <string name="deposit">Nạp tiền</string>
+    <string name="deposit_to_checking">Nạp tiền vào Checking</string>
+    <string name="checking_account_tap_hint">Chạm để nạp/rút tiền và xem lịch sử giao dịch</string>
     <string name="withdraw">Rút tiền</string>
     <string name="invalid_amount">Số tiền phải là số nguyên dương và nằm trong hạn mức.</string>
     <string name="money_operation_completed">Giao dịch hoàn tất; số dư và lịch sử đã được cập nhật.</string>

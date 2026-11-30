@@ -16,7 +16,6 @@ import androidx.core.content.ContextCompat;
 
 import com.google.android.material.card.MaterialCardView;
 import com.tnbank.mobile.R;
-import com.tnbank.mobile.core.di.AppContainer;
 import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentCustomerDashboardBinding;
 import com.tnbank.mobile.domain.model.BankAccount;
@@ -67,10 +66,7 @@ public final class CustomerDashboardFragment extends Fragment {
                     ? R.string.hide_sensitive_information : R.string.show_sensitive_information);
             if (lastData != null) renderAccounts(lastData);
         });
-        binding.logoutButton.setOnClickListener(ignored -> {
-            AppContainer.getAuthRepository().signOut();
-            RootNavigator.navigateRoot(this, R.id.loginFragment);
-        });
+        binding.depositShortcutButton.setOnClickListener(ignored -> openCheckingAccount());
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
         viewModel.load();
     }
@@ -92,8 +88,30 @@ public final class CustomerDashboardFragment extends Fragment {
             binding.customerIdText.setText(data.getProfile().getCustomerId());
             binding.kycStatusText.setText(KycStatusText.resourceFor(
                     data.getProfile().getKycStatus()));
+            binding.depositShortcutButton.setVisibility(findCheckingAccount(data) == null
+                    ? View.GONE : View.VISIBLE);
             renderAccounts(data);
         }
+    }
+
+    private void openCheckingAccount() {
+        BankAccount checking = findCheckingAccount(lastData);
+        if (checking == null) return;
+        Bundle arguments = new Bundle();
+        arguments.putString("accountId", checking.getId());
+        NavHostFragment.findNavController(this).navigate(
+                R.id.action_customerDashboardFragment_to_accountDetailFragment, arguments);
+    }
+
+    @Nullable
+    private static BankAccount findCheckingAccount(@Nullable CustomerHomeData data) {
+        if (data == null) return null;
+        for (BankAccount account : data.getAccounts()) {
+            if ("CHECKING".equals(account.getType()) && "ACTIVE".equals(account.getStatus())) {
+                return account;
+            }
+        }
+        return null;
     }
 
     private void renderAccounts(CustomerHomeData data) {
@@ -154,6 +172,18 @@ public final class CustomerDashboardFragment extends Fragment {
             numberParams.topMargin = dp(6);
             number.setLayoutParams(numberParams);
             content.addView(number);
+
+            if ("CHECKING".equals(account.getType())) {
+                TextView hint = new TextView(requireContext());
+                hint.setText(R.string.checking_account_tap_hint);
+                hint.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelMedium);
+                hint.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_teal));
+                LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                hintParams.topMargin = dp(12);
+                hint.setLayoutParams(hintParams);
+                content.addView(hint);
+            }
 
             card.addView(content);
             card.setOnClickListener(ignored -> {

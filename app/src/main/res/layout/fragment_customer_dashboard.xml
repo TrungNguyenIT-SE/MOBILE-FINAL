@@ -178,6 +178,19 @@
                             android:text="@string/show_sensitive_information"
                             android:textColor="@color/tnbank_mint"
                             app:iconTint="@color/tnbank_mint" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/depositShortcutButton"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/deposit_to_checking"
+                            android:textColor="@color/white"
+                            android:visibility="gone"
+                            app:icon="@drawable/ic_nav_accounts"
+                            app:iconTint="@color/tnbank_mint"
+                            app:strokeColor="@color/tnbank_mint" />
                     </LinearLayout>
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -355,15 +368,6 @@
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/logoutButton"
-                style="@style/Widget.TNBank.Button.Outlined"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/screen_padding"
-                android:layout_marginTop="28dp"
-                android:layout_marginEnd="@dimen/screen_padding"
-                android:text="@string/logout" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

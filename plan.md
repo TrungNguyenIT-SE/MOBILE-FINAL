@@ -451,7 +451,7 @@ Kết quả, giới hạn và blocker để đạt Definition of Done: `docs/EPI
 ### EPIC 3 - Account management
 
 - [-] Dashboard hiển thị danh sách account và tổng quan; UI/Worker/emulator đạt, chờ authenticated cloud UI evidence.
-- [-] Checking detail có số dư, trạng thái, lịch sử, nạp/rút; build/test đạt, chờ cloud manual evidence.
+- [-] Checking detail có số dư, trạng thái, lịch sử, nạp/rút; Customer Home có CTA `Nạp tiền vào Checking` và account card có chỉ dẫn để khách hàng tự tạo số dư qua đúng deposit transaction/ledger, tuyệt đối không gán balance ở Android hoặc sửa tay Firestore. Build/test đạt, chờ cloud manual evidence.
 - [-] Saving detail có số dư, lãi suất hiệu lực, lợi nhuận tháng và lịch sử; công thức/test biên đạt, chờ cloud manual evidence.
 - [-] Mortgage detail có dư nợ, khoản phải trả, tần suất monthly/biweekly, số kỳ/năm và kỳ tiếp theo; build/test đạt, chờ dữ liệu cloud thực tế.
 - [-] Officer tạo savings rate có effective date, idempotency và audit bất biến; integration đạt, chờ cloud manual evidence.
@@ -628,7 +628,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 
 **Pha 2 - Demo impact: App shell, Login và Customer Home**
 
-- [x] Native Android Splash và in-app Splash dùng cùng brand background/mark tương phản cao, giữ session routing và không còn màn hình trắng/logo chìm.
+- [x] Native Android Splash và in-app Splash dùng cùng brand background/mark tương phản cao, giữ session routing và không còn màn hình trắng/logo chìm; in-app Splash có entrance animation và thời gian hiển thị tối thiểu 1,8 giây ở mỗi lần cold launch để nhận diện thương hiệu không bị lướt qua khi khôi phục session nhanh.
 - [x] Login dùng gradient brand riêng, logo nằm trên white/gold plate nên không hòa vào nền; trust/security cues, password visibility, recover flow, lỗi/loading và edge-to-edge đúng system bar.
 - [x] App shell xử lý inset theo destination và bottom navigation 5 mục thật: Tổng quan, Tài khoản, Thanh toán, Trợ lý, Cá nhân; thanh cao 80dp, icon 24dp và dùng item padding mặc định Material để không cắt nhãn hay chiếm quá nhiều vùng nội dung.
 - [-] Customer Home có greeting, balance hero che mặc định, mã khách hàng/eKYC tách thành hai identity card và status backend được Việt hóa, sáu quick-action card có icon, account cards và banner; còn avatar/notification, carousel, spending insight và recent transactions khi bổ sung data contract.
@@ -649,7 +649,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [x] eKYC/2FA có 3 step card, consent, capture/review, biometric, OTP và status/error state dễ quét.
 - [-] MapLibre có premium header/full-height card, OpenFreeMap vector primary → CARTO raster fallback, timeout/retry riêng, camera theo tọa độ thật do thiết bị cung cấp và chỉ dùng tham chiếu TP.HCM khi không lấy được location; nếu ngoài bán kính 120 km thì giữ nguyên vị trí, thông báo ngoài khu vực và khóa route thay vì âm thầm thay tọa độ. Offline branch seed và route ước tính vẫn có; marker người dùng dạng tâm tròn navy/teal, marker chi nhánh dạng ghim vàng có biểu tượng ngân hàng, kèm chú giải trên bản đồ; còn bottom sheet chi tiết chi nhánh và manual evidence cho bộ marker/location mới.
 - [x] Chat dùng assistant avatar, suggestion chips có hành động, nhãn `Bạn`/`TNBANK Assistant` tách khỏi bubble, bubble rõ vai trò, không hiển thị provider nội bộ và không tạo CTA khi deep-link/label là `null`; vẫn giữ loading/error và deep-link card hợp lệ.
-- [-] Profile đã có branded identity hero, avatar initials, identity/contact cards; Security đã chia step card; còn session-management UI và gom logout vào Profile.
+- [x] Profile đã có branded identity hero, avatar initials, identity/contact cards và nút đăng xuất kèm hộp thoại xác nhận; logout của customer đã được gỡ khỏi Dashboard và gom đúng vào Profile. Security đã chia step card; session-management UI nâng cao là phần polish tùy chọn.
 
 **Pha 5 - Officer workspace**
 
