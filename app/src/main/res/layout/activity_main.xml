@@ -25,4 +25,17 @@
         android:tag="main_nav_host"
         app:defaultNavHost="true"
         app:navGraph="@navigation/main_nav_graph" />
+
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/bottomNavigation"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bottom_navigation_height"
+        android:background="@color/tnbank_surface_container"
+        android:elevation="12dp"
+        android:visibility="gone"
+        app:itemActiveIndicatorStyle="@style/Widget.Material3.BottomNavigationView.ActiveIndicator"
+        app:itemIconTint="@color/bottom_navigation_colors"
+        app:itemTextColor="@color/bottom_navigation_colors"
+        app:labelVisibilityMode="labeled"
+        app:menu="@menu/customer_bottom_navigation" />
 </LinearLayout>

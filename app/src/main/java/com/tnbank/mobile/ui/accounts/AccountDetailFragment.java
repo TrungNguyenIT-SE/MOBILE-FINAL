@@ -4,10 +4,12 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -191,7 +193,13 @@ public final class AccountDetailFragment extends Fragment {
         else binding.historyStatusText.setText("");
         for (AccountTransaction transaction : page.getItems()) {
             TextView row = new TextView(requireContext());
-            row.setPadding(16, 16, 16, 16);
+            row.setPadding(dp(18), dp(16), dp(18), dp(16));
+            row.setBackground(ContextCompat.getDrawable(requireContext(), R.drawable.bg_section_card));
+            row.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.bottomMargin = dp(10);
+            row.setLayoutParams(params);
             row.setText(getString(R.string.transaction_item,
                     transaction.getType(), transaction.getStatus(),
                     AccountDisplayRules.formatTimestamp(transaction.getCreatedAt()),
@@ -205,6 +213,10 @@ public final class AccountDetailFragment extends Fragment {
 
     private static String textOf(CharSequence value) {
         return value == null ? "" : value.toString().trim();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     @Override

@@ -54,6 +54,11 @@
         android:label="@string/profile_title" />
 
     <fragment
+        android:id="@+id/accountListFragment"
+        android:name="com.tnbank.mobile.ui.accounts.AccountListFragment"
+        android:label="@string/accounts_title" />
+
+    <fragment
         android:id="@+id/officerDashboardFragment"
         android:name="com.tnbank.mobile.ui.officer.OfficerDashboardFragment"
         android:label="@string/officer_dashboard_title">

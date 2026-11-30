@@ -1,60 +1,303 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="vertical" android:padding="@dimen/screen_padding">
-        <TextView style="@style/TextAppearance.TNBank.ScreenTitle" android:layout_width="wrap_content"
-            android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/transfer_title" />
-        <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal" android:contentDescription="@string/loading_content_description" android:visibility="gone" />
-        <TextView android:id="@+id/errorText" android:layout_width="match_parent" android:layout_height="wrap_content"
-            style="@style/Widget.TNBank.Status.Error" android:accessibilityLiveRegion="assertive" />
-        <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_md" android:labelFor="@id/sourceSpinner" android:text="@string/source_account_label" />
-        <Spinner android:id="@+id/sourceSpinner" android:layout_width="match_parent" android:layout_height="48dp" android:minHeight="@dimen/touch_target_min" />
-        <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_sm" android:labelFor="@id/kindSpinner" android:text="@string/transfer_kind_label" />
-        <Spinner android:id="@+id/kindSpinner" android:layout_width="match_parent" android:layout_height="48dp"
-            android:entries="@array/transfer_kinds" android:minHeight="@dimen/touch_target_min" />
-        <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_sm" android:labelFor="@id/beneficiarySpinner" android:text="@string/beneficiary_label" />
-        <AutoCompleteTextView android:id="@+id/beneficiarySpinner" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:inputType="none" android:minHeight="@dimen/touch_target_min" />
-        <EditText android:id="@+id/bankInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="@string/bank_code_hint" android:importantForAutofill="no" android:inputType="textCapCharacters" />
-        <EditText android:id="@+id/destinationInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="@string/destination_account_hint" android:importantForAutofill="no" android:inputType="number" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/resolveButton"
-            android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/resolve_recipient" />
-        <TextView android:id="@+id/resolvedText" android:layout_width="match_parent" android:layout_height="wrap_content" />
-        <EditText android:id="@+id/amountInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="@string/amount_vnd_hint" android:importantForAutofill="no" android:inputType="number" />
-        <EditText android:id="@+id/noteInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:hint="@string/transfer_note_hint" android:importantForAutofill="no" android:inputType="textCapSentences" android:maxLength="140" />
-        <CheckBox android:id="@+id/saveBeneficiary" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:text="@string/save_beneficiary" />
-        <LinearLayout android:id="@+id/confirmGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:visibility="gone">
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/transfer_confirmation_notice" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/prepareButton"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/confirm_and_create_otp" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/otpGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:visibility="gone">
-            <TextView android:id="@+id/demoOtpText" android:layout_width="match_parent" android:layout_height="wrap_content" />
-            <EditText android:id="@+id/otpInput" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:hint="@string/otp_hint" android:importantForAutofill="no" android:inputType="numberPassword" android:maxLength="6" />
-            <LinearLayout android:id="@+id/faceGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:orientation="vertical" android:visibility="gone">
-                <TextView android:id="@+id/faceStatus" android:layout_width="match_parent" android:layout_height="wrap_content" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/faceButton"
-                    android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/capture_transaction_face" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/tnbank_surface"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_padding">
+
+        <TextView
+            style="@style/TextAppearance.TNBank.ScreenTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:text="@string/transfer_title" />
+
+        <TextView
+            style="@style/TextAppearance.TNBank.Supporting"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/transfer_confirmation_notice" />
+
+        <ProgressBar
+            android:id="@+id/progress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@string/loading_content_description"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/errorText"
+            style="@style/Widget.TNBank.Status.Error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityLiveRegion="assertive"
+            android:visibility="gone" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.TNBank.Card.Premium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/card_padding">
+                <TextView
+                    style="@style/TextAppearance.TNBank.Eyebrow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/transfer_step_recipient" />
+                <TextView
+                    style="@style/TextAppearance.TNBank.Supporting"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:labelFor="@id/sourceSpinner"
+                    android:text="@string/source_account_label" />
+                <Spinner
+                    android:id="@+id/sourceSpinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:minHeight="@dimen/touch_target_min" />
+                <TextView
+                    style="@style/TextAppearance.TNBank.Supporting"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:labelFor="@id/kindSpinner"
+                    android:text="@string/transfer_kind_label" />
+                <Spinner
+                    android:id="@+id/kindSpinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:entries="@array/transfer_kinds"
+                    android:minHeight="@dimen/touch_target_min" />
+                <TextView
+                    style="@style/TextAppearance.TNBank.Supporting"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:labelFor="@id/beneficiarySpinner"
+                    android:text="@string/beneficiary_label" />
+                <AutoCompleteTextView
+                    android:id="@+id/beneficiarySpinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:inputType="none"
+                    android:minHeight="@dimen/touch_target_min" />
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.TNBank.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:hint="@string/bank_code_hint">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/bankInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="textCapCharacters" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.TNBank.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:hint="@string/destination_account_hint">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/destinationInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="number" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/resolveButton"
+                    style="@style/Widget.TNBank.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/resolve_recipient" />
+                <TextView
+                    android:id="@+id/resolvedText"
+                    style="@style/TextAppearance.Material3.BodyLarge"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textColor="@color/tnbank_teal"
+                    android:textStyle="bold" />
             </LinearLayout>
-            <com.google.android.material.button.MaterialButton android:id="@+id/commitButton"
-                android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/commit_transfer" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.TNBank.Card.Premium"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/card_padding">
+                <TextView
+                    style="@style/TextAppearance.TNBank.Eyebrow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/transfer_step_amount" />
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.TNBank.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:hint="@string/amount_vnd_hint"
+                    app:suffixText="VND">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/amountInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="number" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.TNBank.TextInputLayout"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:hint="@string/transfer_note_hint">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/noteInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="textCapSentences"
+                        android:maxLength="140" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <CheckBox
+                    android:id="@+id/saveBeneficiary"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:minHeight="@dimen/touch_target_min"
+                    android:text="@string/save_beneficiary" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <LinearLayout
+            android:id="@+id/confirmGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@color/tnbank_surface_container_high"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding"
+            android:visibility="gone">
+            <TextView
+                style="@style/TextAppearance.TNBank.Eyebrow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/transfer_step_confirm" />
+            <TextView
+                style="@style/TextAppearance.TNBank.Supporting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/transfer_confirmation_notice" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/prepareButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/confirm_and_create_otp" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/receiptGroup" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:orientation="vertical" android:visibility="gone">
-            <TextView style="@style/TextAppearance.Material3.TitleLarge" android:layout_width="wrap_content"
-                android:layout_height="wrap_content" android:text="@string/receipt_title" />
-            <TextView android:id="@+id/receiptText" android:layout_width="match_parent" android:layout_height="wrap_content"
+
+        <LinearLayout
+            android:id="@+id/otpGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@color/tnbank_surface_container"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/demoOtpText"
+                style="@style/TextAppearance.TNBank.Supporting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.TNBank.TextInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:hint="@string/otp_hint">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/otpInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:importantForAutofill="no"
+                    android:inputType="numberPassword"
+                    android:maxLength="6" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <LinearLayout
+                android:id="@+id/faceGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <TextView
+                    android:id="@+id/faceStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/faceButton"
+                    style="@style/Widget.TNBank.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/capture_transaction_face" />
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/commitButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/commit_transfer" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/receiptGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@color/tnbank_success_container"
+            android:orientation="vertical"
+            android:padding="@dimen/card_padding"
+            android:visibility="gone">
+            <TextView
+                style="@style/TextAppearance.Material3.TitleLarge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/receipt_title"
+                android:textColor="@color/tnbank_on_success_container"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/receiptText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:textColor="@color/tnbank_on_success_container"
                 android:textIsSelectable="true" />
         </LinearLayout>
     </LinearLayout>

@@ -8,12 +8,14 @@
         <item name="colorSurface">@color/tnbank_surface</item>
         <item name="colorOnSurface">@color/tnbank_text</item>
         <item name="colorSurfaceVariant">@color/tnbank_surface_variant</item>
+        <item name="colorOutline">@color/tnbank_outline</item>
         <item name="colorError">@color/tnbank_error</item>
         <item name="materialButtonStyle">@style/Widget.TNBank.Button</item>
         <item name="textInputStyle">@style/Widget.TNBank.TextInputLayout</item>
         <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.TNBank.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.TNBank.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.TNBank.Large</item>
+        <item name="bottomNavigationStyle">@style/Widget.Material3.BottomNavigationView</item>
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.TNBank.MaterialAlertDialog</item>
         <item name="android:windowBackground">@color/tnbank_surface</item>
         <item name="android:fontFamily">sans</item>

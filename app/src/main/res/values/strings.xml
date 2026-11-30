@@ -208,4 +208,34 @@
     <string name="form_required_note">Các trường có thông báo lỗi cần được sửa trước khi tiếp tục.</string>
     <string name="status_accessibility">Trạng thái</string>
     <string name="decorative_image" translatable="false"></string>
+    <string name="nav_home">Tổng quan</string>
+    <string name="nav_assistant">Trợ lý</string>
+    <string name="nav_profile">Cá nhân</string>
+    <string name="nav_accounts">Tài khoản</string>
+    <string name="nav_payments">Thanh toán</string>
+    <string name="accounts_overview_subtitle">Quản lý số dư, trạng thái và chi tiết từng tài khoản.</string>
+    <string name="login_welcome">Chào mừng trở lại</string>
+    <string name="login_secure_badge">Bảo mật nhiều lớp • Dữ liệu được mã hóa</string>
+    <string name="home_greeting">Xin chào,&#10;%1$s</string>
+    <string name="home_total_balance">Tổng số dư khả dụng</string>
+    <string name="home_quick_actions">Giao dịch nhanh</string>
+    <string name="home_my_accounts">Tài khoản của tôi</string>
+    <string name="home_premium_banner_title">Tích lũy cho mục tiêu tương lai</string>
+    <string name="home_premium_banner_body">Theo dõi tài khoản tiết kiệm và lợi nhuận dự kiến ngay trên TNBANK.</string>
+    <string name="home_security_center">Trung tâm bảo mật</string>
+    <string name="home_branches">Chi nhánh</string>
+    <string name="home_notifications">Thông báo</string>
+    <string name="home_balance_description">Tổng số dư của các tài khoản đang hiển thị</string>
+    <string name="transfer_step_recipient">01  NGƯỜI NHẬN</string>
+    <string name="transfer_step_amount">02  SỐ TIỀN VÀ NỘI DUNG</string>
+    <string name="transfer_step_confirm">03  XÁC NHẬN VÀ BẢO MẬT</string>
+    <string name="officer_workspace_subtitle">Không gian vận hành an toàn cho nhân viên ngân hàng</string>
+    <string name="chat_welcome_title">Tôi có thể hỗ trợ gì cho bạn?</string>
+    <string name="chat_welcome_body">Hỏi về giao dịch, hóa đơn, chuyển tiền hoặc chi nhánh gần nhất.</string>
+    <string name="chat_suggestion_transfer">Chuyển tiền thế nào?</string>
+    <string name="chat_suggestion_bills">Thanh toán hóa đơn</string>
+    <string name="chat_suggestion_branches">Chi nhánh gần nhất</string>
+    <string name="security_step_identity">01  XÁC MINH DANH TÍNH</string>
+    <string name="security_step_biometric">02  SINH TRẮC THIẾT BỊ</string>
+    <string name="security_step_two_factor">03  XÁC THỰC HAI LỚP</string>
 </resources>

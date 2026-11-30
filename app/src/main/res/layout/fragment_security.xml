@@ -5,162 +5,64 @@
     android:layout_height="match_parent"
     android:background="@color/tnbank_surface"
     android:fillViewport="true">
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="@dimen/screen_padding">
 
-        <TextView
-            style="@style/TextAppearance.TNBank.ScreenTitle"
+        <TextView style="@style/TextAppearance.TNBank.ScreenTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/security_ekyc" />
+        <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/login_secure_badge" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.TNBank.Card.Premium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/security_ekyc"
-            android:accessibilityHeading="true" />
+            android:layout_marginTop="20dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/card_padding">
+                <TextView style="@style/TextAppearance.TNBank.Eyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/security_step_identity" />
+                <TextView style="@style/TextAppearance.TNBank.SectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/ekyc_consent_title" />
+                <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/ekyc_consent_body" />
+                <CheckBox android:id="@+id/consentCheckbox" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:minHeight="@dimen/touch_target_min" android:text="@string/ekyc_consent_checkbox" />
+                <ImageView android:id="@+id/selfiePreview" android:layout_width="match_parent" android:layout_height="260dp" android:layout_marginTop="16dp" android:adjustViewBounds="true" android:contentDescription="@string/capture_selfie" android:scaleType="centerCrop" android:visibility="gone" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/captureButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/capture_selfie" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/submitButton" style="@style/Widget.TNBank.Button.Outlined" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:enabled="false" android:text="@string/submit_ekyc" />
+                <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="12dp" android:contentDescription="@string/loading_content_description" android:visibility="gone" />
+                <TextView android:id="@+id/kycStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:accessibilityLiveRegion="polite" />
+                <TextView android:id="@+id/rejectionText" style="@style/TextAppearance.TNBank.Error" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:accessibilityLiveRegion="assertive" android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-        <TextView
-            style="@style/TextAppearance.Material3.TitleMedium"
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.TNBank.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/ekyc_consent_title"
-            android:textStyle="bold" />
+            android:layout_marginTop="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/card_padding">
+                <TextView style="@style/TextAppearance.TNBank.Eyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/security_step_biometric" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/biometricButton" style="@style/Widget.TNBank.Button.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/device_biometric" />
+                <TextView android:id="@+id/biometricStatusText" style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-        <TextView
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Widget.TNBank.Card"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/ekyc_consent_body" />
+            android:layout_marginTop="16dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/card_padding">
+                <TextView style="@style/TextAppearance.TNBank.Eyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/security_step_two_factor" />
+                <TextView style="@style/TextAppearance.TNBank.SectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/otp_demo_title" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/createOtpButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/create_otp" />
+                <TextView android:id="@+id/otpDemoText" style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone" />
+                <com.google.android.material.textfield.TextInputLayout style="@style/Widget.TNBank.TextInputLayout" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:hint="@string/otp_hint">
+                    <com.google.android.material.textfield.TextInputEditText android:id="@+id/otpInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" android:maxLength="6" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.button.MaterialButton android:id="@+id/verifyOtpButton" style="@style/Widget.TNBank.Button.Outlined" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:enabled="false" android:text="@string/verify_otp" />
+                <TextView android:id="@+id/otpStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:accessibilityLiveRegion="polite" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
-        <CheckBox
-            android:id="@+id/consentCheckbox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/ekyc_consent_checkbox" />
-
-        <ImageView
-            android:id="@+id/selfiePreview"
-            android:layout_width="match_parent"
-            android:layout_height="260dp"
-            android:layout_marginTop="16dp"
-            android:adjustViewBounds="true"
-            android:contentDescription="@string/capture_selfie"
-            android:scaleType="centerCrop"
-            android:visibility="gone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/captureButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/capture_selfie" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/submitButton"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:enabled="false"
-            android:text="@string/submit_ekyc" />
-
-        <ProgressBar
-            android:id="@+id/progress"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="12dp"
-            android:contentDescription="@string/loading_content_description"
-            android:visibility="gone" />
-
-        <TextView
-            android:id="@+id/kycStatusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp" />
-
-        <TextView
-            android:id="@+id/rejectionText"
-            style="@style/TextAppearance.TNBank.Error"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:accessibilityLiveRegion="assertive"
-            android:visibility="gone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/biometricButton"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/device_biometric" />
-
-        <TextView
-            android:id="@+id/biometricStatusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" />
-
-        <TextView
-            style="@style/TextAppearance.Material3.TitleMedium"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/otp_demo_title"
-            android:textStyle="bold" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/createOtpButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/create_otp" />
-
-        <TextView
-            android:id="@+id/otpDemoText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:visibility="gone" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:hint="@string/otp_hint">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/otpInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="number"
-                android:maxLength="6" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/verifyOtpButton"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:enabled="false"
-            android:text="@string/verify_otp" />
-
-        <TextView
-            android:id="@+id/otpStatusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/backButton"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/back" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/backButton" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/back" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

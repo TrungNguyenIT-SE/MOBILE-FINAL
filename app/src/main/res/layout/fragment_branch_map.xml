@@ -1,17 +1,52 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="@dimen/screen_padding">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/tnbank_surface"
+    android:orientation="vertical"
+    android:padding="@dimen/screen_padding">
+
     <TextView style="@style/TextAppearance.TNBank.ScreenTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/branch_map_title" />
-    <TextView android:id="@+id/mapStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/location_requesting" />
-    <TextView android:id="@+id/mapError" style="@style/Widget.TNBank.Status.Error" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
+    <TextView android:id="@+id/mapStatus" style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/location_requesting" />
+    <TextView android:id="@+id/mapError" style="@style/Widget.TNBank.Status.Error" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone" />
     <ProgressBar android:id="@+id/mapProgress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:contentDescription="@string/loading_content_description" android:visibility="gone" />
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <org.maplibre.android.maps.MapView android:id="@+id/mapLibreMap" android:layout_width="match_parent" android:layout_height="match_parent" />
-    </FrameLayout>
-    <TextView android:id="@+id/mapAttribution" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:minHeight="@dimen/touch_target_min" android:paddingVertical="8dp" android:text="@string/map_attribution" android:textAppearance="?attr/textAppearanceBodySmall" />
-    <TextView android:id="@+id/routeResult" android:layout_width="match_parent" android:layout_height="wrap_content" android:textIsSelectable="true" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-        <com.google.android.material.button.MaterialButton android:id="@+id/locationSettingsButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/location_settings" android:visibility="gone" />
-        <com.google.android.material.button.MaterialButton android:id="@+id/retryMapButton" style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/retry" android:visibility="gone" />
+
+    <com.google.android.material.card.MaterialCardView
+        style="@style/Widget.TNBank.Card.Premium"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="14dp"
+        android:layout_weight="1">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+            <org.maplibre.android.maps.MapView android:id="@+id/mapLibreMap" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <TextView
+                android:id="@+id/mapAttribution"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:background="@color/tnbank_surface_container"
+                android:minHeight="@dimen/touch_target_min"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="8dp"
+                android:text="@string/map_attribution"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <TextView
+        android:id="@+id/routeResult"
+        style="@style/TextAppearance.Material3.BodyLarge"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_section_card"
+        android:padding="14dp"
+        android:textIsSelectable="true" />
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton android:id="@+id/locationSettingsButton" style="@style/Widget.TNBank.Button.Tonal" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/location_settings" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/retryMapButton" style="@style/Widget.TNBank.Button.Outlined" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_weight="1" android:text="@string/retry" android:visibility="gone" />
     </LinearLayout>
-    <com.google.android.material.button.MaterialButton android:id="@+id/routeButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/find_shortest_walking_route" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/routeButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/find_shortest_walking_route" />
 </LinearLayout>

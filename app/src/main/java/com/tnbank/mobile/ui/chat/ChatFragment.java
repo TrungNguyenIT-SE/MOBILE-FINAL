@@ -48,6 +48,9 @@ public final class ChatFragment extends Fragment {
         viewModel = new ViewModelProvider(this).get(ChatViewModel.class);
         binding.chatSend.setOnClickListener(ignored -> send());
         binding.chatRetry.setOnClickListener(ignored -> viewModel.retry());
+        binding.suggestTransfer.setOnClickListener(ignored -> sendSuggestion(R.string.chat_suggestion_transfer));
+        binding.suggestBills.setOnClickListener(ignored -> sendSuggestion(R.string.chat_suggestion_bills));
+        binding.suggestBranches.setOnClickListener(ignored -> sendSuggestion(R.string.chat_suggestion_branches));
         binding.chatInput.setOnEditorActionListener((input, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND) {
                 send();
@@ -71,6 +74,11 @@ public final class ChatFragment extends Fragment {
         if (message.isEmpty()) return;
         binding.chatInput.setText("");
         viewModel.send(message);
+    }
+
+    private void sendSuggestion(int stringId) {
+        binding.chatInput.setText("");
+        viewModel.send(getString(stringId));
     }
 
     private void render(ChatViewModel.State state) {

@@ -38,7 +38,10 @@
             android:id="@+id/reviewGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_section_card"
             android:orientation="vertical"
+            android:padding="@dimen/card_padding"
             android:visibility="gone">
 
             <TextView
@@ -57,7 +60,7 @@
                 android:scaleType="centerCrop" />
 
             <com.google.android.material.textfield.TextInputLayout
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                style="@style/Widget.TNBank.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
@@ -79,7 +82,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/rejectButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.TNBank.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -87,7 +90,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/resubmitButton"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/Widget.TNBank.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

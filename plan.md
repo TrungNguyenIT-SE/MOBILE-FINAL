@@ -4,7 +4,7 @@
 > Nền tảng: Android native, Java, XML  
 > Quy mô nhóm: 2-3 thành viên  
 > Ngày lập kế hoạch: 24/11/2026  
-> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone và [GitHub Actions run #7](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46334471017) sau cải thiện form tạo customer đều xanh. Groq primary + Cloudflare Workers AI fallback đã cấu hình/deploy/smoke live; navigation đã chuyển sang MapLibre + OpenStreetMap không cần Google Billing/API key. EPIC 8B UI/UX Big Update đã được lập kế hoạch nhưng chưa triển khai. Còn manual authenticated cloud/device/map/TalkBack evidence, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.
+> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone và [GitHub Actions run #7](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46334471017) sau cải thiện form tạo customer đều xanh. Groq primary + Cloudflare Workers AI fallback đã cấu hình/deploy/smoke live; navigation đã chuyển sang MapLibre + OpenStreetMap không cần Google Billing/API key. EPIC 8B đã có premium vertical slice cho design system, Splash/Login, app shell 5 mục, Customer Home, Account, Transfer, Utilities, Security, Map, Chat và Officer; build/unit/lint/6 connected tests đạt, Login edge-to-edge có emulator evidence. Còn authenticated manual evidence cho các màn hình sau Login, responsive/font/TalkBack matrix, một số polish nâng cao, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.
 > Nguồn yêu cầu: [FinalProject_2026_2027.pdf](./FinalProject_2026_2027.pdf) và [Marking.xlsx](./Marking.xlsx)
 
 ## 1. Mục đích của tài liệu
@@ -594,84 +594,86 @@ Acceptance/evidence, wireframe, contrast, state matrix và checklist manual trư
 
 ### EPIC 8B - UI/UX Big Update: premium digital banking
 
-> Trạng thái: **đã lập kế hoạch, chưa triển khai**. EPIC 8 ở trên là baseline về tính nhất quán, privacy và accessibility; EPIC 8B là đợt nâng cấp lớn về thẩm mỹ, phân cấp thông tin và trải nghiệm sản phẩm. Không được đánh dấu `[x]` chỉ vì đã có mockup hoặc asset.
+> Trạng thái: **đã triển khai premium vertical slice, đang chờ manual hardening/evidence để hoàn tất**. EPIC 8 ở trên là baseline về tính nhất quán, privacy và accessibility; EPIC 8B là đợt nâng cấp lớn về thẩm mỹ, phân cấp thông tin và trải nghiệm sản phẩm. Chỉ các mục có code/build/test hoặc evidence tương ứng mới được đánh dấu `[x]`.
 
 Tài liệu triển khai chi tiết, đặc tả asset và prompt tạo ảnh: [`docs/UI_BIG_UPDATE_PLAN_AND_PROMPTS.md`](docs/UI_BIG_UPDATE_PLAN_AND_PROMPTS.md).
 
+Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_UPDATE_VERIFICATION.md`](docs/EPIC8B_UI_BIG_UPDATE_VERIFICATION.md).
+
 #### Mục tiêu và nguyên tắc
 
-- [ ] Xây dựng hình ảnh TNBANK nguyên bản, hiện đại và đáng tin cậy; chỉ học hỏi pattern trải nghiệm của ngân hàng dẫn đầu, không sao chép logo, artwork, bố cục nhận diện hoặc trade dress.
-- [ ] Đưa tác vụ quan trọng nhất lên đầu: xem số dư, chuyển tiền, quét QR/thanh toán, tài khoản và giao dịch gần đây.
-- [ ] Các tác vụ chính đến được trong tối đa 2 lần chạm từ Customer Home; luồng chuyển tiền có tiến trình rõ và không bỏ qua confirmation/OTP.
-- [ ] Dữ liệu nhạy cảm vẫn che mặc định; hình ảnh đẹp không làm yếu security, role, audit hoặc accessibility của EPIC 1-8.
-- [ ] Dùng Java/XML, Material Components và kiến trúc hiện có; không rewrite sang Compose trong giai đoạn cuối kỳ.
-- [ ] Dùng nội dung thật từ repository/view model; không hard-code số dư hoặc giao dịch chỉ để làm đẹp demo.
+- [x] Xây dựng hình ảnh TNBANK nguyên bản, hiện đại và đáng tin cậy; chỉ học hỏi pattern trải nghiệm của ngân hàng dẫn đầu, không sao chép logo, artwork, bố cục nhận diện hoặc trade dress.
+- [-] Đã đưa số dư, chuyển tiền, thanh toán và tài khoản lên Home/app shell; còn QR, spending insight và recent transactions khi có model/data thật.
+- [x] Các tác vụ chính hiện có đến được trong tối đa 2 lần chạm từ Customer Home; luồng chuyển tiền có tiến trình rõ và không bỏ qua confirmation/OTP.
+- [x] Dữ liệu nhạy cảm vẫn che mặc định; hình ảnh không làm yếu security, role, audit hoặc accessibility của EPIC 1-8.
+- [x] Dùng Java/XML, Material Components và kiến trúc hiện có; không rewrite sang Compose.
+- [x] Dùng nội dung thật từ repository/view model; không hard-code số dư hoặc giao dịch để làm đẹp demo.
 
 #### Thứ tự triển khai ưu tiên sản phẩm
 
 **Pha 0 - Baseline và khóa art direction**
 
-- [ ] Chụp screenshot toàn bộ màn hình hiện tại ở light/dark, 360x800 và font 130%; lưu ngoài Git nếu có PII.
-- [ ] Lập UI inventory: màn hình, component trùng lặp, state loading/empty/error/offline, asset đang có và vấn đề cần sửa.
-- [ ] Chốt moodboard, palette, logo direction, typography, icon style, spacing và 3 màn hình chuẩn: Login, Customer Home, Transfer.
-- [ ] Chốt wireframe trước khi tạo ảnh để asset đúng vùng an toàn và không phải tạo lại.
+- [-] Đã có Login screenshot 1080x2400 và cold-start evidence; còn full light/dark, 360x800 và font 130% cho màn hình authenticated.
+- [x] Đã audit UI inventory, component/state/asset và ghi kết quả vào kế hoạch + verification.
+- [x] Đã chốt palette, logo direction, typography, icon style, spacing và triển khai Login, Customer Home, Transfer làm màn hình chuẩn.
+- [x] Wireframe và asset safe area đã được chốt trước khi tích hợp.
 
 **Pha 1 - Brand foundation và component kit**
 
-- [ ] Chuẩn hóa token semantic cho light/dark: primary, secondary, accent, surface, container, text, outline, success, warning, error và disabled.
+- [x] Chuẩn hóa token semantic cho light/dark: primary, secondary, accent, surface, container, text, outline, success, warning và error.
 - [-] Đã tạo PNG logo master và adaptive app icon v2; còn vector hóa, tạo/kiểm tra biến thể đơn sắc, splash mark ở 24dp/48dp và launcher mask trước khi thay asset hiện tại.
-- [ ] Tạo component dùng chung: premium top bar, balance hero, account card, quick action, section header, status chip, transaction row, banner card, skeleton, empty/error state và bottom navigation.
-- [ ] Chuyển icon chức năng sang một hệ vector thống nhất; không dùng emoji hoặc ảnh raster làm icon nút.
-- [-] Đã tạo và đưa 10 WebP production v2 không chứa chữ vào `drawable-nodpi`; còn gắn vào layout/component, kiểm tra crop/light-dark và duyệt asset trên thiết bị trước khi kích hoạt.
+- [-] Đã có balance hero, premium/account/banner cards, quick action, section/eyebrow, transaction row, empty/error state và bottom navigation; còn skeleton/status chip/top bar component hóa hoàn toàn.
+- [-] Bottom navigation đã dùng hệ vector thống nhất; còn chuẩn hóa icon cho toàn bộ quick action và form.
+- [x] Đã tạo, tối ưu và tích hợp WebP production không chứa chữ vào Splash, Login, Home, Account, Utilities và Chat; Login crop/light đã có emulator evidence.
 
 **Pha 2 - Demo impact: App shell, Login và Customer Home**
 
-- [ ] Làm splash nhanh, không chặn session routing và không tạo màn hình đen.
-- [ ] Thiết kế lại Login với brand hero, trust/security cues, password visibility, recover flow và đủ state lỗi/loading.
-- [ ] Tạo app shell edge-to-edge, xử lý system bar insets và bottom navigation 5 mục: Tổng quan, Tài khoản, Thanh toán, Trợ lý, Cá nhân.
-- [ ] Customer Home có greeting/avatar/notification, balance hero che mặc định, quick actions, account carousel, spending insight, banner và giao dịch gần đây.
-- [ ] Banner có CTA Android thật đặt đè lên artwork; không nhúng chữ/CTA trực tiếp vào ảnh.
-- [ ] Home hỗ trợ pull-to-refresh, skeleton, empty/error/offline và không nhảy layout khi dữ liệu tải xong.
+- [x] Splash dùng brand background/mark, giữ session routing hiện có và cold start không tạo màn hình đen.
+- [x] Login có brand hero, trust/security cues, password visibility, recover flow, lỗi/loading và edge-to-edge đúng system bar.
+- [x] App shell xử lý inset theo destination và bottom navigation 5 mục thật: Tổng quan, Tài khoản, Thanh toán, Trợ lý, Cá nhân.
+- [-] Customer Home có greeting, balance hero che mặc định, quick actions, account cards và banner; còn avatar/notification, carousel, spending insight và recent transactions khi bổ sung data contract.
+- [x] Banner dùng artwork không chữ; title/body/CTA được dựng bằng Android view.
+- [-] Home giữ loading/empty/error/offline và layout ổn định; còn pull-to-refresh và skeleton.
 
 **Pha 3 - Money flows và account experience**
 
-- [ ] Thiết kế lại Account list/detail cho checking, saving, mortgage; mỗi loại có hierarchy và CTA phù hợp.
-- [ ] Thiết kế lại lịch sử giao dịch với search/filter chip, nhóm theo ngày, amount/status rõ và receipt có thể chia sẻ an toàn.
-- [ ] Chuyển tiền theo wizard: người nhận -> số tiền/nội dung -> xác nhận -> OTP/high-value verification -> receipt.
-- [ ] Chuẩn hóa money input, account mask, validation, beneficiary, ngân hàng nhận, phí và trạng thái xử lý.
-- [ ] Payment result/receipt có mã tham chiếu, thời gian `dd/MM/yyyy HH:mm`, trạng thái bằng icon + text và CTA hữu ích.
+- [x] Account List là destination riêng; Account Detail có hero và section riêng cho checking, saving, mortgage cùng CTA phù hợp.
+- [-] Transaction history có filter và premium rows; còn filter chip, group theo ngày và share receipt an toàn.
+- [x] Transfer trình bày theo 3 bước: người nhận -> số tiền/nội dung -> confirmation/OTP/high-value proof -> receipt; backend flow không đổi.
+- [-] Đã giữ account mask, validation, beneficiary và ngân hàng nhận; còn money formatter trực tiếp, hiển thị phí và status chip chuyên biệt.
+- [-] Receipt giữ reference/time/status bằng text; còn icon trạng thái, chuẩn hóa toàn bộ timestamp `dd/MM/yyyy HH:mm` và CTA share.
 
 **Pha 4 - Utilities, eKYC/security, Map và AI assistant**
 
-- [ ] Utilities có nhóm dịch vụ, favorites/recent, search và banner phù hợp; giữ luồng thanh toán dùng chung.
-- [ ] eKYC/2FA có progress timeline, hướng dẫn chụp rõ, consent, review và status card dễ hiểu.
-- [ ] MapLibre dùng full-bleed map + bottom sheet kết quả/chi tiết chi nhánh; attribution và permission state luôn hiển thị đúng.
-- [ ] Chat dùng assistant avatar, suggestion chips, bubble rõ vai trò, typing/loading, source/error state và deep-link card.
-- [ ] Profile/security gom privacy, biometrics, 2FA, session và logout theo section dễ quét.
+- [-] Utilities có banner, nhóm dịch vụ, source/quote/OTP/receipt/history rõ; còn favorites/recent/search catalog.
+- [x] eKYC/2FA có 3 step card, consent, capture/review, biometric, OTP và status/error state dễ quét.
+- [-] MapLibre nằm trong premium full-height card, attribution/permission/route state giữ nguyên; còn bottom sheet chi tiết chi nhánh.
+- [x] Chat dùng assistant avatar, suggestion chips có hành động, bubble rõ vai trò, loading/provider/error và deep-link card.
+- [-] Profile và Security đã chia section/card; còn session-management UI và gom logout vào Profile.
 
 **Pha 5 - Officer workspace**
 
-- [ ] Officer Home dùng KPI/status card vừa đủ, action queue và search; không tái sử dụng Customer Home một cách máy móc.
-- [ ] Customer list có search/filter/status chip, che dữ liệu nhạy cảm và empty/error/loading state.
+- [-] Officer Home có branded workspace riêng và quick action; còn KPI card/action queue từ dữ liệu backend.
+- [-] Customer search/result giữ che dữ liệu, error/loading và management action; còn list/filter/status chip.
 - [ ] Tách form tạo/sửa customer thành wizard theo nhóm thông tin; ngày sinh dùng date picker và hiển thị `dd/MM/yyyy`.
-- [ ] KYC review, account/rate management và audit log có layout mật độ cao nhưng vẫn đạt touch target/accessibility.
+- [-] KYC review, account/rate management đã dùng premium section và touch target; audit log UI vẫn chờ data contract.
 
 **Pha 6 - Polish, kiểm thử và evidence**
 
 - [ ] Motion 150-300ms, có mục đích, không chặn thao tác; tôn trọng animator scale/reduced motion và không animate số dư nhạy cảm.
-- [ ] Kiểm tra responsive ở 320dp, 360dp, 600dp, landscape/multi-window và font 100%/130%/200%.
-- [ ] Kiểm tra TalkBack focus order, content description, heading, live region, contrast AA và touch target 48dp.
-- [ ] Kiểm tra cold start, scroll/list, ảnh, memory và APK size; không để ảnh nền gây OOM hoặc làm chậm luồng nghiệp vụ.
-- [ ] Chạy unit, lint, connected tests và manual regression toàn bộ role/transaction/security sau mỗi nhóm màn hình.
-- [ ] Chụp screenshot/video golden của các luồng demo sau khi dữ liệu và UI đã ổn định; redact PII và secret.
+- [-] Automated hierarchy/connected test đã đạt trên resizable AVD; còn manual 320dp, 360dp, 600dp, landscape/multi-window và font 130%/200% cho UI mới.
+- [-] Semantic labels/live region/touch target baseline được giữ và lint đạt; còn manual TalkBack focus/Scanner matrix trên UI mới.
+- [-] Cold-start/Login và ảnh WebP đã kiểm tra trên emulator, APK build đạt; còn authenticated scroll/memory/profile trên thiết bị thật.
+- [x] Android unit, lint, assemble và 6/6 connected tests đều xanh sau UI Big Update.
+- [-] Đã có Login golden screenshot không PII; còn authenticated light/dark screenshot/video sau manual test.
 
 #### Definition of Done của UI Big Update
 
 - [ ] Login, Customer Home, Transfer, Account detail, Utilities, Chat và Officer Home có visual hierarchy nhất quán và đủ state.
 - [ ] Không còn component quan trọng dùng style/margin/color hard-code ngoài design token hoặc component kit đã chốt.
-- [ ] Không có chữ lỗi do AI, watermark, logo ngân hàng khác, asset vi phạm thương hiệu hoặc ảnh méo/crop sai.
-- [ ] Tất cả CTA thật là Android view có semantics; artwork chỉ trang trí và được đánh dấu accessibility phù hợp.
-- [ ] Không regression authentication, authorization, OTP, transaction atomicity, masking hoặc deep link.
+- [x] Không có chữ lỗi do AI, watermark, logo ngân hàng khác hoặc chữ/CTA nhúng trong artwork.
+- [x] Tất cả CTA thật là Android view; artwork trang trí dùng `importantForAccessibility="no"` và nội dung có nghĩa có mô tả.
+- [x] Unit/lint/6 connected tests xác nhận không regression client; authentication/authorization/OTP/transaction contract không bị sửa.
 - [ ] Build/unit/lint/connected tests xanh; manual checklist 4 kích thước/font, light/dark và TalkBack có evidence.
 - [ ] Có before/after screenshot, asset manifest, license/source log và video demo cho báo cáo/bảo vệ.
 
@@ -1342,6 +1344,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 29/11/2026 | Khởi tạo MapLibre lazy tại màn hình bản đồ và bỏ fade animation ở root navigation | AVD API 36 tạo đủ Login view nhưng transition bị kẹt, giữ app surface đen đến khi người dùng chạm | Logcat + WindowManager/SurfaceFlinger + cold-start screenshot | Login hiển thị ngay sau cold start, không crash/ANR; unit, assemble, lint, connected tests 6/6 và Actions run #6 đạt |
 | 30/11/2026 | Chuẩn hóa form Officer tạo/sửa customer: lịch ngày sinh `dd/MM/yyyy`, ISO ở API, số Việt Nam → E.164 và lỗi theo từng trường | Dữ liệu trong ảnh bị chặn vì địa chỉ `hcm` dưới 5 ký tự; số `036…` chưa ở E.164 nhưng UI cũ chỉ báo lỗi chung | Theo yêu cầu người dùng + device diagnosis | 14/14 unit, build, lint, 6/6 connected tests, calendar/device evidence và Actions run #7 đạt; không đổi Worker contract |
 | 30/11/2026 | Lập EPIC 8B UI/UX Big Update và art direction nguyên bản cho TNBANK | UI hiện tại đạt baseline chức năng/accessibility nhưng chưa có hierarchy, component và hình ảnh ở mức sản phẩm ngân hàng số cao cấp | Theo yêu cầu người dùng | Ưu tiên Login, Customer Home và Transfer trước; bổ sung asset manifest, prompt logo/banner/background, quality gate và rollout đến Officer; trạng thái chưa triển khai |
+| 30/11/2026 | Triển khai premium vertical slice EPIC 8B bằng Java/XML, asset WebP và Material Components | Nâng hierarchy/brand/trải nghiệm nhưng giữ nguyên repository, role, OTP và transaction boundary | Theo yêu cầu người dùng | App shell 5 mục, Account List destination, Splash/Login/Home/Transfer/Utilities/Security/Map/Chat/Officer đã nâng cấp; unit/lint/assemble và 6/6 connected tests đạt; còn manual authenticated/responsive/TalkBack evidence và polish nâng cao |
 
 Tiến độ tổng thể:
 

@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="tnbank_navy">#0B1F3A</color>
-    <color name="tnbank_navy_light">#294663</color>
-    <color name="tnbank_teal">#006A62</color>
-    <color name="tnbank_mint">#99F6E4</color>
-    <color name="tnbank_gold">#F4B942</color>
-    <color name="tnbank_surface">#F7F9FC</color>
-    <color name="tnbank_surface_variant">#E7EDF4</color>
+    <color name="tnbank_navy">#071C33</color>
+    <color name="tnbank_navy_light">#173A5E</color>
+    <color name="tnbank_teal">#007D72</color>
+    <color name="tnbank_teal_dark">#005E57</color>
+    <color name="tnbank_mint">#A7E8DA</color>
+    <color name="tnbank_gold">#D6A84B</color>
+    <color name="tnbank_surface">#F5F7FA</color>
+    <color name="tnbank_surface_variant">#E8EEF3</color>
+    <color name="tnbank_surface_container">#FFFFFF</color>
+    <color name="tnbank_surface_container_high">#EEF3F6</color>
+    <color name="tnbank_outline">#B7C4CF</color>
+    <color name="tnbank_outline_variant">#D9E2E9</color>
     <color name="tnbank_text">#122033</color>
     <color name="tnbank_text_secondary">#536479</color>
     <color name="tnbank_error">#BA1A1A</color>
@@ -19,4 +24,9 @@
     <color name="tnbank_on_warning_container">#261900</color>
     <color name="white">#FFFFFF</color>
     <color name="black">#000000</color>
+    <color name="tnbank_scrim">#99071C33</color>
+    <color name="tnbank_scrim_soft">#4D071C33</color>
+    <color name="tnbank_on_hero">#FFFFFF</color>
+    <color name="tnbank_on_hero_secondary">#D9F6EF</color>
+    <color name="tnbank_navigation_unselected">#657789</color>
 </resources>

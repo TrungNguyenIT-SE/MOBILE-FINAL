@@ -4,14 +4,17 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.core.content.ContextCompat;
 
-import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.di.AppContainer;
 import com.tnbank.mobile.core.model.UiState;
@@ -85,7 +88,7 @@ public final class CustomerDashboardFragment extends Fragment {
             CustomerHomeData data = state.getData();
             lastData = data;
             binding.contentGroup.setVisibility(View.VISIBLE);
-            binding.welcomeText.setText(data.getProfile().getFullName());
+            binding.welcomeText.setText(getString(R.string.home_greeting, data.getProfile().getFullName()));
             binding.customerIdText.setText(getString(R.string.customer_id_label, data.getProfile().getCustomerId()));
             binding.kycStatusText.setText(getString(R.string.kyc_status_label, data.getProfile().getKycStatus()));
             renderAccounts(data);
@@ -96,26 +99,76 @@ public final class CustomerDashboardFragment extends Fragment {
         binding.accountsContainer.removeAllViews();
         binding.emptyText.setVisibility(data.getAccounts().isEmpty() ? View.VISIBLE : View.GONE);
         NumberFormat currency = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("vi-VN"));
+        long totalBalance = 0L;
         for (BankAccount account : data.getAccounts()) {
-            MaterialButton item = new MaterialButton(requireContext(), null,
-                    com.google.android.material.R.attr.materialButtonOutlinedStyle);
-            item.setPadding(16, 16, 16, 16);
+            totalBalance += account.getBalanceMinor();
             String amount = sensitiveVisible
                     ? currency.format(account.getBalanceMinor()) : getString(R.string.masked_balance);
             String accountNumber = sensitiveVisible
                     ? account.getAccountNumber() : AccountDisplayRules.maskAccountNumber(account.getAccountNumber());
-            item.setText(getString(R.string.account_summary, account.getType(), account.getStatus(),
-                    accountNumber, amount));
-            item.setContentDescription(getString(R.string.account_accessibility_summary,
+
+            MaterialCardView card = new MaterialCardView(requireContext());
+            LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cardParams.bottomMargin = dp(12);
+            card.setLayoutParams(cardParams);
+            card.setRadius(dp(20));
+            card.setCardElevation(dp(1));
+            card.setStrokeWidth(dp(1));
+            card.setStrokeColor(ContextCompat.getColor(requireContext(), R.color.tnbank_outline_variant));
+            card.setCardBackgroundColor(ContextCompat.getColor(requireContext(), R.color.tnbank_surface_container));
+            card.setClickable(true);
+            card.setFocusable(true);
+            card.setContentDescription(getString(R.string.account_accessibility_summary,
                     account.getType(), account.getStatus(), accountNumber, amount));
-            item.setOnClickListener(ignored -> {
+
+            LinearLayout content = new LinearLayout(requireContext());
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(dp(20), dp(18), dp(20), dp(18));
+
+            TextView type = new TextView(requireContext());
+            type.setText(account.getType() + "  •  " + account.getStatus());
+            type.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_LabelLarge);
+            type.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_teal));
+            type.setTypeface(type.getTypeface(), android.graphics.Typeface.BOLD);
+            content.addView(type);
+
+            TextView balance = new TextView(requireContext());
+            balance.setText(amount);
+            balance.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_HeadlineSmall);
+            balance.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_text));
+            balance.setTypeface(balance.getTypeface(), android.graphics.Typeface.BOLD);
+            LinearLayout.LayoutParams balanceParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            balanceParams.topMargin = dp(10);
+            balance.setLayoutParams(balanceParams);
+            content.addView(balance);
+
+            TextView number = new TextView(requireContext());
+            number.setText(accountNumber);
+            number.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+            number.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_text_secondary));
+            LinearLayout.LayoutParams numberParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            numberParams.topMargin = dp(6);
+            number.setLayoutParams(numberParams);
+            content.addView(number);
+
+            card.addView(content);
+            card.setOnClickListener(ignored -> {
                 Bundle arguments = new Bundle();
                 arguments.putString("accountId", account.getId());
                 NavHostFragment.findNavController(this).navigate(
                         R.id.action_customerDashboardFragment_to_accountDetailFragment, arguments);
             });
-            binding.accountsContainer.addView(item);
+            binding.accountsContainer.addView(card);
         }
+        binding.totalBalanceText.setText(sensitiveVisible
+                ? currency.format(totalBalance) : getString(R.string.masked_balance));
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     @Override
