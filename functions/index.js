@@ -457,32 +457,31 @@ async function deleteCustomer(env, actor, uid) {
   if (!user || user.role !== "CUSTOMER") {
     throw new ApiError(404, "NOT_FOUND", "Không tìm thấy customer.");
   }
-  if (user.status === "DELETED") return {uid, status: "DELETED"};
+  if (user.status === "DELETED") {
+    await deleteAuthUser(env, uid).catch(() => undefined);
+    return {uid, status: "DELETED"};
+  }
   const accounts = await queryCollection(env, "bankAccounts", "ownerId", uid, 20);
   if (accounts.some((account) => Number(account.balanceMinor || 0) !== 0 ||
       Number(account.outstandingPrincipalMinor || 0) !== 0)) {
     throw new ApiError(409, "CUSTOMER_HAS_BALANCE",
         "Không thể xóa khi tài khoản còn số dư hoặc dư nợ.");
   }
-  await updateAuthStatus(env, uid, true);
   const now = new Date();
   const writes = [
     updateWrite(env, "users", uid, {status: "DELETED", deletedAt: now, updatedAt: now}),
     createWrite(env, "auditLogs", crypto.randomUUID(), {
-      actorId: actor.uid, action: "CUSTOMER_SOFT_DELETED", targetType: "CUSTOMER", targetId: uid,
+      actorId: actor.uid, action: "CUSTOMER_DELETED", targetType: "CUSTOMER", targetId: uid,
       beforeHash: await sha256(user.status), afterHash: await sha256("DELETED"), time: now
     })
   ];
   for (const account of accounts) {
     writes.push(updateWrite(env, "bankAccounts", account.id, {status: "CLOSED", updatedAt: now}));
   }
-  try {
-    await commitWrites(env, writes);
-  } catch (error) {
-    await updateAuthStatus(env, uid, user.status === "LOCKED").catch(() => undefined);
-    throw error;
-  }
-  await updateAuthStatus(env, uid, true, true).catch(() => undefined);
+  await commitWrites(env, writes);
+  // Financial records remain as an internal tombstone, while the identity is
+  // physically removed so login behaves exactly like an unregistered account.
+  await deleteAuthUser(env, uid);
   return {uid, status: "DELETED"};
 }
 

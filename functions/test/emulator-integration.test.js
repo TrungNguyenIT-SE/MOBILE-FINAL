@@ -617,6 +617,26 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   const storedChallenge = await adminDb.collection("authChallenges").doc(challenge.challengeId).get();
   assert.equal(storedChallenge.data().codeHash.includes(challenge.demoCode), false);
 
+  const deletedCustomer = await api("/v1/customers", "POST", officerToken, {
+    requestId: "integration-delete-customer-0001",
+    email: "deleted.customer@tnbank.test",
+    temporaryPassword: CUSTOMER_PASSWORD,
+    fullName: "Deleted Customer",
+    dateOfBirth: "2000-05-06",
+    phone: "+84915555555",
+    address: "05 Nguyen Hue, Ho Chi Minh City",
+    accountTypes: ["CHECKING"],
+    initialDepositMinor: 0
+  });
+  await api(`/v1/customers/${deletedCustomer.uid}/delete`, "DELETE", officerToken);
+  await assert.rejects(adminAuth.getUser(deletedCustomer.uid));
+  assert.equal((await adminDb.collection("users").doc(deletedCustomer.uid).get()).data().status,
+      "DELETED");
+  const deletedClient = createClient("deleted-customer-client");
+  await assert.rejects(signInWithEmailAndPassword(
+      deletedClient.auth, "deleted.customer@tnbank.test", CUSTOMER_PASSWORD));
+  await deleteApp(deletedClient.app);
+
   await api(`/v1/customers/${customerUid}/status`, "PATCH", officerToken, {status: "LOCKED"});
   await assert.rejects(getDoc(ownProfile));
   await signOut(customer.auth);

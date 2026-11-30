@@ -402,7 +402,8 @@ public final class OfficerDashboardFragment extends Fragment {
         binding.activateButton.setEnabled(enabled && status == UserStatus.LOCKED);
         binding.disableButton.setEnabled(enabled && status == UserStatus.ACTIVE);
         binding.deleteButton.setEnabled(enabled &&
-                (status == UserStatus.ACTIVE || status == UserStatus.LOCKED));
+                (status == UserStatus.ACTIVE || status == UserStatus.LOCKED ||
+                        status == UserStatus.DELETED));
     }
 
     private static String textOf(CharSequence value) {

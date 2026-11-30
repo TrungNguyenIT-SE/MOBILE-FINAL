@@ -17,7 +17,9 @@ public final class FirebaseErrorMapper {
             String code = ((FirebaseAuthException) exception).getErrorCode();
             if ("ERROR_INVALID_CREDENTIAL".equals(code) || "ERROR_WRONG_PASSWORD".equals(code)
                     || "ERROR_USER_NOT_FOUND".equals(code)) {
-                return new AppError("INVALID_CREDENTIAL", "Email hoặc mật khẩu không đúng.", code, false);
+                return new AppError("INVALID_CREDENTIAL",
+                        "Tài khoản không tồn tại hoặc thông tin đăng nhập không đúng.",
+                        code, false);
             }
             if ("ERROR_USER_DISABLED".equals(code)) {
                 return new AppError("USER_DISABLED", "Tài khoản đã bị vô hiệu hóa.", code, false);

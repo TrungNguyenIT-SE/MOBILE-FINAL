@@ -96,7 +96,7 @@
     <string name="disable_customer">Vô hiệu hóa</string>
     <string name="delete_customer">Xóa khách hàng</string>
     <string name="delete_customer_title">Xác nhận xóa khách hàng?</string>
-    <string name="delete_customer_message">Khách hàng sẽ bị xóa mềm, không thể đăng nhập lại. Chỉ thực hiện được khi mọi tài khoản có số dư và dư nợ bằng 0; lịch sử giao dịch vẫn được lưu phục vụ audit.</string>
+    <string name="delete_customer_message">Danh tính đăng nhập sẽ bị xóa và không thể khôi phục. Chỉ thực hiện được khi mọi tài khoản có số dư và dư nợ bằng 0; lịch sử giao dịch vẫn được lưu nội bộ phục vụ audit.</string>
     <string name="customer_status">Trạng thái: %1$s</string>
     <string name="officer_customer_header">%1$s • %2$s\nTrạng thái: %3$s</string>
     <string name="customer_updated">Thao tác đã hoàn tất và được ghi audit.</string>
