@@ -5,6 +5,7 @@ import android.content.res.Configuration;
 import android.view.View;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -38,6 +39,9 @@ public final class MainActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         applySystemBarInsets(binding.getRoot());
         setupCustomerNavigation();
+        // Initialize CameraX while the user navigates the app. This does not open the camera
+        // or request permission, but removes most provider startup work from the face dialog.
+        ProcessCameraProvider.getInstance(getApplicationContext());
         AppContainer.getNetworkMonitor().observeOnline().observe(this, this::renderConnectivity);
     }
 

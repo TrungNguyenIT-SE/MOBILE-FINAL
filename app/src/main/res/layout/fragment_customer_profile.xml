@@ -11,6 +11,19 @@
             <View android:layout_width="260dp" android:layout_height="260dp" android:layout_gravity="end|top"
                 android:layout_marginTop="-120dp" android:layout_marginEnd="-90dp"
                 android:background="@drawable/bg_brand_glow" android:importantForAccessibility="no" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/editProfileButton"
+                style="@style/Widget.TNBank.Button.Tonal"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_gravity="end|top"
+                android:layout_marginTop="16dp"
+                android:layout_marginEnd="16dp"
+                android:contentDescription="@string/profile_edit_action"
+                android:text=""
+                app:icon="@drawable/ic_edit"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
                 android:gravity="center" android:orientation="vertical" android:padding="20dp">
                 <TextView style="@style/TextAppearance.Material3.LabelLarge" android:layout_width="wrap_content"
@@ -86,33 +99,59 @@
                         <com.google.android.material.textfield.TextInputEditText android:id="@+id/phoneInput"
                             android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="phone" />
                     </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="12dp"
+                        android:labelFor="@id/addressProvinceInput"
+                        android:text="@string/province_city_hint"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
+
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/addressProvinceLayout"
                         style="@style/Widget.TNBank.TextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:hint="@string/province_city_hint"
+                        android:layout_marginTop="4dp"
                         app:endIconMode="dropdown_menu">
                         <com.google.android.material.textfield.MaterialAutoCompleteTextView
                             android:id="@+id/addressProvinceInput"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:hint="@string/province_city_hint"
+                            android:maxLines="1"
+                            android:minHeight="56dp"
+                            android:singleLine="true"
                             android:inputType="none" />
                     </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="12dp"
+                        android:labelFor="@id/addressWardInput"
+                        android:text="@string/ward_commune_hint"
+                        android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/addressWardLayout"
                         style="@style/Widget.TNBank.TextInputLayout"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:hint="@string/ward_commune_hint"
+                        android:layout_marginTop="4dp"
                         app:endIconMode="dropdown_menu">
                         <com.google.android.material.textfield.MaterialAutoCompleteTextView
                             android:id="@+id/addressWardInput"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:hint="@string/ward_commune_hint"
+                            android:maxLines="1"
+                            android:minHeight="56dp"
+                            android:singleLine="true"
                             android:inputType="none" />
                     </com.google.android.material.textfield.TextInputLayout>
 
@@ -132,7 +171,12 @@
                     </com.google.android.material.textfield.TextInputLayout>
                     <com.google.android.material.button.MaterialButton android:id="@+id/saveButton"
                         android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp"
-                        android:minHeight="54dp" android:text="@string/save_changes" />
+                        android:minHeight="54dp" android:text="@string/save_changes" android:visibility="gone" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/cancelEditButton"
+                        style="@style/Widget.TNBank.Button.Outlined" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                        android:minHeight="50dp" android:text="@string/cancel_edit_profile"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <com.google.android.material.button.MaterialButton android:id="@+id/backButton"
@@ -140,86 +184,17 @@
                 android:layout_height="wrap_content" android:layout_marginStart="20dp" android:layout_marginTop="16dp"
                 android:layout_marginEnd="20dp" android:text="@string/back" android:visibility="gone" />
 
-            <TextView
-                style="@style/TextAppearance.TNBank.SectionTitle"
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/settingsButton"
+                style="@style/Widget.TNBank.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="20dp"
-                android:layout_marginTop="28dp"
+                android:layout_marginTop="24dp"
                 android:layout_marginEnd="20dp"
-                android:text="@string/appearance_section_title" />
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Widget.TNBank.Card.Premium"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="12dp"
-                android:layout_marginEnd="20dp">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
-                    <TextView
-                        android:id="@+id/backgroundThemeText"
-                        style="@style/TextAppearance.Material3.BodyLarge"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/tnbank_text" />
-                    <TextView
-                        style="@style/TextAppearance.TNBank.Supporting"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="@string/background_theme_description" />
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/backgroundThemeButton"
-                        style="@style/Widget.TNBank.Button.Tonal"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:text="@string/change_background_theme" />
-                    <View android:layout_width="match_parent" android:layout_height="1dp"
-                        android:layout_marginVertical="20dp" android:background="@color/tnbank_outline_variant" />
-                    <TextView style="@style/TextAppearance.TNBank.SectionTitle"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:text="@string/smart_otp_title" />
-                    <TextView style="@style/TextAppearance.TNBank.Supporting"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp" android:text="@string/smart_otp_settings_description" />
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/smartOtpSwitch" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                        android:minHeight="48dp" android:text="@string/use_smart_otp_for_transfer" />
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.TNBank.TextInputLayout" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                        android:hint="@string/smart_otp_pin_hint" app:endIconMode="password_toggle">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/smartOtpPinInput" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:inputType="numberPassword"
-                            android:maxLength="6" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/smartOtpConfirmLayout"
-                        style="@style/Widget.TNBank.TextInputLayout" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:layout_marginTop="12dp"
-                        android:hint="@string/smart_otp_confirm_hint" app:endIconMode="password_toggle">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/smartOtpConfirmInput" android:layout_width="match_parent"
-                            android:layout_height="wrap_content" android:inputType="numberPassword"
-                            android:maxLength="6" />
-                    </com.google.android.material.textfield.TextInputLayout>
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/saveSmartOtpButton" style="@style/Widget.TNBank.Button.Tonal"
-                        android:layout_width="match_parent" android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp" android:text="@string/save_smart_otp_pin" />
-                    <TextView android:id="@+id/smartOtpStatusText" android:layout_width="match_parent"
-                        android:layout_height="wrap_content" android:layout_marginTop="8dp"
-                        android:accessibilityLiveRegion="polite" android:visibility="gone" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                android:minHeight="54dp"
+                android:text="@string/settings_title"
+                app:icon="@drawable/ic_settings" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/logoutButton"

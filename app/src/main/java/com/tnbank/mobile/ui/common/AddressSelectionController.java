@@ -30,6 +30,7 @@ public final class AddressSelectionController {
     private AdministrativeUnit selectedProvince;
     private AdministrativeUnit selectedWard;
     private String pendingAddress = "";
+    private boolean editable = true;
 
     public AddressSelectionController(Context context,
                                       TextInputLayout provinceLayout,
@@ -53,6 +54,7 @@ public final class AddressSelectionController {
         provinceInput.setAdapter(new ArrayAdapter<>(context,
                 android.R.layout.simple_dropdown_item_1line, provinces));
         provinceInput.setOnItemClickListener((parent, view, position, id) -> {
+            if (!editable) return;
             selectedProvince = (AdministrativeUnit) parent.getItemAtPosition(position);
             provinceLayout.setError(null);
             selectedWard = null;
@@ -60,14 +62,25 @@ public final class AddressSelectionController {
             loadWards(selectedProvince, "");
         });
         wardInput.setOnItemClickListener((parent, view, position, id) -> {
+            if (!editable) return;
             selectedWard = (AdministrativeUnit) parent.getItemAtPosition(position);
             wardLayout.setError(null);
         });
-        provinceInput.setOnClickListener(ignored -> provinceInput.showDropDown());
+        provinceInput.setOnClickListener(ignored -> {
+            if (editable) provinceInput.showDropDown();
+        });
         wardInput.setOnClickListener(ignored -> {
+            if (!editable) return;
             if (selectedProvince == null) provinceLayout.setError(context.getString(R.string.select_province_first));
             else wardInput.showDropDown();
         });
+    }
+
+    public void setEditable(boolean value) {
+        editable = value;
+        provinceInput.setEnabled(value);
+        wardInput.setEnabled(value);
+        detailInput.setEnabled(value);
     }
 
     public void setAddress(String address) {
@@ -96,14 +109,14 @@ public final class AddressSelectionController {
                 wards = value;
                 wardInput.setAdapter(new ArrayAdapter<>(context,
                         android.R.layout.simple_dropdown_item_1line, wards));
-                wardInput.setEnabled(true);
+                wardInput.setEnabled(editable);
                 wardLayout.setHelperText(null);
                 restoreWard(addressToRestore);
             }
 
             @Override public void onError(AppError error) {
                 wards = new ArrayList<>();
-                wardInput.setEnabled(true);
+                wardInput.setEnabled(editable);
                 wardLayout.setHelperText(null);
                 wardLayout.setError(error.getUserMessage());
             }

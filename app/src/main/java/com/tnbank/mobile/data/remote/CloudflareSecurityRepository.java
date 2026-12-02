@@ -2,13 +2,12 @@ package com.tnbank.mobile.data.remote;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.tnbank.mobile.core.model.AppError;
 import com.tnbank.mobile.core.model.ResultCallback;
+import com.tnbank.mobile.core.security.KycImageProcessor;
 import com.tnbank.mobile.domain.model.KycSubmission;
 import com.tnbank.mobile.domain.model.OtpChallenge;
 import com.tnbank.mobile.domain.model.SmartOtpStatus;
@@ -273,35 +272,7 @@ public final class CloudflareSecurityRepository implements SecurityRepository {
     }
 
     private static byte[] prepareKycImage(File image) throws IOException {
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(image.getAbsolutePath(), bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw new IOException("Invalid camera image");
-        int sampleSize = 1;
-        while (bounds.outWidth / sampleSize > 1600 || bounds.outHeight / sampleSize > 1600) {
-            sampleSize *= 2;
-        }
-        BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inSampleSize = sampleSize;
-        Bitmap bitmap = BitmapFactory.decodeFile(image.getAbsolutePath(), options);
-        if (bitmap == null) throw new IOException("Cannot decode camera image");
-        try {
-            int quality = 85;
-            byte[] result;
-            do {
-                try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-                    if (!bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)) {
-                        throw new IOException("Cannot compress camera image");
-                    }
-                    result = output.toByteArray();
-                }
-                quality -= 10;
-            } while (result.length > 1_500_000 && quality >= 45);
-            if (result.length > 2_000_000) throw new IOException("Compressed image is too large");
-            return result;
-        } finally {
-            bitmap.recycle();
-        }
+        return KycImageProcessor.prepareJpeg(image);
     }
 
     private <T> void deliverSuccess(ResultCallback<T> callback, T value) {

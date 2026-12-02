@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  DEMO_INTERBANK_DIRECTORY,
   hmacHex,
   maskAccountNumber,
   safeEqualHex,
@@ -9,6 +10,13 @@ import {
   validateTransferInput,
   validateWebhookTimestamp,
 } from "../transaction-management.js";
+
+test("linked interbank demo directory covers major Vietnamese banks", () => {
+  for (const code of ["VCB", "BIDV", "ACB", "CTG", "MB", "TCB", "VPB", "TPB",
+    "STB", "HDB", "VIB", "SHB", "MSB", "OCB", "SEAB"]) {
+    assert.equal(Object.keys(DEMO_INTERBANK_DIRECTORY).some((key) => key.startsWith(`${code}:`)), true);
+  }
+});
 
 test("transfer validation normalizes fields and applies limits", () => {
   const value = validateTransferInput({requestId: "transfer-request-0001", kind: "interbank",

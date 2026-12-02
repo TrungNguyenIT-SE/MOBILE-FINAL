@@ -14,6 +14,8 @@ import com.tnbank.mobile.domain.model.UserStatus;
 import com.tnbank.mobile.domain.repository.OfficerRepository;
 
 import java.util.Map;
+import java.util.List;
+import java.io.File;
 
 public final class OfficerDashboardViewModel extends ViewModel {
     private final OfficerRepository repository = AppContainer.getOfficerRepository();
@@ -28,9 +30,11 @@ public final class OfficerDashboardViewModel extends ViewModel {
     public LiveData<UiState<CustomerOverview>> getCustomerState() { return customerState; }
     public LiveData<UiState<Boolean>> getMutationState() { return mutationState; }
 
-    public void createCustomer(Map<String, Object> input) {
+    public void createCustomer(Map<String, Object> input, File cccdFront, File cccdBack,
+                               List<Double> faceEmbedding) {
         createState.setValue(UiState.loading());
-        repository.createCustomer(input, new ResultCallback<Map<String, Object>>() {
+        repository.createCustomer(input, cccdFront, cccdBack, faceEmbedding,
+                new ResultCallback<Map<String, Object>>() {
             @Override public void onSuccess(@NonNull Map<String, Object> value) {
                 createState.postValue(UiState.success(value));
             }
@@ -38,7 +42,7 @@ public final class OfficerDashboardViewModel extends ViewModel {
             @Override public void onError(@NonNull AppError error) {
                 createState.postValue(UiState.error(error));
             }
-        });
+                });
     }
 
     public void search(String query) {

@@ -244,6 +244,15 @@ public final class AccountDetailFragment extends Fragment {
                 party.setLayoutParams(partyParams);
                 content.addView(party);
             }
+            if (!transaction.getNote().isEmpty()) {
+                TextView note = historyText(getString(R.string.transaction_note,
+                        transaction.getNote()), 13, R.color.tnbank_text, false);
+                LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                noteParams.topMargin = dp(6);
+                note.setLayoutParams(noteParams);
+                content.addView(note);
+            }
             LinearLayout footer = new LinearLayout(requireContext());
             footer.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(

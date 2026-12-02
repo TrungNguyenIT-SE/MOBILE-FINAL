@@ -66,6 +66,8 @@ test("guest is denied", async () => {
 
 test("customer can read self but cannot read another customer", async () => {
   const db = customerDb("customer-a");
+  await assertSucceeds(getDoc(doc(db, "users/customer-a")));
+  await assertFails(getDoc(doc(db, "users/customer-b")));
   await assertSucceeds(getDoc(doc(db, "customerProfiles/customer-a")));
   await assertFails(getDoc(doc(db, "customerProfiles/customer-b")));
 });
@@ -104,7 +106,9 @@ test("customer awaiting initial password change cannot access profile data", asy
   await environment.withSecurityRulesDisabled(async (context) => {
     await updateDoc(doc(context.firestore(), "users/customer-a"), {mustChangePassword: true});
   });
-  await assertFails(getDoc(doc(customerDb("customer-a"), "customerProfiles/customer-a")));
+  const db = customerDb("customer-a");
+  await assertSucceeds(getDoc(doc(db, "users/customer-a")));
+  await assertFails(getDoc(doc(db, "customerProfiles/customer-a")));
 });
 
 test("eKYC and OTP internal collections are denied to every client role", async () => {
@@ -116,6 +120,12 @@ test("eKYC and OTP internal collections are denied to every client role", async 
     "challengeConsumptions/challenge-a",
     "otpRateLimits/customer-a",
     "smartOtpCredentials/customer-a",
+    "biometricCredentials/key-a",
+    "biometricChallenges/challenge-biometric-a",
+    "transferOtpProofs/proof-a",
+    "faceVerifications/proof-a",
+    "faceTemplates/customer-a",
+    "kycEnrollments/enrollment-a",
     "transactions/transaction-a",
     "ledgerEntries/entry-a",
     "savingsPolicies/policy-a",

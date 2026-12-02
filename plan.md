@@ -173,7 +173,7 @@ Biện pháp: dùng bảng tự chấm độc lập trong mục 18 của tài li
 
 - Tích hợp thực với Firebase, MapLibre/OpenStreetMap + route service và một payment sandbox.
 - Các nhà cung cấp điện, nước, viễn thông, chuyến bay, phim và khách sạn có thể dùng catalog demo trong database, nhưng quy trình đặt/thanh toán phải chạy end-to-end.
-- eKYC tối thiểu phải có capture/upload, officer review và trạng thái duyệt. Nếu dùng face matching tự động, phải tách thành một dịch vụ server-side và nêu rõ giới hạn trong báo cáo.
+- eKYC được thực hiện ngay trong luồng Officer mở khách hàng: chụp đủ hai mặt CCCD, khách hàng trực tiếp hoàn thành active-liveness và tạo mẫu khuôn mặt 128 chiều bằng MobileFaceNet trên thiết bị. Chỉ khi phiên eKYC đủ ba điều kiện mới được tạo Firebase Auth, hồ sơ và các tài khoản được yêu cầu. Ảnh CCCD lưu private trong Workers KV; face template lưu server-only trong Firestore. Giao dịch từ `10.000.000 VND` bắt buộc OTP trước, sau đó active-liveness, đối chiếu mẫu khuôn mặt và chữ ký `BIOMETRIC_STRONG` bằng khóa P-256 Android Keystore. Đây là face matching phục vụ đồ án/demo, không tuyên bố đạt chuẩn Face ID hoặc chống giả mạo cấp ngân hàng thương mại.
 - Chatbot không được tự thực hiện giao dịch. Chatbot chỉ giải đáp, truy xuất dữ liệu được phép và điều hướng. Giao dịch vẫn phải qua màn hình xác nhận và 2FA.
 
 ### 4.3. Nguyên tắc thực hiện
@@ -325,7 +325,7 @@ com.team.mobilebanking
 | Xem/sửa hồ sơ của chính mình |  | ✓ | ✓ |
 | Tạo hồ sơ customer |  |  | ✓ |
 | Sửa hồ sơ customer |  |  | ✓, có audit |
-| Duyệt eKYC |  |  | ✓ |
+| Thu thập/kiểm tra eKYC khi mở khách hàng |  | Khách hàng trực tiếp quét mặt | ✓, Officer thao tác mở hồ sơ |
 | Xem tài khoản của mình |  | ✓ | Theo nghiệp vụ |
 | Xem tài khoản customer bất kỳ |  |  | ✓, giới hạn + audit |
 | Tạo giao dịch |  | ✓ | Chỉ khi nghiệp vụ cho phép |
@@ -430,23 +430,23 @@ Kết quả, ma trận acceptance và các blocker để đạt Definition of Do
 
 ### EPIC 2 - eKYC, sinh trắc và 2FA
 
-- [-] Màn hình giải thích/consent trước khi thu thập ảnh đã triển khai; chờ evidence cloud/device.
-- [-] Xin camera permission đúng thời điểm đã triển khai; chờ test deny/allow thủ công.
-- [-] Chụp khuôn mặt, xem lại, nén JPEG tối đa khoảng 2 MB và upload đã build; integration upload đạt với KV-memory, chờ Android cloud UI evidence.
-- [-] File dùng Workers KV Free private binding riêng ba môi trường, metadata/trạng thái ở Firestore và không có public URL; Worker + remote KV put/get/delete 3/3 đạt, chờ cloud eKYC smoke có customer.
-- [-] Officer approve/reject/request resubmission qua Worker có audit; integration resubmission → approve đạt.
-- [-] Customer hiển thị lý do reject/resubmission; integration xác nhận lý do được trả đúng.
+- [x] Luồng mở khách hàng của Officer bắt buộc có đủ mặt trước/mặt sau CCCD (chụp bằng camera hoặc chọn ảnh JPG/PNG từ thư viện để demo trên điện thoại/AVD). ML Kit OCR kiểm tra cấu trúc CCCD Việt Nam, đúng mặt trước/sau và chân dung ở mặt trước ngay trên thiết bị; ảnh thường, nhầm mặt hoặc không đọc được bị chặn trước bước quét mặt. Khách hàng phải hoàn thành đăng ký khuôn mặt trước khi nút tạo khách hàng có hiệu lực.
+- [-] Xin camera permission đúng thời điểm cho chụp CCCD và active-liveness đã triển khai; chọn ảnh dùng trình chọn ảnh hệ thống/document provider nên không xin quyền đọc toàn bộ thư viện. Preview camera trước của liveness được hiệu chỉnh không phản chiếu trái/phải; chờ evidence deny/allow và webcam trên AVD/thiết bị thật.
+- [x] Hai ảnh CCCD được kiểm tra MIME/magic bytes/kích thước, upload vào Workers KV private theo phiên eKYC; Firestore chỉ lưu private key/metadata và không tạo public URL.
+- [x] MobileFaceNet chạy on-device tạo embedding 128 chiều đã chuẩn hóa; Worker chỉ chấp nhận phiên cùng Officer, chưa hết hạn, đủ hai ảnh và mẫu hợp lệ, sau đó consume phiên trong lúc tạo khách hàng.
+- [x] Hồ sơ khách hàng mới có eKYC `APPROVED` và `faceTemplates/{uid}` server-only ngay khi tạo thành công; khách hàng không cần tự nộp lại eKYC sau lần đăng nhập đầu tiên.
 - [x] Ngưỡng giao dịch giá trị cao `HIGH_VALUE_THRESHOLD_MINOR=10000000` nằm trong config backend theo environment.
-- [x] Android BiometricPrompt step-up đã có; face proof server-side gắn transfer ID, TTL và owner đã đạt integration EPIC 4.
+- [-] Android BiometricPrompt đã siết `BIOMETRIC_STRONG`; private key P-256 trong Android Keystore yêu cầu xác thực mỗi lần, server challenge gắn owner/transfer/OTP-proof/TTL và chữ ký đã đạt integration. Còn smoke test trên thiết bị thật có sinh trắc Class 3; AVD chỉ mô phỏng kết quả.
+- [-] Active-liveness cho giao dịch cao dùng CameraX + ML Kit: ưu tiên camera trước và tự fallback sang camera sau/webcam khi AVD không khai báo camera trước; preview được hiệu chỉnh không phản chiếu. Luồng yêu cầu duy nhất một khuôn mặt, tracking ID, khoảng cách tối thiểu, thử thách ngẫu nhiên trái/phải/lên/xuống, trở về chính diện giữa các bước và timeout. Frame cuối tạo MobileFaceNet embedding; Worker so cosine similarity với mẫu eKYC bằng ngưỡng cấu hình `FACE_MATCH_THRESHOLD=0.72`. Còn webcam AVD và thiết bị thật smoke evidence.
 - [x] Chuyển tiền có hai nhánh xác thực bắt buộc: khi Smart OTP tắt/chưa cài thì gửi và nhập SMS OTP; khi Smart OTP bật thì nhập PIN 6 số để tạo mã Smart OTP ngay trong app, không chờ SMS. PIN chỉ lưu dạng HMAC có salt + pepper phía Worker, so sánh constant-time, khóa 15 phút sau 5 lần sai; cả hai loại OTP đều có TTL, attempt limit, binding transfer và chống replay. SMS hiện dùng delivery mô phỏng trong môi trường Spark/demo cho tới khi có nhà cung cấp SMS production.
-- [-] Màn hình OTP sandbox đã có; backend enforce resend cooldown/timeout/lockout, chờ manual UI/cloud evidence.
-- [x] Chỉ commit giao dịch sau khi challenge đúng, chưa hết hạn, gắn đúng transfer ID và chưa dùng.
+- [x] Luồng giao dịch cao được tách thành năm màn: người nhận → số tiền/nội dung → Smart OTP/SMS OTP → quét khuôn mặt → biên lai. Backend chỉ cho tạo biometric challenge sau khi đã phát hành OTP proof hợp lệ.
+- [x] Chỉ commit giao dịch cao khi OTP proof và face proof cùng owner/transfer, chưa hết hạn, chưa dùng và được consume nguyên tử cùng balance/ledger.
 
 Acceptance:
 
 - [x] OTP sai/hết hạn/đã dùng bị từ chối; OTP sai không tạo transaction/ledger.
 - [x] Bấm submit/commit nhiều lần chỉ tạo một transaction và trả lại cùng receipt.
-- [x] Transaction nhỏ qua OTP và transaction cao qua thêm face verification đã đạt integration.
+- [x] Transaction nhỏ qua OTP; transaction từ 10 triệu xác thực OTP trước rồi mới face matching + strong-biometric challenge/signature. OTP proof và face proof chỉ dùng một lần, được ràng buộc với nhau và consume cùng Firestore transaction.
 - [-] Ảnh eKYC chỉ đọc qua Worker authorization/KV binding, không sinh public URL; guest/cross-customer integration bị từ chối và cloud unauth 3/3 trả 401, chờ authenticated cloud UI evidence.
 
 Kết quả, giới hạn và blocker để đạt Definition of Done: `docs/EPIC2_VERIFICATION.md`.
@@ -648,14 +648,14 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 
 - [x] Account List là destination riêng; Account Detail có hero và section riêng cho checking, saving, mortgage cùng CTA phù hợp.
 - [-] Transaction history có filter và premium rows; còn filter chip, group theo ngày và share receipt an toàn.
-- [x] Transfer trình bày theo 3 bước: người nhận -> số tiền/nội dung -> confirmation/OTP/high-value proof -> receipt; backend flow không đổi.
+- [x] Transfer trình bày theo 5 bước: người nhận → số tiền/nội dung → Smart OTP/SMS OTP → quét khuôn mặt khi từ 10 triệu → receipt. OTP và face là hai card/màn riêng, không còn hiển thị chồng trong cùng form.
 - [-] Đã giữ account mask, validation, beneficiary và ngân hàng nhận; còn money formatter trực tiếp, hiển thị phí và status chip chuyên biệt.
 - [-] Receipt giữ reference/time/status bằng text; còn icon trạng thái, chuẩn hóa toàn bộ timestamp `dd/MM/yyyy HH:mm` và CTA share.
 
 **Pha 4 - Utilities, eKYC/security, Map và AI assistant**
 
 - [-] Utilities có banner artwork-only 148dp, phần mô tả tách khỏi ảnh nên không còn chữ chồng lên icon; nhóm dịch vụ, source/quote/OTP/receipt/history rõ; còn favorites/recent/search catalog.
-- [x] eKYC/2FA có 3 step card, consent, capture/review, biometric, OTP và status/error state dễ quét.
+- [x] Officer Create Customer có eKYC bắt buộc gồm hai preview CCCD và đăng ký active-liveness; Transfer có OTP và face matching ở hai bước riêng với status/error state dễ quét.
 - [-] MapLibre có premium header/full-height card, OpenFreeMap vector primary → CARTO raster fallback, timeout/retry riêng, camera theo tọa độ thật do thiết bị cung cấp và chỉ dùng tham chiếu TP.HCM khi không lấy được location; nếu ngoài bán kính 120 km thì giữ nguyên vị trí, thông báo ngoài khu vực và khóa route thay vì âm thầm thay tọa độ. Offline branch seed và route ước tính vẫn có; marker người dùng dạng tâm tròn navy/teal, marker chi nhánh dạng ghim vàng có biểu tượng ngân hàng, kèm chú giải trên bản đồ; còn bottom sheet chi tiết chi nhánh và manual evidence cho bộ marker/location mới.
 - [x] Chat dùng assistant avatar, suggestion chips có hành động, nhãn `Bạn`/`TNBANK Assistant` tách khỏi bubble, bubble rõ vai trò, không hiển thị provider nội bộ và không tạo CTA khi deep-link/label là `null`; vẫn giữ loading/error và deep-link card hợp lệ.
 - [x] Profile đã có branded identity hero, avatar initials, identity/contact cards và nút đăng xuất kèm hộp thoại xác nhận; logout của customer đã được gỡ khỏi Dashboard và gom đúng vào Profile. Security đã chia step card; session-management UI nâng cao là phần polish tùy chọn.
@@ -761,8 +761,8 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [ ] Class diagram cho model/domain/repository quan trọng.
 - [ ] ERD/logical database diagram.
 - [ ] Sequence: login/session.
-- [ ] Sequence: eKYC submit/review.
-- [ ] Sequence: transfer + OTP + atomic ledger.
+- [ ] Sequence: Officer tạo customer + CCCD + face enrollment + consume phiên eKYC.
+- [ ] Sequence: transfer + OTP proof + face matching + atomic ledger.
 - [ ] Sequence: payment provider callback.
 - [ ] Sequence: chatbot intent -> deep link.
 - [ ] Activity/state diagram cho transaction lifecycle.
@@ -796,7 +796,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 
 - [x] Auth -> role -> dashboard bằng Android connected tests + Firebase/Worker emulator flow.
 - [x] Officer create customer -> customer login bằng emulator integration và live cloud officer smoke.
-- [x] KYC upload -> officer review/resubmission/approve -> customer status bằng emulator integration.
+- [x] Officer upload hai mặt CCCD + đăng ký face template -> tạo customer/eKYC `APPROVED` -> consume phiên onboarding bằng emulator integration.
 - [x] Transfer -> OTP -> ledger -> history -> receipt, gồm commit concurrent/idempotent.
 - [x] Payment initiation -> signed callback -> order result, gồm fake signature/replay/reversal.
 - [x] Firestore Security Rules đạt emulator và cloud anonymous-deny `403` 3/3; KV private-access/API authorization đạt guest/cross-customer integration. Authenticated UI cloud evidence được theo dõi riêng ở manual regression.
@@ -883,7 +883,7 @@ Mỗi test case quan trọng lưu:
 ### Tuần 3 - Security, eKYC, 2FA và giao dịch cốt lõi
 
 - [x] Camera/upload/review/status eKYC đã có code + emulator integration; còn device/cloud recording.
-- [-] High-value face proof đã enforce TTL/presence; cần thiết bị thật và xác nhận mức “verification” với giảng viên.
+- [-] High-value biometric proof đã enforce Class 3, chữ ký P-256, owner/transfer binding, TTL và one-time consumption; cần thiết bị thật và xác nhận mức “verification” với giảng viên.
 - [x] OTP challenge, expiry, attempt limit, cooldown, replay protection và confirmation.
 - [x] Deposit/withdraw, internal transfer và interbank transfer.
 - [x] Atomic balance, double-entry ledger, idempotency và receipt/history.
@@ -1124,7 +1124,7 @@ Khi triển khai, mở rộng bảng này đến từng acceptance criterion; kh
 | Scope quá lớn | Cao | Cao | P0 trước, vertical slice, weekly demo | Nếu trễ >1 tuần: giảm polish phụ, không cắt requirement |
 | OTP/SMS tốn phí hoặc quota | Trung bình | Cao | Test provider/emulator, abstraction | Dùng OTP test account được ghi rõ khi demo |
 | Payment callback khó cấu hình | Trung bình | Cao | Tích hợp sớm tuần 5 hoặc trước | Sandbox/mock signed callback có audit |
-| Face matching/eKYC phức tạp | Cao | Cao | Chốt sớm phương án server-side matching hoặc officer-assisted verification; luôn lưu reference ảnh đã duyệt | Nếu automatic matching không ổn định, dùng officer-assisted flow nhưng high-value transaction vẫn phải có bước selfie đối chiếu |
+| Face matching/eKYC phức tạp | Cao | Cao | Officer-assisted enrollment, MobileFaceNet descriptor server-only, active-liveness và cosine threshold cấu hình; kiểm thử mismatch/replay | Nếu model không ổn định trên thiết bị thật, giữ officer-assisted review và không tuyên bố chuẩn sinh trắc ngân hàng |
 | Tile/route provider quota hoặc mất mạng | Trung bình | Trung bình | MapLibre adapter, attribution, cache theo policy, Valhalla retry | Video fallback, dữ liệu branch cục bộ; production dùng tile/route provider có SLA hoặc self-host |
 | Groq hết quota/rate limit hoặc gián đoạn | Cao trong gói giới hạn | Trung bình | Groq primary, quota header, timeout, circuit breaker và Cloudflare Workers AI adapter | Chuyển Cloudflare cho lỗi được phép; probe và quay lại Groq sau reset |
 | Cloudflare Workers AI cũng hết quota/lỗi | Thấp-Trung bình | Trung bình | Theo dõi usage, model config và timeout riêng | Trả FAQ/rule-based response, không crash và không cho phép giao dịch qua chat |
@@ -1358,6 +1358,11 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 30/11/2026 | Thay basemap lỗi DNS bằng OpenFreeMap vector primary → CARTO raster fallback | `tile.openstreetmap.org` trả NXDOMAIN trên cả Windows và AVD dù Internet/DNS khác vẫn hoạt động, nên MapLibre chỉ render background + marker | Host/AVD DNS, HTTP probe, MapLibre native log và screenshot người dùng | Hai provider không key đã probe HTTP 200; thêm timeout, automatic failover, lỗi/retry riêng; authenticated AVD log xác nhận style/sprite/font/vector tile HTTP 200 và screenshot có đường/nhãn TP.HCM |
 | 30/11/2026 | Polish Map/Bottom navigation/Chat/Utilities theo phản hồi trực quan | Marker cùng màu khó phân biệt, bottom bar chật, provider/role lẫn vào nội dung chat, banner tiện ích bị chữ đè | Theo phản hồi và screenshot của người dùng | Hai marker khác hình/màu + legend; bottom bar chốt 80dp sau khi loại padding gây cắt; mã khách hàng/eKYC thành hai card và Việt hóa status; location thiết bị không còn bị ép về TP.HCM; speaker label tách bubble, ẩn provider/CTA `null`, banner artwork-only; unit/lint/assemble và connected tests 6/6 đạt |
 | 30/11/2026 | Chuẩn hóa feedback form và lỗi nghiệp vụ | Chữ đỏ rời rạc khó quét, không phân biệt lỗi/cảnh báo/thành công/thông tin | Theo yêu cầu người dùng | `FeedbackRenderer` và bộ banner semantic có icon/title/body/accessibility đã áp dụng cho sai mật khẩu, thiếu số dư, validation, OTP/eKYC, account/history, map/chat và officer; unit/lint/assemble đạt, connected test chờ mở lại AVD |
+| 01/12/2026 | Thay face-proof demo bằng xác thực sinh trắc mạnh có chữ ký | Camera selfie bất kỳ trước đây bị backend gán `MATCHED_DEMO`, không có liveness/matching/cryptographic attestation và không tương đương Face ID | Rà soát bảo mật theo yêu cầu người dùng | Bỏ upload ảnh giao dịch; dùng `BIOMETRIC_STRONG`, Android Keystore P-256, challenge nonce 2 phút, server verify ECDSA và proof 5 phút consume một lần. Android compile/unit, Worker 42 unit + lint và emulator integration đạt; còn physical-device Class 3 smoke test |
+| 02/12/2026 | Bắt buộc eKYC khi Officer mở khách hàng và tách OTP → face cho giao dịch cao | Đề yêu cầu Officer hỗ trợ khách hàng cung cấp sinh trắc; luồng cũ cho customer tự submit sau khi tài khoản đã tồn tại và UI OTP/face nằm chung một form | Đối chiếu lại `FinalProject_2026_2027.pdf` và yêu cầu người dùng | Tạo phiên onboarding gồm hai mặt CCCD + MobileFaceNet template; chỉ tạo customer khi phiên `READY`. Giao dịch từ 10 triệu phát hành OTP proof trước, sau đó face match + strong biometric, consume hai proof nguyên tử. Android 8/8 instrumentation, unit/lint/assemble, Worker 42/42, Rules 8/8 và integration 1/1 đạt |
+| 02/12/2026 | Thêm quét chuyển động khuôn mặt trước xác thực giao dịch | Cần demo trực quan bằng webcam laptop/AVD như luồng face-liveness, nhưng không được hạ thấp bảo mật thành camera-only | Theo yêu cầu người dùng | CameraX + ML Kit phân tích on-device, thử thách ngẫu nhiên trái/phải/lên/xuống với center gate, tracking, stable-frame và timeout; không lưu/gửi video, sau khi qua vẫn dùng Class 3 + Keystore signature. Chờ AVD webcam/physical-device evidence |
+| 02/12/2026 | Bổ sung chọn ảnh CCCD từ thư viện và sửa preview selfie bị phản chiếu | Cần demo eKYC thuận tiện trên điện thoại/AVD và hiển thị đúng bên trái/phải của người dùng | Theo yêu cầu người dùng | Mỗi mặt CCCD hỗ trợ chụp hoặc chọn `image/*`, sao chép an toàn vào cache riêng, giới hạn 20 MB trước pipeline chuẩn hóa; camera liveness vẫn dùng camera trước nhưng đảo riêng lớp preview, không thay đổi frame ML Kit. Android unit/lint/assemble đạt |
+| 02/12/2026 | Sửa CameraX trên AVD một camera và kiểm tra nội dung ảnh CCCD | AVD `Resizable_Experimental` chỉ công bố camera `BACK`, webcam host vẫn mirror; kiểm tra cũ chỉ xác nhận file ảnh nên có thể chọn ảnh không phải CCCD | Theo lỗi và ảnh minh họa của người dùng | CameraX được prewarm, ưu tiên front rồi fallback back/webcam, hiệu chỉnh mirror riêng cho emulator, có loading overlay và chỉ tính timeout khi preview `STREAMING`; OCR bundled + face detection kiểm tra đúng mặt/các trường CCCD offline trước face enrollment. Unit 23/23, instrumentation 8/8, lint và assemble đạt |
 | 30/11/2026 | Tái cấu trúc Officer workspace và password-reset UX | Officer cũ hiển thị toàn bộ form dài cùng lúc; dialog reset password mặc định không đồng bộ brand | Theo yêu cầu người dùng | Officer có banner + lưới 4 thẻ icon, form contextual đóng/mở và giữ state khi rotate; reset dialog dùng logo/copy/privacy/validation TNBANK, Firebase email ưu tiên `vi`, có checklist branding template theo từng môi trường; unit/lint/assemble đạt |
 | 01/12/2026 | Đồng bộ số dư tức thời, chuẩn hóa lịch sử và kiểm chứng transfer hai đầu | UI tiện ích bỏ qua số dư receipt, append trùng order và spinner không refresh khi số account không đổi; lịch sử cũ là text thô | Theo phản hồi người dùng | Local balance update + authoritative reload, upsert/dedupe `orderId`, receipt/history card và metadata direction/counterparty; integration tra cứu đúng/sai account, source debit, destination credit, utility balance và unique history đạt |
 | 01/12/2026 | Chuẩn hóa địa chỉ hai cấp, mở account theo yêu cầu và khoản nộp ban đầu tại quầy | Đề chỉ quy định ba loại account có thể có, không bắt buộc mỗi customer sở hữu cả ba; Việt Nam không còn cấp huyện từ 01/07/2025 | Đối chiếu PDF, Marking.xlsx và phản hồi người dùng | Customer/Officer dùng chung Tỉnh/Thành phố → Phường/Xã/Đặc khu; Officer chọn account cần mở, tiền mặt ban đầu tạo transaction + double-entry ledger + audit; Customer vẫn giữ `Nạp tiền tại quầy` |

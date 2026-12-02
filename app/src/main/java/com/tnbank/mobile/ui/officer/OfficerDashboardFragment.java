@@ -1,6 +1,9 @@
 package com.tnbank.mobile.ui.officer;
 
+import android.Manifest;
 import android.app.DatePickerDialog;
+import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Patterns;
 import android.view.LayoutInflater;
@@ -9,6 +12,10 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
@@ -16,8 +23,10 @@ import androidx.navigation.fragment.NavHostFragment;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.tnbank.mobile.R;
+import com.tnbank.mobile.BuildConfig;
 import com.tnbank.mobile.core.di.AppContainer;
 import com.tnbank.mobile.core.model.UiState;
+import com.tnbank.mobile.core.security.CccdImageValidator;
 import com.tnbank.mobile.databinding.FragmentOfficerDashboardBinding;
 import com.tnbank.mobile.domain.customer.CustomerInputRules;
 import com.tnbank.mobile.domain.model.BankAccount;
@@ -29,7 +38,12 @@ import com.tnbank.mobile.domain.model.UserStatus;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 import com.tnbank.mobile.ui.common.AddressSelectionController;
 import com.tnbank.mobile.ui.common.FeedbackRenderer;
+import com.tnbank.mobile.ui.security.FaceLivenessDialogFragment;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.HashMap;
@@ -43,12 +57,64 @@ public final class OfficerDashboardFragment extends Fragment {
     private static final String SECTION_NONE = "NONE";
     private static final String SECTION_CREATE = "CREATE";
     private static final String SECTION_SEARCH = "SEARCH";
+    private static final String STATE_KYC_ID = "officer_kyc_enrollment_id";
+    private static final String STATE_CCCD_FRONT = "officer_cccd_front";
+    private static final String STATE_CCCD_BACK = "officer_cccd_back";
+    private static final String STATE_CCCD_FRONT_VALID = "officer_cccd_front_valid";
+    private static final String STATE_CCCD_BACK_VALID = "officer_cccd_back_valid";
+    private static final String STATE_FACE_EMBEDDING = "officer_face_embedding";
     private FragmentOfficerDashboardBinding binding;
     private OfficerDashboardViewModel viewModel;
     private CustomerOverview selectedCustomer;
     private AddressSelectionController createAddressController;
     private AddressSelectionController editAddressController;
     private String activeSection = SECTION_NONE;
+    private String kycEnrollmentId = UUID.randomUUID().toString();
+    private File cccdFrontFile;
+    private File cccdBackFile;
+    private float[] customerFaceEmbedding;
+    private boolean cccdFrontValidated;
+    private boolean cccdBackValidated;
+    private boolean validatingFront;
+    private boolean validatingBack;
+    private int frontValidationGeneration;
+    private int backValidationGeneration;
+    private boolean captureFront;
+    private boolean galleryFront;
+    private boolean pendingFaceEnrollment;
+    private File pendingCameraFile;
+
+    private final ActivityResultLauncher<String> cameraPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+                if (!granted || binding == null) {
+                    if (binding != null) FeedbackRenderer.warning(binding.createStatusText,
+                            R.string.camera_permission_denied);
+                    return;
+                }
+                if (pendingFaceEnrollment) showFaceEnrollment();
+                else launchDocumentCamera();
+            });
+
+    private final ActivityResultLauncher<Uri> documentCameraLauncher =
+            registerForActivityResult(new ActivityResultContracts.TakePicture(), success -> {
+                if (binding == null) return;
+                File captured = pendingCameraFile;
+                pendingCameraFile = null;
+                if (!success || captured == null || !captured.isFile() || captured.length() == 0) {
+                    if (captured != null && captured.isFile()) captured.delete();
+                    FeedbackRenderer.error(binding.createStatusText, R.string.kyc_capture_failed);
+                    return;
+                }
+                customerFaceEmbedding = null;
+                replaceDocumentFile(captured, captureFront);
+                validateDocument(captured, captureFront);
+            });
+
+    private final ActivityResultLauncher<String> documentGalleryLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
+                if (uri == null || binding == null) return;
+                importDocumentFromGallery(uri, galleryFront);
+            });
 
     @Nullable
     @Override
@@ -72,8 +138,27 @@ public final class OfficerDashboardFragment extends Fragment {
                 binding.editAddressDetailLayout, binding.editAddressDetailInput);
         if (state != null) {
             activeSection = state.getString(STATE_ACTIVE_SECTION, SECTION_NONE);
+            kycEnrollmentId = state.getString(STATE_KYC_ID, kycEnrollmentId);
+            String front = state.getString(STATE_CCCD_FRONT, "");
+            String back = state.getString(STATE_CCCD_BACK, "");
+            if (!front.isEmpty()) cccdFrontFile = new File(front);
+            if (!back.isEmpty()) cccdBackFile = new File(back);
+            cccdFrontValidated = state.getBoolean(STATE_CCCD_FRONT_VALID, false);
+            cccdBackValidated = state.getBoolean(STATE_CCCD_BACK_VALID, false);
+            customerFaceEmbedding = state.getFloatArray(STATE_FACE_EMBEDDING);
         }
+        getParentFragmentManager().setFragmentResultListener(
+                FaceLivenessDialogFragment.RESULT_KEY, getViewLifecycleOwner(), (key, result) -> {
+                    float[] embedding = result.getFloatArray(
+                            FaceLivenessDialogFragment.RESULT_EMBEDDING);
+                    if (result.getBoolean(FaceLivenessDialogFragment.RESULT_PASSED, false) &&
+                            embedding != null && embedding.length == 128) {
+                        customerFaceEmbedding = embedding;
+                        updateKycEnrollmentStatus();
+                    }
+                });
         bindActions();
+        restoreKycPreviews();
         applyActiveSection(false);
         observeState();
     }
@@ -86,6 +171,11 @@ public final class OfficerDashboardFragment extends Fragment {
         binding.closeCreateFormButton.setOnClickListener(ignored -> showSection(SECTION_NONE));
         binding.closeSearchFormButton.setOnClickListener(ignored -> showSection(SECTION_NONE));
         binding.createButton.setOnClickListener(ignored -> createCustomer());
+        binding.captureCccdFrontButton.setOnClickListener(ignored -> requestDocumentCapture(true));
+        binding.captureCccdBackButton.setOnClickListener(ignored -> requestDocumentCapture(false));
+        binding.selectCccdFrontButton.setOnClickListener(ignored -> selectDocumentFromGallery(true));
+        binding.selectCccdBackButton.setOnClickListener(ignored -> selectDocumentFromGallery(false));
+        binding.enrollFaceButton.setOnClickListener(ignored -> requestFaceEnrollment());
         binding.createCheckingAccountCheck.setOnCheckedChangeListener((button, checked) -> {
             binding.createInitialDepositLayout.setEnabled(checked);
             if (!checked) binding.createInitialDepositInput.setText("");
@@ -141,7 +231,7 @@ public final class OfficerDashboardFragment extends Fragment {
         viewModel.getCreateState().observe(getViewLifecycleOwner(), state -> {
             boolean loading = state.getStatus() == UiState.Status.LOADING;
             binding.createProgress.setVisibility(loading ? View.VISIBLE : View.GONE);
-            binding.createButton.setEnabled(!loading);
+            binding.createButton.setEnabled(!loading && isKycEnrollmentReady());
             if (state.getStatus() == UiState.Status.ERROR) {
                 FeedbackRenderer.error(binding.createStatusText, state.getError().getUserMessage());
             } else if (state.getStatus() == UiState.Status.SUCCESS) {
@@ -150,6 +240,7 @@ public final class OfficerDashboardFragment extends Fragment {
                         getString(R.string.customer_created, customerId));
                 binding.createPasswordInput.setText("");
                 binding.createInitialDepositInput.setText("");
+                resetKycEnrollment();
             }
         });
         viewModel.getCustomerState().observe(getViewLifecycleOwner(), state -> {
@@ -179,6 +270,10 @@ public final class OfficerDashboardFragment extends Fragment {
 
     private void createCustomer() {
         clearCreateErrors();
+        if (!isKycEnrollmentReady()) {
+            FeedbackRenderer.warning(binding.createStatusText, R.string.kyc_onboarding_required);
+            return;
+        }
         String email = textOf(binding.createEmailInput.getText());
         String password = textOf(binding.createPasswordInput.getText());
         String fullName = textOf(binding.createFullNameInput.getText());
@@ -255,7 +350,221 @@ public final class OfficerDashboardFragment extends Fragment {
         input.put("address", address);
         input.put("accountTypes", accountTypes);
         input.put("initialDepositMinor", initialDepositMinor);
-        viewModel.createCustomer(input);
+        input.put("kycEnrollmentId", kycEnrollmentId);
+        List<Double> embedding = new ArrayList<>(customerFaceEmbedding.length);
+        for (float value : customerFaceEmbedding) embedding.add((double) value);
+        viewModel.createCustomer(input, cccdFrontFile, cccdBackFile, embedding);
+    }
+
+    private void requestDocumentCapture(boolean front) {
+        captureFront = front;
+        pendingFaceEnrollment = false;
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) launchDocumentCamera();
+        else cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+    }
+
+    private void launchDocumentCamera() {
+        try {
+            File target = createDocumentTarget(captureFront);
+            pendingCameraFile = target;
+            Uri uri = FileProvider.getUriForFile(requireContext(),
+                    BuildConfig.APPLICATION_ID + ".fileprovider", target);
+            documentCameraLauncher.launch(uri);
+        } catch (IOException | IllegalArgumentException error) {
+            FeedbackRenderer.error(binding.createStatusText, R.string.kyc_capture_failed);
+        }
+    }
+
+    private void selectDocumentFromGallery(boolean front) {
+        galleryFront = front;
+        documentGalleryLauncher.launch("image/*");
+    }
+
+    private void importDocumentFromGallery(@NonNull Uri source, boolean front) {
+        File temporary = null;
+        try {
+            File target = createDocumentTarget(front);
+            temporary = new File(target.getParentFile(), target.getName() + ".importing");
+            long copied = 0L;
+            try (InputStream input = requireContext().getContentResolver().openInputStream(source);
+                 FileOutputStream output = new FileOutputStream(temporary, false)) {
+                if (input == null) throw new IOException("Unable to open selected image");
+                byte[] buffer = new byte[16 * 1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    copied += count;
+                    if (copied > 20L * 1024L * 1024L) {
+                        throw new IOException("Selected image is too large");
+                    }
+                    output.write(buffer, 0, count);
+                }
+            }
+            if (copied == 0L) throw new IOException("Selected image is empty");
+            if (target.exists() && !target.delete()) throw new IOException("Cannot replace image");
+            if (!temporary.renameTo(target)) throw new IOException("Cannot save selected image");
+            replaceDocumentFile(target, front);
+            customerFaceEmbedding = null;
+            validateDocument(target, front);
+        } catch (IOException | SecurityException error) {
+            if (temporary != null && temporary.exists()) temporary.delete();
+            FeedbackRenderer.error(binding.createStatusText, R.string.kyc_gallery_import_failed);
+        }
+    }
+
+    @NonNull
+    private File createDocumentTarget(boolean front) throws IOException {
+        File directory = new File(requireContext().getCacheDir(), "kyc/officer");
+        if (!directory.exists() && !directory.mkdirs()) throw new IOException();
+        return new File(directory, (front ? "cccd-front-" : "cccd-back-") +
+                kycEnrollmentId + "-" + System.nanoTime() + ".jpg");
+    }
+
+    private void replaceDocumentFile(@NonNull File replacement, boolean front) {
+        File previous = front ? cccdFrontFile : cccdBackFile;
+        if (front) cccdFrontFile = replacement;
+        else cccdBackFile = replacement;
+        if (previous != null && !previous.equals(replacement) && previous.isFile()) {
+            previous.delete();
+        }
+    }
+
+    private void requestFaceEnrollment() {
+        if (validatingFront || validatingBack) {
+            FeedbackRenderer.info(binding.createStatusText, R.string.cccd_validation_in_progress);
+            return;
+        }
+        if (!cccdFrontValidated || !cccdBackValidated) {
+            FeedbackRenderer.warning(binding.createStatusText, R.string.cccd_validation_required);
+            return;
+        }
+        pendingFaceEnrollment = true;
+        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) showFaceEnrollment();
+        else cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+    }
+
+    private void showFaceEnrollment() {
+        pendingFaceEnrollment = false;
+        if (getParentFragmentManager().findFragmentByTag("officer-face-enrollment") != null) return;
+        new FaceLivenessDialogFragment().show(getParentFragmentManager(),
+                "officer-face-enrollment");
+    }
+
+    private boolean isKycEnrollmentReady() {
+        return cccdFrontValidated && cccdBackValidated &&
+                cccdFrontFile != null && cccdFrontFile.isFile() && cccdFrontFile.length() > 0 &&
+                cccdBackFile != null && cccdBackFile.isFile() && cccdBackFile.length() > 0 &&
+                customerFaceEmbedding != null && customerFaceEmbedding.length == 128;
+    }
+
+    private void updateKycEnrollmentStatus() {
+        if (binding == null) return;
+        boolean documentsReady = cccdFrontValidated && cccdBackValidated;
+        boolean ready = isKycEnrollmentReady();
+        binding.enrollFaceButton.setEnabled(documentsReady);
+        binding.createButton.setEnabled(ready);
+        if (validatingFront || validatingBack) {
+            FeedbackRenderer.info(binding.kycEnrollmentStatusText,
+                    R.string.cccd_validation_in_progress);
+        } else if (hasUnvalidatedDocument()) {
+            FeedbackRenderer.error(binding.kycEnrollmentStatusText,
+                    R.string.cccd_validation_required);
+        } else if (ready) {
+            FeedbackRenderer.success(binding.kycEnrollmentStatusText,
+                    R.string.kyc_onboarding_complete);
+        } else {
+            FeedbackRenderer.info(binding.kycEnrollmentStatusText,
+                    R.string.kyc_onboarding_incomplete);
+        }
+    }
+
+    private void restoreKycPreviews() {
+        if (cccdFrontFile != null && cccdFrontFile.isFile()) {
+            refreshDocumentPreview(binding.cccdFrontPreview, cccdFrontFile);
+        }
+        if (cccdBackFile != null && cccdBackFile.isFile()) {
+            refreshDocumentPreview(binding.cccdBackPreview, cccdBackFile);
+        }
+        updateKycEnrollmentStatus();
+        if (cccdFrontFile != null && cccdFrontFile.isFile() && !cccdFrontValidated) {
+            validateDocument(cccdFrontFile, true);
+        }
+        if (cccdBackFile != null && cccdBackFile.isFile() && !cccdBackValidated) {
+            validateDocument(cccdBackFile, false);
+        }
+    }
+
+    private void resetKycEnrollment() {
+        kycEnrollmentId = UUID.randomUUID().toString();
+        cccdFrontFile = null;
+        cccdBackFile = null;
+        cccdFrontValidated = false;
+        cccdBackValidated = false;
+        validatingFront = false;
+        validatingBack = false;
+        customerFaceEmbedding = null;
+        binding.cccdFrontPreview.setImageDrawable(null);
+        binding.cccdBackPreview.setImageDrawable(null);
+        updateKycEnrollmentStatus();
+    }
+
+    private boolean hasUnvalidatedDocument() {
+        return (cccdFrontFile != null && cccdFrontFile.isFile() && !cccdFrontValidated)
+                || (cccdBackFile != null && cccdBackFile.isFile() && !cccdBackValidated);
+    }
+
+    private void validateDocument(@NonNull File document, boolean front) {
+        int generation;
+        if (front) {
+            cccdFrontValidated = false;
+            validatingFront = true;
+            generation = ++frontValidationGeneration;
+            refreshDocumentPreview(binding.cccdFrontPreview, document);
+        } else {
+            cccdBackValidated = false;
+            validatingBack = true;
+            generation = ++backValidationGeneration;
+            refreshDocumentPreview(binding.cccdBackPreview, document);
+        }
+        customerFaceEmbedding = null;
+        updateKycEnrollmentStatus();
+        CccdImageValidator.validate(requireContext().getApplicationContext(), document,
+                front ? CccdImageValidator.Side.FRONT : CccdImageValidator.Side.BACK,
+                result -> applyDocumentValidationResult(front, generation, result));
+    }
+
+    private static void refreshDocumentPreview(@NonNull android.widget.ImageView preview,
+                                               @NonNull File document) {
+        preview.setImageURI(null);
+        preview.setImageURI(Uri.fromFile(document));
+    }
+
+    private void applyDocumentValidationResult(boolean front, int generation,
+                                               @NonNull CccdImageValidator.Result result) {
+        if ((front && generation != frontValidationGeneration)
+                || (!front && generation != backValidationGeneration)) return;
+        if (front) {
+            validatingFront = false;
+            cccdFrontValidated = result == CccdImageValidator.Result.VALID;
+        } else {
+            validatingBack = false;
+            cccdBackValidated = result == CccdImageValidator.Result.VALID;
+        }
+        if (binding == null) return;
+        if (result == CccdImageValidator.Result.VALID) {
+            FeedbackRenderer.success(binding.createStatusText, front
+                    ? R.string.cccd_front_valid : R.string.cccd_back_valid);
+        } else if (result == CccdImageValidator.Result.WRONG_SIDE) {
+            FeedbackRenderer.error(binding.createStatusText, front
+                    ? R.string.cccd_front_wrong_side : R.string.cccd_back_wrong_side);
+        } else if (result == CccdImageValidator.Result.UNREADABLE) {
+            FeedbackRenderer.error(binding.createStatusText, R.string.cccd_unreadable);
+        } else {
+            FeedbackRenderer.error(binding.createStatusText, front
+                    ? R.string.cccd_front_invalid : R.string.cccd_back_invalid);
+        }
+        updateKycEnrollmentStatus();
     }
 
     private void searchCustomer() {
@@ -415,6 +724,13 @@ public final class OfficerDashboardFragment extends Fragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(STATE_ACTIVE_SECTION, activeSection);
+        outState.putString(STATE_KYC_ID, kycEnrollmentId);
+        if (cccdFrontFile != null) outState.putString(STATE_CCCD_FRONT, cccdFrontFile.getAbsolutePath());
+        if (cccdBackFile != null) outState.putString(STATE_CCCD_BACK, cccdBackFile.getAbsolutePath());
+        outState.putBoolean(STATE_CCCD_FRONT_VALID, cccdFrontValidated);
+        outState.putBoolean(STATE_CCCD_BACK_VALID, cccdBackValidated);
+        if (customerFaceEmbedding != null) outState.putFloatArray(
+                STATE_FACE_EMBEDDING, customerFaceEmbedding);
     }
 
     @Override

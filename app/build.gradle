@@ -79,6 +79,10 @@ android {
         }
     }
 
+    androidResources {
+        noCompress += ['tflite']
+    }
+
     lint {
         abortOnError true
         checkDependencies true
@@ -94,6 +98,9 @@ android {
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.biometric:biometric:1.1.0'
+    implementation 'androidx.camera:camera-camera2:1.6.2'
+    implementation 'androidx.camera:camera-lifecycle:1.6.2'
+    implementation 'androidx.camera:camera-view:1.6.2'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
     implementation 'androidx.core:core:1.17.0'
     implementation 'androidx.core:core-splashscreen:1.0.1'
@@ -103,6 +110,11 @@ dependencies {
     implementation 'androidx.navigation:navigation-ui:2.10.2'
     implementation 'com.google.android.material:material:1.14.0'
     implementation 'com.google.android.gms:play-services-location:21.4.0'
+    // Bundled model: active face-liveness demo also works offline and on AVD webcam.
+    implementation 'com.google.mlkit:face-detection:16.1.7'
+    // Bundled OCR keeps CCCD validation available offline and avoids uploading identity data.
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.ai.edge.litert:litert:1.4.2'
     implementation 'org.maplibre.gl:android-sdk:13.7.1'
 
     implementation platform('com.google.firebase:firebase-bom:35.2.0')

@@ -1,16 +1,15 @@
 # EPIC 2 — Biên bản kiểm chứng eKYC, sinh trắc và 2FA
 
-Ngày cập nhật: 25/11/2026.
+Ngày cập nhật: 02/12/2026.
 
 ## Phạm vi đã triển khai
 
-- Customer đọc consent trước khi ứng dụng xin quyền camera.
-- Chụp selfie bằng camera hệ thống, xem lại và chỉ gửi sau khi xác nhận consent.
-- Worker xác thực Firebase ID token, kiểm tra role/status, loại ảnh, magic bytes và giới hạn 5 MB.
-- Ảnh được Android nén JPEG tối đa khoảng 2 MB rồi lưu trong Workers KV Free private binding; Firestore chỉ giữ key/metadata, không có public URL.
-- Customer xem trạng thái mới nhất và lý do `REJECTED`/`RESUBMISSION_REQUIRED`.
-- Officer xem hàng đợi, tải ảnh qua API có authorization và approve/reject/request resubmission; quyết định có audit.
-- Android BiometricPrompt dùng biometric hoặc device credential cho step-up cục bộ.
+- Officer chụp hoặc chọn từ thư viện ảnh mặt trước và mặt sau CCCD ngay trong form tạo khách hàng. Luồng chọn ảnh dùng document provider, không yêu cầu quyền đọc toàn bộ kho ảnh, hỗ trợ demo trên thiết bị thật và AVD. OCR bundled kiểm tra nhãn/số định danh/chân dung mặt trước và trường cư trú/ngày cấp/cơ quan cấp/MRZ mặt sau; ảnh thường, nhầm mặt và ảnh không đọc được bị chặn on-device.
+- Khách hàng trực tiếp hoàn thành active-liveness trước camera; CameraX được khởi tạo nền từ Activity, ưu tiên camera trước và tự fallback sang camera sau/webcam trên AVD chỉ có một camera. Webcam host được hiệu chỉnh mirror theo môi trường giả lập, loading overlay tồn tại đến khi stream thật sự sẵn sàng và timeout chỉ bắt đầu tại trạng thái `STREAMING`. Frame phân tích không bị biến đổi; frame chính diện cuối được MobileFaceNet chuyển thành embedding 128 chiều trên thiết bị.
+- Worker xác thực Firebase ID token, role Officer, quyền sở hữu/TTL phiên eKYC, loại ảnh, magic bytes, giới hạn 5 MB và vector khuôn mặt chuẩn hóa.
+- Ảnh CCCD lưu trong Workers KV Free private binding; Firestore chỉ giữ key/metadata. Face template nằm trong collection server-only.
+- Chỉ khi đủ hai ảnh CCCD và face template, Worker mới tạo Firebase Auth, hồ sơ, các tài khoản được yêu cầu và trạng thái eKYC `APPROVED`; phiên onboarding được consume.
+- Giao dịch từ 10 triệu xác thực Smart OTP/SMS OTP trước, sau đó active-liveness, so khớp MobileFaceNet và ký server challenge bằng khóa P-256 yêu cầu `BIOMETRIC_STRONG`.
 - OTP sandbox do backend sinh: HMAC-SHA256 với pepper, TTL 5 phút, 5 lần thử, khóa cooldown 30 giây theo UID và marker chống replay.
 - Ngưỡng giao dịch lớn nằm trong Worker config `HIGH_VALUE_THRESHOLD_MINOR=10000000` VND.
 
@@ -18,13 +17,14 @@ Ngày cập nhật: 25/11/2026.
 
 | Cổng chất lượng | Kết quả |
 |---|---|
-| Worker unit | 9/9 pass |
+| Worker unit | 42/42 pass |
 | Worker ESLint | Pass |
-| Firestore Rules | 7/7 pass; Firebase CLI Windows trả mã 1 khi shutdown emulator sau khi test đã pass |
-| Worker/Auth/Firestore/KV-memory integration | 1/1 pass: invalid MIME, guest/cross-customer denial, upload → resubmission → approve; OTP cooldown/wrong/correct/replay |
-| Android unit | Pass |
+| Firestore Rules | 8/8 pass |
+| Worker/Auth/Firestore/KV-memory integration | 1/1 pass: eKYC onboarding bắt buộc, face mismatch bị từ chối, OTP phải trước face, proof one-time và atomic ledger |
+| Android unit | 23/23 pass, gồm 4 tình huống phân loại nội dung CCCD |
 | Android lint | 0 error, 18 warning |
-| Android instrumentation API 37 | 5/5 pass |
+| Android instrumentation API 37 | 8/8 pass, gồm kiểm tra model MobileFaceNet bundled và nén ảnh CCCD ≤ 2 MB trên Android runtime |
+| Android OCR smoke với ảnh người dùng cung cấp | 2/2 mặt được nhận đúng trên AVD; ảnh chỉ chép tạm để test và đã xóa, không đưa vào source/Git |
 | Debug/Staging/Release build | Pass |
 | Worker deploy/health | Dev/Staging/Production deployed; 3/3 health đúng project và ngưỡng |
 | Remote Workers KV | 3/3 put/get/delete pass; smoke keys đã xóa |
@@ -32,11 +32,11 @@ Ngày cập nhật: 25/11/2026.
 
 ## Bảo mật và giới hạn đã khóa
 
-- `kycSubmissions`, `authChallenges`, `challengeConsumptions` bị deny trực tiếp trong Firestore Rules.
+- `kycEnrollments`, `faceTemplates`, `transferOtpProofs`, `faceVerifications`, `authChallenges` và `challengeConsumptions` bị deny trực tiếp trong Firestore Rules.
 - OTP rõ chỉ trả về khi `OTP_DEMO_MODE=true`; Production đặt `false` và sẽ từ chối tạo challenge cho đến khi có provider delivery thật.
 - `OTP_PEPPER` là Worker secret tối thiểu 32 ký tự, không nằm trong Android/Git/Firestore.
-- BiometricPrompt xác minh người dùng với phần cứng/khóa màn hình của thiết bị; đây không phải face matching server-side.
-- Face verification cho giao dịch giá trị cao và việc chỉ commit ledger sau proof 2FA sẽ được nối trong EPIC 4, vì EPIC 2 hiện chưa có transaction/ledger để commit.
+- ML Kit chịu trách nhiệm phát hiện khuôn mặt/tư thế, không nhận diện danh tính. MobileFaceNet tạo descriptor và Worker thực hiện cosine matching với ngưỡng `0.72`.
+- Đây là giải pháp demo học thuật, chưa bao gồm PAD/certification chống ảnh/video giả mạo hoặc kiểm định sinh trắc theo tiêu chuẩn ngân hàng thương mại.
 
 ## Cloud deployment
 

@@ -119,8 +119,7 @@ public final class SecurityFragment extends Fragment {
     }
 
     private void authenticateBiometric() {
-        int authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK
-                | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
+        int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG;
         if (BiometricManager.from(requireContext()).canAuthenticate(authenticators)
                 != BiometricManager.BIOMETRIC_SUCCESS) {
             FeedbackRenderer.warning(binding.biometricStatusText, R.string.biometric_unavailable);
@@ -143,6 +142,8 @@ public final class SecurityFragment extends Fragment {
                 .setTitle(getString(R.string.biometric_prompt_title))
                 .setSubtitle(getString(R.string.biometric_prompt_subtitle))
                 .setAllowedAuthenticators(authenticators)
+                .setNegativeButtonText(getString(R.string.cancel_action))
+                .setConfirmationRequired(true)
                 .build();
         prompt.authenticate(info);
     }

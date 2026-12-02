@@ -7,6 +7,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.tnbank.mobile.core.model.AppError;
 import com.tnbank.mobile.core.model.ResultCallback;
+import com.tnbank.mobile.core.security.KycImageProcessor;
 import com.tnbank.mobile.domain.model.BankAccount;
 import com.tnbank.mobile.domain.model.CustomerOverview;
 import com.tnbank.mobile.domain.model.CustomerProfile;
@@ -18,6 +19,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -48,8 +50,71 @@ public final class CloudflareOfficerRepository implements OfficerRepository {
     }
 
     @Override
-    public void createCustomer(Map<String, Object> input, ResultCallback<Map<String, Object>> callback) {
-        request("POST", "/v1/customers", input, callback, CloudflareOfficerRepository::asMap);
+    public void createCustomer(Map<String, Object> input, File cccdFront, File cccdBack,
+                               List<Double> faceEmbedding,
+                               ResultCallback<Map<String, Object>> callback) {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null || baseUrl.isEmpty()) {
+            deliverError(callback, new AppError("UNAUTHENTICATED",
+                    "Vui lòng đăng nhập lại.", "Officer session is unavailable", false));
+            return;
+        }
+        String enrollmentId = String.valueOf(input.get("kycEnrollmentId"));
+        user.getIdToken(true).addOnSuccessListener(result -> executor.execute(() -> {
+            try {
+                uploadImage("/v1/officer/kyc-enrollments/" + encodePath(enrollmentId) +
+                        "/documents/front", cccdFront, result.getToken());
+                uploadImage("/v1/officer/kyc-enrollments/" + encodePath(enrollmentId) +
+                        "/documents/back", cccdBack, result.getToken());
+                Map<String, Object> face = new HashMap<>();
+                face.put("faceEmbedding", faceEmbedding);
+                execute("POST", "/v1/officer/kyc-enrollments/" + encodePath(enrollmentId) +
+                        "/face-template", face, result.getToken());
+                Object created = execute("POST", "/v1/customers", input, result.getToken());
+                deliverSuccess(callback, asMap(created));
+            } catch (ApiException error) {
+                deliverError(callback, error.toAppError());
+            } catch (IOException | JSONException error) {
+                deliverError(callback, new AppError("KYC_UPLOAD_FAILED",
+                        "Không thể tải hồ sơ eKYC. Vui lòng thử lại.",
+                        error.getMessage(), true));
+            }
+        })).addOnFailureListener(error -> deliverError(callback, new AppError(
+                "TOKEN_ERROR", "Không thể làm mới phiên đăng nhập.",
+                error.getMessage(), true)));
+    }
+
+    private void uploadImage(String path, File image, String token)
+            throws IOException, JSONException, ApiException {
+        if (image == null || !image.isFile() || image.length() <= 0) {
+            throw new IOException("Identity document image is missing");
+        }
+        byte[] jpeg = KycImageProcessor.prepareJpeg(image);
+        HttpURLConnection connection = (HttpURLConnection) URI.create(baseUrl + path)
+                .toURL().openConnection();
+        connection.setRequestMethod("POST");
+        connection.setConnectTimeout(TIMEOUT_MILLIS);
+        connection.setReadTimeout(TIMEOUT_MILLIS);
+        connection.setRequestProperty("Authorization", "Bearer " + token);
+        connection.setRequestProperty("Accept", "application/json");
+        connection.setRequestProperty("Content-Type", "image/jpeg");
+        connection.setDoOutput(true);
+        connection.setFixedLengthStreamingMode(jpeg.length);
+        try (OutputStream output = connection.getOutputStream()) {
+            output.write(jpeg);
+        }
+        int status = connection.getResponseCode();
+        String responseBody = readAll(status >= 200 && status < 300
+                ? connection.getInputStream() : connection.getErrorStream());
+        connection.disconnect();
+        if (status < 200 || status >= 300) {
+            JSONObject envelope = responseBody.isEmpty() ? new JSONObject() : new JSONObject(responseBody);
+            JSONObject error = envelope.optJSONObject("error");
+            throw new ApiException(status,
+                    error == null ? "HTTP_" + status : error.optString("code", "HTTP_" + status),
+                    error == null ? "Không thể tải ảnh CCCD." :
+                            error.optString("message", "Không thể tải ảnh CCCD."));
+        }
     }
 
     @Override

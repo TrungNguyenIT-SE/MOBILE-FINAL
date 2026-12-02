@@ -19,20 +19,18 @@ import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentCustomerProfileBinding;
 import com.tnbank.mobile.domain.customer.CustomerInputRules;
 import com.tnbank.mobile.domain.model.CustomerProfile;
-import com.tnbank.mobile.domain.model.SmartOtpStatus;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 import com.tnbank.mobile.ui.common.AddressSelectionController;
 import com.tnbank.mobile.ui.common.FeedbackRenderer;
-import com.tnbank.mobile.ui.theme.AppBackgroundManager;
 
 public final class CustomerProfileFragment extends Fragment {
     private FragmentCustomerProfileBinding binding;
     private CustomerProfileViewModel viewModel;
     private AddressSelectionController addressController;
     private boolean updateRequested;
-    private boolean applyingSmartOtpState;
-    private SmartOtpStatus smartOtpStatus = new SmartOtpStatus(false, false);
+    private boolean editing;
+    private CustomerProfile currentProfile;
 
     @Nullable
     @Override
@@ -51,97 +49,36 @@ public final class CustomerProfileFragment extends Fragment {
                 binding.addressWardLayout, binding.addressWardInput,
                 binding.addressDetailLayout, binding.addressDetailInput);
         binding.saveButton.setOnClickListener(ignored -> save());
+        binding.editProfileButton.setOnClickListener(ignored -> setEditing(true));
+        binding.cancelEditButton.setOnClickListener(ignored -> cancelEditing());
+        binding.settingsButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this)
+                .navigate(R.id.action_customerProfileFragment_to_customerSettingsFragment));
         binding.backButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this).navigateUp());
         binding.logoutButton.setOnClickListener(ignored -> confirmLogout());
-        binding.backgroundThemeButton.setOnClickListener(ignored -> showBackgroundPicker());
-        binding.saveSmartOtpButton.setOnClickListener(ignored -> saveSmartOtpPin());
-        binding.smartOtpSwitch.setOnCheckedChangeListener((button, checked) -> {
-            if (applyingSmartOtpState || checked == smartOtpStatus.isEnabled()) return;
-            if (checked && !smartOtpStatus.isConfigured()) {
-                applyingSmartOtpState = true;
-                binding.smartOtpSwitch.setChecked(false);
-                applyingSmartOtpState = false;
-                FeedbackRenderer.warning(binding.smartOtpStatusText,
-                        R.string.smart_otp_set_pin_before_enable);
-                binding.smartOtpPinInput.requestFocus();
-            } else {
-                viewModel.setSmartOtpEnabled(checked);
-            }
-        });
-        renderBackgroundTheme();
+        setEditing(false);
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
-        viewModel.getSmartOtpState().observe(getViewLifecycleOwner(), this::renderSmartOtp);
         viewModel.load();
-        viewModel.loadSmartOtp();
     }
 
-    private void showBackgroundPicker() {
-        String[] labels = {
-                getString(R.string.background_theme_classic),
-                getString(R.string.background_theme_aurora),
-                getString(R.string.background_theme_lotus)
-        };
-        int selected = AppBackgroundManager.selected(requireContext());
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.change_background_theme)
-                .setSingleChoiceItems(labels, selected, (dialog, which) -> {
-                    AppBackgroundManager.select(requireContext(), which);
-                    View appRoot = requireActivity().findViewById(R.id.appRoot);
-                    if (appRoot != null) AppBackgroundManager.apply(requireContext(), appRoot);
-                    renderBackgroundTheme();
-                    Snackbar.make(binding.getRoot(), R.string.background_theme_updated,
-                            Snackbar.LENGTH_LONG).show();
-                    dialog.dismiss();
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+    private void setEditing(boolean value) {
+        editing = value;
+        binding.phoneInput.setEnabled(value);
+        addressController.setEditable(value);
+        binding.saveButton.setVisibility(value ? View.VISIBLE : View.GONE);
+        binding.cancelEditButton.setVisibility(value ? View.VISIBLE : View.GONE);
+        binding.editProfileButton.setEnabled(!value);
+        binding.editProfileButton.setAlpha(value ? 0.5f : 1f);
+        if (value) binding.phoneInput.requestFocus();
     }
 
-    private void renderBackgroundTheme() {
-        int selected = AppBackgroundManager.selected(requireContext());
-        binding.backgroundThemeText.setText(getString(R.string.background_theme_current,
-                getString(AppBackgroundManager.labelResource(selected))));
-    }
-
-    private void saveSmartOtpPin() {
-        String pin = textOf(binding.smartOtpPinInput.getText());
-        String confirmation = textOf(binding.smartOtpConfirmInput.getText());
-        if (!pin.matches("^\\d{6}$")) {
-            FeedbackRenderer.warning(binding.smartOtpStatusText, R.string.smart_otp_pin_rule);
-            return;
+    private void cancelEditing() {
+        if (currentProfile != null) {
+            binding.phoneInput.setText(currentProfile.getPhone());
+            addressController.setAddress(currentProfile.getAddress());
         }
-        if (!pin.equals(confirmation)) {
-            binding.smartOtpConfirmLayout.setError(getString(R.string.smart_otp_pin_mismatch));
-            return;
-        }
-        binding.smartOtpConfirmLayout.setError(null);
-        viewModel.configureSmartOtp(pin);
-    }
-
-    private void renderSmartOtp(UiState<SmartOtpStatus> state) {
-        boolean loading = state.getStatus() == UiState.Status.LOADING;
-        binding.saveSmartOtpButton.setEnabled(!loading);
-        binding.smartOtpSwitch.setEnabled(!loading);
-        if (state.getStatus() == UiState.Status.ERROR) {
-            applyingSmartOtpState = true;
-            binding.smartOtpSwitch.setChecked(smartOtpStatus.isEnabled());
-            applyingSmartOtpState = false;
-            FeedbackRenderer.error(binding.smartOtpStatusText, state.getError().getUserMessage());
-        } else if (state.getStatus() == UiState.Status.SUCCESS) {
-            smartOtpStatus = state.getData();
-            applyingSmartOtpState = true;
-            binding.smartOtpSwitch.setChecked(smartOtpStatus.isEnabled());
-            applyingSmartOtpState = false;
-            if (smartOtpStatus.isEnabled()) {
-                FeedbackRenderer.success(binding.smartOtpStatusText, R.string.smart_otp_enabled_status);
-            } else if (smartOtpStatus.isConfigured()) {
-                FeedbackRenderer.info(binding.smartOtpStatusText, R.string.smart_otp_disabled_status);
-            } else {
-                FeedbackRenderer.info(binding.smartOtpStatusText, R.string.smart_otp_not_configured);
-            }
-            binding.smartOtpPinInput.setText("");
-            binding.smartOtpConfirmInput.setText("");
-        }
+        binding.phoneLayout.setError(null);
+        FeedbackRenderer.hide(binding.errorText);
+        setEditing(false);
     }
 
     private void confirmLogout() {
@@ -157,6 +94,7 @@ public final class CustomerProfileFragment extends Fragment {
     }
 
     private void save() {
+        if (!editing) return;
         FeedbackRenderer.hide(binding.errorText);
         String phone = textOf(binding.phoneInput.getText());
         String address = addressController.validatedAddress();
@@ -177,21 +115,26 @@ public final class CustomerProfileFragment extends Fragment {
     private void render(UiState<CustomerProfile> state) {
         boolean loading = state.getStatus() == UiState.Status.LOADING;
         binding.progress.setVisibility(loading ? View.VISIBLE : View.GONE);
-        binding.saveButton.setEnabled(!loading);
+        binding.saveButton.setEnabled(editing && !loading);
+        binding.cancelEditButton.setEnabled(!loading);
+        binding.editProfileButton.setEnabled(!editing && !loading);
         if (state.getStatus() == UiState.Status.ERROR) {
             FeedbackRenderer.error(binding.errorText, state.getError().getUserMessage());
         } else if (state.getStatus() == UiState.Status.SUCCESS) {
             FeedbackRenderer.hide(binding.errorText);
             binding.contentGroup.setVisibility(View.VISIBLE);
             CustomerProfile profile = state.getData();
+            currentProfile = profile;
             binding.customerIdText.setText(profile.getCustomerId());
             binding.fullNameText.setText(profile.getFullName());
             binding.avatarText.setText(initialsOf(profile.getFullName()));
             binding.dateOfBirthText.setText(CustomerInputRules.toDisplayDate(profile.getDateOfBirth()));
             binding.phoneInput.setText(profile.getPhone());
             addressController.setAddress(profile.getAddress());
+            setEditing(editing);
             if (updateRequested) {
                 updateRequested = false;
+                setEditing(false);
                 Snackbar.make(binding.getRoot(), R.string.profile_updated, Snackbar.LENGTH_LONG).show();
             }
         }

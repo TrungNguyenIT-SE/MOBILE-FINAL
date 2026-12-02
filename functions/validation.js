@@ -59,6 +59,11 @@ export function validateCustomerInput(data) {
   if (!REQUEST_ID_PATTERN.test(requestId)) {
     throw new Error("requestId contains unsupported characters");
   }
+  const kycEnrollmentId = requireString(data.kycEnrollmentId, "kycEnrollmentId", 36, 36);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      .test(kycEnrollmentId)) {
+    throw new Error("kycEnrollmentId must be a UUID");
+  }
   const requestedTypes = Array.isArray(data.accountTypes) ? data.accountTypes : ["CHECKING"];
   const accountTypes = [...new Set(requestedTypes.map((value) => String(value).trim().toUpperCase()))];
   if (accountTypes.length === 0 || accountTypes.length > 3 ||
@@ -81,6 +86,7 @@ export function validateCustomerInput(data) {
     address: requireString(data.address, "address", 5, 200),
     accountTypes,
     initialDepositMinor,
+    kycEnrollmentId,
   };
 }
 

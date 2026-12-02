@@ -8,14 +8,13 @@ import com.tnbank.mobile.core.model.AppError;
 import com.tnbank.mobile.core.model.ResultCallback;
 import com.tnbank.mobile.domain.model.BankAccount;
 import com.tnbank.mobile.domain.model.Beneficiary;
+import com.tnbank.mobile.domain.model.BiometricChallenge;
 import com.tnbank.mobile.domain.model.OtpChallenge;
 import com.tnbank.mobile.domain.model.TransferIntent;
 import com.tnbank.mobile.domain.repository.TransactionRepository;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -66,7 +65,8 @@ public final class CloudflareTransactionRepository implements TransactionReposit
 
     @Override public void resolve(String kind, String bankCode, String number, ResultCallback<Beneficiary> callback) {
         Map<String, Object> body = new HashMap<>();
-        body.put("kind", kind); body.put("bankCode", bankCode); body.put("accountNumber", number);
+        body.put("kind", kind); body.put("bankCode", bankCode);
+        body.put("destinationAccountNumber", number);
         request("POST", "/v1/transfers/resolve", body, callback,
                 value -> beneficiary((JSONObject) value));
     }
@@ -93,32 +93,53 @@ public final class CloudflareTransactionRepository implements TransactionReposit
                 value -> otp((JSONObject) value));
     }
 
-    @Override public void uploadFace(String transferId, File image, ResultCallback<String> callback) {
-        FirebaseUser user = auth.getCurrentUser();
-        if (user == null) { error(callback, "UNAUTHENTICATED", "Vui lòng đăng nhập lại.", false); return; }
-        user.getIdToken(true).addOnSuccessListener(token -> executor.execute(() -> {
-            try {
-                HttpURLConnection c = (HttpURLConnection) URI.create(baseUrl + "/v1/transfers/" +
-                        encode(transferId) + "/face-verifications").toURL().openConnection();
-                c.setRequestMethod("POST"); c.setConnectTimeout(20_000); c.setReadTimeout(20_000);
-                c.setRequestProperty("Authorization", "Bearer " + token.getToken());
-                c.setRequestProperty("Content-Type", "image/jpeg"); c.setDoOutput(true);
-                try (FileInputStream input = new FileInputStream(image); OutputStream output = c.getOutputStream()) {
-                    byte[] buffer = new byte[8192]; int read;
-                    while ((read = input.read(buffer)) != -1) output.write(buffer, 0, read);
-                }
-                JSONObject data = (JSONObject) response(c);
-                String proof = data.optString("faceProofId");
-                main.post(() -> callback.onSuccess(proof));
-            } catch (ApiFailure failure) { error(callback, failure.code, failure.getMessage(), failure.retryable); }
-            catch (Exception failure) { error(callback, "FACE_UPLOAD_FAILED", "Không thể gửi face proof.", true); }
-        }));
-    }
-
-    @Override public void commit(String transferId, String challengeId, String code, String faceProofId,
-                                 ResultCallback<TransferIntent> callback) {
+    @Override public void verifyOtp(String transferId, String challengeId, String code,
+                                    ResultCallback<String> callback) {
         Map<String, Object> body = new HashMap<>();
         body.put("challengeId", challengeId); body.put("code", code);
+        request("POST", "/v1/transfers/" + encode(transferId) + "/verify-otp", body,
+                callback, value -> ((JSONObject) value).optString("otpProofId"));
+    }
+
+    @Override public void registerBiometricCredential(String keyId, String publicKey,
+                                                       ResultCallback<Boolean> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("keyId", keyId); body.put("publicKey", publicKey);
+        request("POST", "/v1/security/biometric-credentials", body, callback, value -> true);
+    }
+
+    @Override public void createBiometricChallenge(String transferId, String otpProofId,
+                                                    float[] faceEmbedding,
+                                                    ResultCallback<BiometricChallenge> callback) {
+        List<Double> embedding = new ArrayList<>(faceEmbedding.length);
+        for (float value : faceEmbedding) embedding.add((double) value);
+        Map<String, Object> body = new HashMap<>();
+        body.put("otpProofId", otpProofId);
+        body.put("faceEmbedding", embedding);
+        request("POST", "/v1/transfers/" + encode(transferId) + "/biometric-challenges",
+                body, callback, value -> {
+                    JSONObject item = (JSONObject) value;
+                    return new BiometricChallenge(item.optString("challengeId"),
+                            item.optString("message"), item.optString("expiresAt"));
+                });
+    }
+
+    @Override public void verifyBiometric(String transferId, String challengeId, String keyId,
+                                          String signature, ResultCallback<String> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("challengeId", challengeId); body.put("keyId", keyId);
+        body.put("signature", signature);
+        request("POST", "/v1/transfers/" + encode(transferId) + "/biometric-verifications",
+                body, callback, value -> ((JSONObject) value).optString("faceProofId"));
+    }
+
+    @Override public void commit(String transferId, String challengeId, String code,
+                                 String otpProofId, String faceProofId,
+                                 ResultCallback<TransferIntent> callback) {
+        Map<String, Object> body = new HashMap<>();
+        if (challengeId != null && !challengeId.isEmpty()) body.put("challengeId", challengeId);
+        if (code != null && !code.isEmpty()) body.put("code", code);
+        if (otpProofId != null && !otpProofId.isEmpty()) body.put("otpProofId", otpProofId);
         if (faceProofId != null && !faceProofId.isEmpty()) body.put("faceProofId", faceProofId);
         request("POST", "/v1/transfers/" + encode(transferId) + "/commit", body, callback,
                 value -> transfer((JSONObject) value));
@@ -173,7 +194,8 @@ public final class CloudflareTransactionRepository implements TransactionReposit
     private static TransferIntent transfer(JSONObject v) { return new TransferIntent(v.optString("transferId", v.optString("id")),
             v.optString("transactionId"), v.optString("status"), v.optString("destinationAccountName"),
             v.optString("destinationMasked"), v.optLong("amountMinor"), v.optBoolean("faceRequired"),
-            v.optString("verificationMode", "OTP"), v.optString("completedAt")); }
+            v.optString("verificationMode", "OTP"), v.optString("completedAt"),
+            v.optString("destinationBankCode"), v.optString("note")); }
     private static OtpChallenge otp(JSONObject v) { return new OtpChallenge(v.optString("challengeId"), v.optString("purpose"),
             v.optString("expiresAt"), v.optString("resendAt"), v.optString("demoCode"), v.optInt("attemptsRemaining")); }
     private static String encode(String value) {

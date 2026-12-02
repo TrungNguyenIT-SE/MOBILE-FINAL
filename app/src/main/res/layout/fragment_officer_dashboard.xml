@@ -215,33 +215,59 @@
                 android:inputType="phone" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/createAddressProvinceLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_marginTop="12dp"
-            android:hint="@string/province_city_hint"
+            android:labelFor="@id/createAddressProvinceInput"
+            android:text="@string/province_city_hint"
+            android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/createAddressProvinceLayout"
+            style="@style/Widget.TNBank.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             app:endIconMode="dropdown_menu">
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/createAddressProvinceInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:hint="@string/province_city_hint"
+                android:maxLines="1"
+                android:minHeight="56dp"
+                android:singleLine="true"
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/createAddressWardLayout"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_marginTop="12dp"
-            android:hint="@string/ward_commune_hint"
+            android:labelFor="@id/createAddressWardInput"
+            android:text="@string/ward_commune_hint"
+            android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/createAddressWardLayout"
+            style="@style/Widget.TNBank.TextInputLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             app:endIconMode="dropdown_menu">
             <com.google.android.material.textfield.MaterialAutoCompleteTextView
                 android:id="@+id/createAddressWardInput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:hint="@string/ward_commune_hint"
+                android:maxLines="1"
+                android:minHeight="56dp"
+                android:singleLine="true"
                 android:inputType="none" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -259,6 +285,104 @@
                 android:inputType="textPostalAddress"
                 android:maxLines="2" />
         </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            style="@style/TextAppearance.Material3.TitleSmall"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="@string/kyc_onboarding_title"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/kyc_onboarding_description"
+            android:textAppearance="@style/TextAppearance.TNBank.Supporting" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <ImageView
+                    android:id="@+id/cccdFrontPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:adjustViewBounds="true"
+                    android:background="@color/tnbank_surface_variant"
+                    android:contentDescription="@string/cccd_front"
+                    android:scaleType="centerCrop" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/captureCccdFrontButton"
+                    style="@style/Widget.TNBank.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/capture_cccd_front" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/selectCccdFrontButton"
+                    style="@style/Widget.TNBank.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/select_cccd_front" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <ImageView
+                    android:id="@+id/cccdBackPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="120dp"
+                    android:adjustViewBounds="true"
+                    android:background="@color/tnbank_surface_variant"
+                    android:contentDescription="@string/cccd_back"
+                    android:scaleType="centerCrop" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/captureCccdBackButton"
+                    style="@style/Widget.TNBank.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/capture_cccd_back" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/selectCccdBackButton"
+                    style="@style/Widget.TNBank.Button.Tonal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/select_cccd_back" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/enrollFaceButton"
+            style="@style/Widget.TNBank.Button.Tonal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/enroll_customer_face" />
+
+        <TextView
+            android:id="@+id/kycEnrollmentStatusText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/kyc_onboarding_incomplete" />
 
         <TextView
             style="@style/TextAppearance.Material3.TitleSmall"
@@ -456,33 +580,59 @@
                     android:inputType="phone" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/editAddressProvinceLayout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
                 android:layout_marginTop="12dp"
-                android:hint="@string/province_city_hint"
+                android:labelFor="@id/editAddressProvinceInput"
+                android:text="@string/province_city_hint"
+                android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/editAddressProvinceLayout"
+                style="@style/Widget.TNBank.TextInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 app:endIconMode="dropdown_menu">
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/editAddressProvinceInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:hint="@string/province_city_hint"
+                    android:maxLines="1"
+                    android:minHeight="56dp"
+                    android:singleLine="true"
                     android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/editAddressWardLayout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
                 android:layout_marginTop="12dp"
-                android:hint="@string/ward_commune_hint"
+                android:labelFor="@id/editAddressWardInput"
+                android:text="@string/ward_commune_hint"
+                android:textAppearance="@style/TextAppearance.Material3.LabelLarge" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/editAddressWardLayout"
+                style="@style/Widget.TNBank.TextInputLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
                 app:endIconMode="dropdown_menu">
                 <com.google.android.material.textfield.MaterialAutoCompleteTextView
                     android:id="@+id/editAddressWardInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:hint="@string/ward_commune_hint"
+                    android:maxLines="1"
+                    android:minHeight="56dp"
+                    android:singleLine="true"
                     android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
 

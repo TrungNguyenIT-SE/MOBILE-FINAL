@@ -1,6 +1,8 @@
 import test, {after, before} from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
+import {createHash, generateKeyPairSync, sign as signMessage} from "node:crypto";
+import {Buffer} from "node:buffer";
 import {initializeApp as initializeAdminApp, deleteApp as deleteAdminApp} from "firebase-admin/app";
 import {getAuth as getAdminAuth} from "firebase-admin/auth";
 import {getFirestore as getAdminFirestore, FieldValue} from "firebase-admin/firestore";
@@ -40,7 +42,10 @@ const routeServer = createServer(async (request, response) => {
     legs: [{shape: "??"}]}}));
 });
 before(() => new Promise((resolve) => routeServer.listen(8789, "127.0.0.1", resolve)));
-after(() => new Promise((resolve) => routeServer.close(resolve)));
+after(() => new Promise((resolve) => {
+  routeServer.closeAllConnections();
+  routeServer.close(resolve);
+}));
 class MemoryKvNamespace {
   constructor() { this.objects = new Map(); }
   async put(key, value, options = {}) {
@@ -61,6 +66,7 @@ const env = {
   OTP_DEMO_MODE: "true",
   OTP_PEPPER: "integration-test-pepper-with-at-least-32-characters",
   HIGH_VALUE_THRESHOLD_MINOR: "10000000",
+  FACE_MATCH_THRESHOLD: "0.72",
   MAX_TRANSFER_MINOR: "50000000",
   DAILY_TRANSFER_MINOR: "100000000",
   PAYMENT_WEBHOOK_SECRET: "integration-payment-webhook-secret-at-least-32-characters",
@@ -108,6 +114,19 @@ async function apiImage(path, method, token, bytes, headers = {}) {
   return payload.data;
 }
 
+const TEST_FACE_EMBEDDING = Object.freeze([1, ...Array(127).fill(0)]);
+
+async function enrollCustomerKyc(officerToken, enrollmentId,
+                                 embedding = TEST_FACE_EMBEDDING) {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+  await apiImage(`/v1/officer/kyc-enrollments/${enrollmentId}/documents/front`,
+      "POST", officerToken, jpeg);
+  await apiImage(`/v1/officer/kyc-enrollments/${enrollmentId}/documents/back`,
+      "POST", officerToken, jpeg);
+  await api(`/v1/officer/kyc-enrollments/${enrollmentId}/face-template`,
+      "POST", officerToken, {faceEmbedding: embedding});
+}
+
 async function paymentCallback(body, signatureOverride) {
   const raw = JSON.stringify(body);
   const timestamp = String(Date.now());
@@ -151,6 +170,8 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
       officer.auth, OFFICER_EMAIL, OFFICER_PASSWORD
   );
   const officerToken = await getIdToken(officerCredential.user, true);
+  const customerEnrollmentId = "10000000-0000-4000-8000-000000000001";
+  await enrollCustomerKyc(officerToken, customerEnrollmentId);
   const created = await api("/v1/customers", "POST", officerToken, {
     requestId: "integration-create-customer-0001",
     email: CUSTOMER_EMAIL,
@@ -160,7 +181,8 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     phone: "+84912345678",
     address: "01 Nguyen Hue, Ho Chi Minh City",
     accountTypes: ["CHECKING", "SAVING", "MORTGAGE"],
-    initialDepositMinor: 0
+    initialDepositMinor: 0,
+    kycEnrollmentId: customerEnrollmentId
   });
   assert.match(created.customerId, /^CUS-/);
   const customerUid = created.uid;
@@ -175,6 +197,9 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     accountTypes: ["CHECKING"],
     initialDepositMinor: 500_000
   };
+  const raceEnrollmentId = "10000000-0000-4000-8000-000000000002";
+  await enrollCustomerKyc(officerToken, raceEnrollmentId);
+  duplicatePayload.kycEnrollmentId = raceEnrollmentId;
   const raceResults = await Promise.allSettled([
     api("/v1/customers", "POST", officerToken, {...duplicatePayload, email: "race-a@tnbank.test"}),
     api("/v1/customers", "POST", officerToken, {...duplicatePayload, email: "race-b@tnbank.test"})
@@ -300,51 +325,16 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     assert.equal(signedTotal, 0);
   }
 
+  const onboardingKyc = await api("/v1/kyc/me", "GET", customerToken);
+  assert.equal(onboardingKyc.status, "APPROVED");
+  assert.equal((await adminDb.collection("faceTemplates").doc(customerUid).get()).exists, true);
+  assert.equal((await adminDb.collection("kycEnrollments").doc(customerEnrollmentId).get())
+      .data().status, "CONSUMED");
   await assert.rejects(apiImage(
-      "/v1/kyc/submissions", "POST", customerToken, new Uint8Array([0x00, 0x01, 0x02]),
-      {"X-TNBANK-KYC-Consent": "accepted"}
-  ));
-  const submitted = await apiImage(
-      "/v1/kyc/submissions", "POST", customerToken, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
-      {"X-TNBANK-KYC-Consent": "accepted"}
-  );
-  assert.equal(submitted.status, "SUBMITTED");
-  assert.equal((await api("/v1/kyc/me", "GET", customerToken)).status, "SUBMITTED");
-  const queue = await api("/v1/kyc/review?status=SUBMITTED", "GET", officerToken);
-  assert.equal(queue.length, 1);
-  const privateImage = await apiImage(
-      `/v1/kyc/submissions/${submitted.id}/image`, "GET", officerToken
-  );
-  assert.equal(privateImage.status, 200);
-  assert.equal(privateImage.headers.get("Cache-Control"), "no-store, private");
-  const unauthenticatedImage = await worker.fetch(new Request(
-      `http://local.test/v1/kyc/submissions/${submitted.id}/image`
-  ), env);
-  assert.equal(unauthenticatedImage.status, 401);
-  const otherCustomer = createClient("other-customer-worker-client");
-  const otherCredential = await signInWithEmailAndPassword(
-      otherCustomer.auth, raceUsers[0].email, CUSTOMER_PASSWORD
-  );
-  const otherToken = await getIdToken(otherCredential.user, true);
-  await assert.rejects(apiImage(
-      `/v1/kyc/submissions/${submitted.id}/image`, "GET", otherToken
-  ));
-  await deleteApp(otherCustomer.app);
-  await api(`/v1/kyc/submissions/${submitted.id}/review`, "PATCH", officerToken, {
-    decision: "RESUBMISSION_REQUIRED", reason: "Ảnh chưa đủ sáng, vui lòng chụp lại."
-  });
-  const rejected = await api("/v1/kyc/me", "GET", customerToken);
-  assert.equal(rejected.status, "RESUBMISSION_REQUIRED");
-  assert.match(rejected.rejectionReason, /chụp lại/);
-  const resubmitted = await apiImage(
       "/v1/kyc/submissions", "POST", customerToken,
-      new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0xd9]),
+      new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
       {"X-TNBANK-KYC-Consent": "accepted"}
-  );
-  await api(`/v1/kyc/submissions/${resubmitted.id}/review`, "PATCH", officerToken, {
-    decision: "APPROVED", reason: ""
-  });
-  assert.equal((await api("/v1/kyc/me", "GET", customerToken)).status, "APPROVED");
+  ));
 
   const raceOwner = raceUsers[0].uid;
   const raceCheckingSnapshot = await adminDb.collection("bankAccounts")
@@ -408,6 +398,16 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   assert.equal(sourceAfterTransfer, sourceBeforeTransfer - 1_000_000);
   assert.equal(destinationAfterTransfer, destinationBeforeTransfer + 1_000_000);
   assert.equal(receipt.balanceAfterMinor, sourceAfterTransfer);
+  const transferHistory = await api(
+      `/v1/accounts/${checking.id}/transactions?type=INTERNAL_TRANSFER&status=COMPLETED`,
+      "GET", customerToken);
+  const outgoingHistory = transferHistory.items.find((item) => item.id === receipt.transactionId);
+  assert.equal(outgoingHistory.note, "Integration transfer");
+  const incomingTransaction = (await adminDb.collection("transactions")
+      .doc(`${receipt.transactionId}-incoming`).get()).data();
+  assert.equal(incomingTransaction.note, "Integration transfer");
+  await adminDb.collection("transactions").doc(`${receipt.transactionId}-incoming`)
+      .update({note: FieldValue.delete()});
   assert.equal((await api(`/v1/transfers/${prepared.transferId}`, "GET", customerToken)).status,
       "COMPLETED");
   const replayReceipt = await api(
@@ -433,13 +433,50 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   await assert.rejects(api(`/v1/transfers/${highValue.transferId}/commit`, "POST", customerToken, {
     challengeId: highSmartChallenge.challengeId, code: highSmartChallenge.demoCode
   }));
-  const faceProof = await apiImage(`/v1/transfers/${highValue.transferId}/face-verifications`,
-      "POST", customerToken, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]));
+  const biometricKeys = generateKeyPairSync("ec", {namedCurve: "prime256v1"});
+  const biometricPublicKey = biometricKeys.publicKey.export({type: "spki", format: "der"});
+  const biometricKeyId = createHash("sha256").update(biometricPublicKey).digest("hex");
+  await api("/v1/security/biometric-credentials", "POST", customerToken, {
+    keyId: biometricKeyId, publicKey: biometricPublicKey.toString("base64")
+  });
+  await assert.rejects(api(
+      `/v1/transfers/${highValue.transferId}/biometric-challenges`,
+      "POST", customerToken, {faceEmbedding: TEST_FACE_EMBEDDING}));
+  const otpProof = await api(`/v1/transfers/${highValue.transferId}/verify-otp`,
+      "POST", customerToken, {challengeId: highSmartChallenge.challengeId,
+        code: highSmartChallenge.demoCode});
+  const differentFace = [0, 1, ...Array(126).fill(0)];
+  await assert.rejects(api(
+      `/v1/transfers/${highValue.transferId}/biometric-challenges`,
+      "POST", customerToken, {otpProofId: otpProof.otpProofId,
+        faceEmbedding: differentFace}));
+  const biometricChallenge = await api(
+      `/v1/transfers/${highValue.transferId}/biometric-challenges`,
+      "POST", customerToken, {otpProofId: otpProof.otpProofId,
+        faceEmbedding: TEST_FACE_EMBEDDING});
+  const biometricSignature = signMessage("sha256", Buffer.from(biometricChallenge.message), {
+    key: biometricKeys.privateKey, dsaEncoding: "ieee-p1363"
+  });
+  await assert.rejects(api(
+      `/v1/transfers/${highValue.transferId}/biometric-verifications`,
+      "POST", customerToken, {challengeId: biometricChallenge.challengeId,
+        keyId: biometricKeyId, signature: Buffer.alloc(64).toString("base64")}));
+  const faceProof = await api(
+      `/v1/transfers/${highValue.transferId}/biometric-verifications`,
+      "POST", customerToken, {challengeId: biometricChallenge.challengeId,
+        keyId: biometricKeyId, signature: biometricSignature.toString("base64")});
+  await assert.rejects(api(
+      `/v1/transfers/${highValue.transferId}/biometric-verifications`,
+      "POST", customerToken, {challengeId: biometricChallenge.challengeId,
+        keyId: biometricKeyId, signature: biometricSignature.toString("base64")}));
   const highReceipt = await api(`/v1/transfers/${highValue.transferId}/commit`, "POST", customerToken, {
-    challengeId: highSmartChallenge.challengeId, code: highSmartChallenge.demoCode,
-    faceProofId: faceProof.faceProofId
+    otpProofId: otpProof.otpProofId, faceProofId: faceProof.faceProofId
   });
   assert.equal(highReceipt.status, "COMPLETED");
+  assert.equal((await adminDb.collection("faceVerifications").doc(faceProof.faceProofId).get())
+      .data().status, "CONSUMED");
+  assert.equal((await adminDb.collection("transferOtpProofs").doc(otpProof.otpProofId).get())
+      .data().status, "CONSUMED");
 
   await adminDb.collection("otpRateLimits").doc(customerUid).delete();
   const concurrentIntent = await api("/v1/transfers", "POST", customerToken, {
@@ -585,15 +622,33 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     sessionId: chatTransfer.sessionId, message: "Xem giao dịch tháng này"
   });
   assert.equal(chatMonth.intent, "VIEW_MONTH_TRANSACTIONS");
+  assert.match(chatMonth.text, /giao dịch/i);
+  const chatAccounts = await api("/v1/chat/messages", "POST", customerToken, {
+    sessionId: chatTransfer.sessionId, message: "Số dư tài khoản của tôi"
+  });
+  assert.equal(chatAccounts.intent, "ACCOUNT_OVERVIEW");
+  assert.match(chatAccounts.text, /VND/);
+  const chatRecent = await api("/v1/chat/messages", "POST", customerToken, {
+    sessionId: chatTransfer.sessionId, message: "Xem lịch sử giao dịch gần đây"
+  });
+  assert.equal(chatRecent.intent, "VIEW_TRANSACTIONS");
+  assert.match(chatRecent.text, /Integration transfer/);
   const chatMessages = await api(`/v1/chat/sessions/${chatTransfer.sessionId}/messages`,
       "GET", customerToken);
-  assert.equal(chatMessages.length, 6);
+  assert.equal(chatMessages.length, 10);
   assert.equal(chatMessages.some((item) => item.content.includes("123456789012")), false);
   assert.equal(chatMessages.some((item) => item.content.includes("123456")), false);
   const raceClient = createClient("race-customer-chat-client");
   const raceCredential = await signInWithEmailAndPassword(
       raceClient.auth, raceUsers[0].email, CUSTOMER_PASSWORD);
   const raceToken = await getIdToken(raceCredential.user, true);
+  await api("/v1/security/password-change-complete", "POST", raceToken,
+      {newPassword: CUSTOMER_NEW_PASSWORD});
+  const receiverHistory = await api(
+      `/v1/accounts/${raceChecking.id}/transactions?type=INTERNAL_TRANSFER&status=COMPLETED`,
+      "GET", raceToken);
+  assert.equal(receiverHistory.items.find((item) =>
+    item.id === `${receipt.transactionId}-incoming`).note, "Integration transfer");
   await assert.rejects(api(`/v1/chat/sessions/${chatTransfer.sessionId}/messages`, "GET", raceToken));
   await deleteApp(raceClient.app);
 
@@ -617,6 +672,8 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   const storedChallenge = await adminDb.collection("authChallenges").doc(challenge.challengeId).get();
   assert.equal(storedChallenge.data().codeHash.includes(challenge.demoCode), false);
 
+  const deletedEnrollmentId = "10000000-0000-4000-8000-000000000003";
+  await enrollCustomerKyc(officerToken, deletedEnrollmentId);
   const deletedCustomer = await api("/v1/customers", "POST", officerToken, {
     requestId: "integration-delete-customer-0001",
     email: "deleted.customer@tnbank.test",
@@ -626,7 +683,8 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     phone: "+84915555555",
     address: "05 Nguyen Hue, Ho Chi Minh City",
     accountTypes: ["CHECKING"],
-    initialDepositMinor: 0
+    initialDepositMinor: 0,
+    kycEnrollmentId: deletedEnrollmentId
   });
   await api(`/v1/customers/${deletedCustomer.uid}/delete`, "DELETE", officerToken);
   await assert.rejects(adminAuth.getUser(deletedCustomer.uid));
@@ -645,6 +703,8 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   await adminAuth.createUser({uid: deletedCustomer.uid,
     email: "deleted.customer@tnbank.test", password: CUSTOMER_PASSWORD, disabled: true});
 
+  const recreatedEnrollmentId = "10000000-0000-4000-8000-000000000004";
+  await enrollCustomerKyc(officerToken, recreatedEnrollmentId);
   const recreatedCustomer = await api("/v1/customers", "POST", officerToken, {
     requestId: "integration-recreate-deleted-email-0001",
     email: "deleted.customer@tnbank.test",
@@ -654,7 +714,8 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     phone: "+84916666666",
     address: "06 Le Loi, Ho Chi Minh City",
     accountTypes: ["CHECKING"],
-    initialDepositMinor: 0
+    initialDepositMinor: 0,
+    kycEnrollmentId: recreatedEnrollmentId
   });
   assert.notEqual(recreatedCustomer.uid, deletedCustomer.uid);
   const foundRecreated = await api(

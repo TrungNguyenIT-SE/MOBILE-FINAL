@@ -183,7 +183,7 @@ public final class CloudflareAccountRepository implements AccountRepository {
                         item.optString("currency", "VND"), item.optString("status"),
                         item.optString("createdAt"), item.optLong("balanceAfterMinor"),
                         item.optString("direction"), item.optString("counterpartyName"),
-                        item.optString("counterpartyAccountMasked")
+                        item.optString("counterpartyAccountMasked"), item.optString("note")
                 ));
             }
         }

@@ -56,7 +56,16 @@
     <fragment
         android:id="@+id/customerProfileFragment"
         android:name="com.tnbank.mobile.ui.customer.CustomerProfileFragment"
-        android:label="@string/profile_title" />
+        android:label="@string/profile_title">
+        <action
+            android:id="@+id/action_customerProfileFragment_to_customerSettingsFragment"
+            app:destination="@id/customerSettingsFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/customerSettingsFragment"
+        android:name="com.tnbank.mobile.ui.customer.CustomerSettingsFragment"
+        android:label="@string/settings_title" />
 
     <fragment
         android:id="@+id/accountListFragment"

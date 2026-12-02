@@ -254,6 +254,89 @@ async function releaseDeletedEmail(env, email, actorId) {
   await commitWrites(env, writes);
 }
 
+function validateFaceEmbedding(value) {
+  if (!Array.isArray(value) || value.length !== 128) {
+    throw new ApiError(400, "INVALID_FACE_TEMPLATE", "Mẫu khuôn mặt phải có 128 chiều.");
+  }
+  const vector = value.map(Number);
+  if (vector.some((item) => !Number.isFinite(item) || Math.abs(item) > 1.01)) {
+    throw new ApiError(400, "INVALID_FACE_TEMPLATE", "Mẫu khuôn mặt chứa giá trị không hợp lệ.");
+  }
+  const norm = Math.sqrt(vector.reduce((sum, item) => sum + item * item, 0));
+  if (norm < 0.98 || norm > 1.02) {
+    throw new ApiError(400, "INVALID_FACE_TEMPLATE", "Mẫu khuôn mặt chưa được chuẩn hóa.");
+  }
+  return vector;
+}
+
+function faceSimilarity(left, right) {
+  return left.reduce((score, value, index) => score + value * right[index], 0);
+}
+
+async function faceEmbeddingHash(embedding) {
+  return sha256(embedding.map((value) => value.toFixed(7)).join(","));
+}
+
+function validateEnrollmentId(value) {
+  const id = String(value || "").trim().toLowerCase();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id)) {
+    throw new ApiError(400, "INVALID_KYC_ENROLLMENT", "Mã phiên eKYC không hợp lệ.");
+  }
+  return id;
+}
+
+async function uploadOfficerKycDocument(request, env, actor, enrollmentId, side) {
+  const id = validateEnrollmentId(enrollmentId);
+  if (!['front', 'back'].includes(side)) {
+    throw new ApiError(400, "INVALID_DOCUMENT_SIDE", "Mặt CCCD không hợp lệ.");
+  }
+  const image = await readKycImage(request);
+  const existing = await getDocument(env, "kycEnrollments", id);
+  if (existing && (existing.officerId !== actor.uid || existing.status === "CONSUMED")) {
+    throw new ApiError(409, "KYC_ENROLLMENT_CONFLICT", "Phiên eKYC không còn có thể chỉnh sửa.");
+  }
+  const key = `onboarding-kyc/${actor.uid}/${id}/cccd-${side}.${image.extension}`;
+  await requireKycImages(env).put(key, image.bytes, {metadata: {contentType: image.contentType}});
+  const now = new Date();
+  const patch = {[side === "front" ? "documentFrontKey" : "documentBackKey"]: key,
+    updatedAt: now};
+  try {
+    if (existing) {
+      await commitWrites(env, [updateWrite(env, "kycEnrollments", id, patch)]);
+    } else {
+      await createDocument(env, "kycEnrollments", id, {officerId: actor.uid, status: "DRAFT",
+        ...patch, createdAt: now, expiresAt: new Date(now.getTime() + 60 * 60_000)});
+    }
+  } catch (error) {
+    await requireKycImages(env).delete(key).catch(() => undefined);
+    throw error;
+  }
+  return {enrollmentId: id, side, uploaded: true};
+}
+
+async function registerOfficerFaceTemplate(request, env, actor, enrollmentId) {
+  const id = validateEnrollmentId(enrollmentId);
+  const body = await readJson(request);
+  const embedding = validateFaceEmbedding(body.faceEmbedding);
+  const enrollment = await getDocument(env, "kycEnrollments", id);
+  if (!enrollment || enrollment.officerId !== actor.uid || enrollment.status === "CONSUMED") {
+    throw new ApiError(404, "KYC_ENROLLMENT_NOT_FOUND", "Không tìm thấy phiên eKYC.");
+  }
+  if (!enrollment.documentFrontKey || !enrollment.documentBackKey) {
+    throw new ApiError(409, "IDENTITY_DOCUMENT_REQUIRED",
+        "Cần tải đủ hai mặt CCCD trước khi đăng ký khuôn mặt.");
+  }
+  if (Date.parse(enrollment.expiresAt) <= Date.now()) {
+    throw new ApiError(409, "KYC_ENROLLMENT_EXPIRED", "Phiên eKYC đã hết hạn.");
+  }
+  const now = new Date();
+  await commitWrites(env, [updateWrite(env, "kycEnrollments", id, {
+    faceEmbedding: embedding, faceModel: "QUALCOMM_MOBILEFACENET_V067_128D",
+    faceEmbeddingHash: await faceEmbeddingHash(embedding), status: "READY", updatedAt: now
+  })]);
+  return {enrollmentId: id, status: "READY"};
+}
+
 async function createCustomer(request, env, actor) {
   let input;
   try {
@@ -282,6 +365,14 @@ async function createCustomer(request, env, actor) {
 
   let uid = null;
   try {
+    const enrollment = await getDocument(env, "kycEnrollments", input.kycEnrollmentId);
+    if (!enrollment || enrollment.officerId !== actor.uid || enrollment.status !== "READY" ||
+        !enrollment.documentFrontKey || !enrollment.documentBackKey ||
+        !enrollment.faceEmbedding || Date.parse(enrollment.expiresAt) <= Date.now()) {
+      throw new ApiError(409, "KYC_ENROLLMENT_REQUIRED",
+          "Phải tải hai mặt CCCD và đăng ký khuôn mặt trước khi tạo khách hàng.");
+    }
+    const faceEmbedding = validateFaceEmbedding(enrollment.faceEmbedding);
     await releaseDeletedEmail(env, input.email, actor.uid);
     uid = await createAuthUser(env, input);
     const now = new Date();
@@ -294,7 +385,7 @@ async function createCustomer(request, env, actor) {
       dateOfBirth: input.dateOfBirth,
       phone: input.phone,
       address: input.address,
-      kycStatus: "NOT_SUBMITTED",
+      kycStatus: "APPROVED",
       createdAt: now,
       updatedAt: now
     };
@@ -305,6 +396,24 @@ async function createCustomer(request, env, actor) {
       }),
       createWrite(env, "customerProfiles", uid, profile)
     ];
+    const kycSubmissionId = crypto.randomUUID();
+    writes.push(createWrite(env, "faceTemplates", uid, {
+      ownerId: uid, embedding: faceEmbedding,
+      embeddingHash: await faceEmbeddingHash(faceEmbedding),
+      model: "QUALCOMM_MOBILEFACENET_V067_128D", status: "ACTIVE",
+      enrolledBy: actor.uid, enrolledAt: now, updatedAt: now
+    }));
+    writes.push(createWrite(env, "kycSubmissions", kycSubmissionId, {
+      ownerId: uid, status: "APPROVED", source: "OFFICER_COUNTER_ENROLLMENT",
+      documentFrontKey: enrollment.documentFrontKey,
+      documentBackKey: enrollment.documentBackKey,
+      faceTemplateId: uid, submittedAt: now, reviewedAt: now,
+      reviewerId: actor.uid, rejectionReason: ""
+    }));
+    writes.push(updateWrite(env, "kycEnrollments", input.kycEnrollmentId, {
+      status: "CONSUMED", customerUid: uid, faceEmbedding: null,
+      consumedAt: now, updatedAt: now
+    }));
     for (const type of input.accountTypes) {
       const accountId = crypto.randomUUID();
       const account = accountData(uid, type, now);
@@ -627,6 +736,39 @@ async function verifyTransferOtpBeforeCommit(env, actor, transferId, body) {
   return {challengeId, code, challenge};
 }
 
+async function verifyTransferOtpStep(request, env, actor, transferId) {
+  requireCustomerActor(actor);
+  const intent = await getDocument(env, "transferIntents", transferId);
+  if (!intent || intent.ownerId !== actor.identity.uid || intent.status !== "PENDING_2FA" ||
+      Date.parse(intent.expiresAt) <= Date.now()) {
+    throw new ApiError(404, "TRANSFER_NOT_FOUND",
+        "Không tìm thấy giao dịch đang chờ xác thực.");
+  }
+  if (!intent.faceRequired) {
+    throw new ApiError(400, "STAGED_OTP_NOT_REQUIRED",
+        "Giao dịch này có thể xác nhận trực tiếp bằng OTP.");
+  }
+  const body = await readJson(request);
+  const otp = await verifyTransferOtpBeforeCommit(env, actor, transferId, body);
+  const proofId = otp.challengeId;
+  const existing = await getDocument(env, "transferOtpProofs", proofId);
+  if (existing) {
+    if (existing.ownerId === actor.identity.uid && existing.transferId === transferId &&
+        existing.status === "VERIFIED" && Date.parse(existing.expiresAt) > Date.now()) {
+      return {otpProofId: proofId, status: "VERIFIED", expiresAt: existing.expiresAt};
+    }
+    throw new ApiError(409, "OTP_PROOF_NOT_USABLE", "Xác thực OTP không còn sử dụng được.");
+  }
+  const now = new Date();
+  const challengeExpiry = Date.parse(otp.challenge.expiresAt);
+  const expiresAt = new Date(Math.min(challengeExpiry, now.getTime() + 5 * 60_000));
+  await createDocument(env, "transferOtpProofs", proofId, {
+    ownerId: actor.identity.uid, transferId, challengeId: otp.challengeId,
+    status: "VERIFIED", createdAt: now, expiresAt
+  });
+  return {otpProofId: proofId, status: "VERIFIED", expiresAt: expiresAt.toISOString()};
+}
+
 async function completeInitialPasswordChange(request, env, actor) {
   requireCustomerActor(actor);
   if (!actor.user.mustChangePassword) return {mustChangePassword: false};
@@ -776,7 +918,7 @@ async function listAccountTransactions(url, env, actor, accountId) {
         (status === "ALL" || item.status === status)) matching.push(item);
     if (matching.length === 20) break;
   }
-  const items = matching.map((item) => ({
+  const items = await Promise.all(matching.map(async (item) => ({
     id: item.id,
     accountId: item.accountId,
     type: item.type,
@@ -787,13 +929,22 @@ async function listAccountTransactions(url, env, actor, accountId) {
     balanceAfterMinor: Number(item.balanceAfterMinor),
     direction: item.direction || (item.type === "DEPOSIT" || item.type === "REVERSAL" ? "CREDIT" : "DEBIT"),
     counterpartyName: item.counterpartyName || "",
-    counterpartyAccountMasked: item.counterpartyAccountMasked || ""
-  }));
+    counterpartyAccountMasked: item.counterpartyAccountMasked || "",
+    note: await transactionNoteForOwner(env, item, actor.identity.uid)
+  })));
   return {
     items,
     nextCursor: scannedIndex >= 0 && (scannedIndex < raw.length - 1 || raw.length === 50) ?
       raw[scannedIndex].createdAt : null
   };
+}
+
+async function transactionNoteForOwner(env, transaction, ownerId) {
+  if (transaction.note) return String(transaction.note);
+  if (!transaction.transferId) return "";
+  const intent = await getDocument(env, "transferIntents", transaction.transferId);
+  if (!intent || (intent.ownerId !== ownerId && intent.destinationOwnerId !== ownerId)) return "";
+  return String(intent.note || "");
 }
 
 function moneyResult(transactionId, accountId, operation, amountMinor, balanceMinor, createdAt) {
@@ -1031,7 +1182,8 @@ async function resolveDestination(request, env, actor) {
       requestId: "destination-lookup-0001",
       kind: body.kind,
       sourceAccountId: body.sourceAccountId || "lookup",
-      destinationAccountNumber: body.destinationAccountNumber,
+      // Accept the legacy Android field during the rolling client upgrade.
+      destinationAccountNumber: body.destinationAccountNumber || body.accountNumber,
       bankCode: body.bankCode,
       amountMinor: 1,
       currency: "VND"
@@ -1171,31 +1323,184 @@ async function getTransfer(env, actor, transferId) {
   return publicTransfer(intent);
 }
 
-async function createTransferFaceProof(request, env, actor, transferId) {
+function decodeBase64(value, field) {
+  try {
+    const normalized = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+    const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+    return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+  } catch {
+    throw new ApiError(400, "INVALID_BIOMETRIC_PAYLOAD", `${field} không hợp lệ.`);
+  }
+}
+
+function toHex(bytes) {
+  return [...bytes].map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+function randomBase64Url(size) {
+  const bytes = crypto.getRandomValues(new Uint8Array(size));
+  let binary = "";
+  for (const value of bytes) binary += String.fromCharCode(value);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function importBiometricPublicKey(encoded) {
+  try {
+    return await crypto.subtle.importKey("spki", encoded,
+        {name: "ECDSA", namedCurve: "P-256"}, false, ["verify"]);
+  } catch {
+    throw new ApiError(400, "INVALID_BIOMETRIC_KEY", "Khóa sinh trắc không phải P-256 hợp lệ.");
+  }
+}
+
+async function registerBiometricCredential(request, env, actor) {
   requireCustomerActor(actor);
+  const body = await readJson(request);
+  const keyId = String(body.keyId || "").trim().toLowerCase();
+  const publicKeyText = String(body.publicKey || "").trim();
+  if (!/^[a-f0-9]{64}$/.test(keyId) || publicKeyText.length < 80 || publicKeyText.length > 512) {
+    throw new ApiError(400, "INVALID_BIOMETRIC_KEY", "Thông tin khóa sinh trắc không hợp lệ.");
+  }
+  const publicKey = decodeBase64(publicKeyText, "publicKey");
+  if (publicKey.byteLength < 80 || publicKey.byteLength > 256) {
+    throw new ApiError(400, "INVALID_BIOMETRIC_KEY", "Kích thước khóa sinh trắc không hợp lệ.");
+  }
+  await importBiometricPublicKey(publicKey);
+  const calculatedId = toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", publicKey)));
+  if (!constantTimeEqual(calculatedId, keyId)) {
+    throw new ApiError(400, "BIOMETRIC_KEY_ID_MISMATCH", "Mã khóa sinh trắc không khớp.");
+  }
+  const existing = await getDocument(env, "biometricCredentials", keyId);
+  if (existing && (existing.ownerId !== actor.identity.uid || existing.publicKey !== publicKeyText)) {
+    throw new ApiError(409, "BIOMETRIC_KEY_CONFLICT", "Khóa sinh trắc đã thuộc thiết bị khác.");
+  }
+  const now = new Date();
+  if (!existing) {
+    await createDocument(env, "biometricCredentials", keyId, {ownerId: actor.identity.uid,
+      publicKey: publicKeyText, algorithm: "ECDSA_P256_SHA256", status: "ACTIVE", createdAt: now});
+  }
+  return {keyId, algorithm: "ECDSA_P256_SHA256", status: "ACTIVE"};
+}
+
+async function createTransferBiometricChallenge(request, env, actor, transferId) {
+  requireCustomerActor(actor);
+  const body = await readJson(request);
+  const liveEmbedding = validateFaceEmbedding(body.faceEmbedding);
+  const otpProofId = String(body.otpProofId || "").trim();
+  if (!/^[0-9a-f-]{36}$/.test(otpProofId)) {
+    throw new ApiError(400, "OTP_PROOF_REQUIRED",
+        "Hãy xác thực Smart OTP hoặc SMS OTP trước khi quét khuôn mặt.");
+  }
   const intent = await getDocument(env, "transferIntents", transferId);
   if (!intent || intent.ownerId !== actor.identity.uid || intent.status !== "PENDING_2FA") {
     throw new ApiError(404, "TRANSFER_NOT_FOUND", "Không tìm thấy yêu cầu chuyển tiền đang chờ.");
   }
-  if (!intent.faceRequired) throw new ApiError(400, "FACE_NOT_REQUIRED", "Giao dịch này không yêu cầu face proof.");
+  if (!intent.faceRequired) {
+    throw new ApiError(400, "BIOMETRIC_NOT_REQUIRED", "Giao dịch này không yêu cầu sinh trắc.");
+  }
+  const otpProof = await getDocument(env, "transferOtpProofs", otpProofId);
+  if (!otpProof || otpProof.ownerId !== actor.identity.uid ||
+      otpProof.transferId !== transferId || otpProof.status !== "VERIFIED" ||
+      Date.parse(otpProof.expiresAt) <= Date.now()) {
+    throw new ApiError(409, "OTP_PROOF_INVALID",
+        "Xác thực OTP đã hết hạn. Vui lòng thực hiện lại OTP trước khi quét khuôn mặt.");
+  }
   const submissions = await queryCollection(env, "kycSubmissions", "ownerId", actor.identity.uid, 20);
   if (!submissions.some((item) => item.status === "APPROVED")) {
     throw new ApiError(409, "KYC_REQUIRED", "Cần eKYC được duyệt trước khi xác minh giao dịch giá trị cao.");
   }
-  const image = await readKycImage(request);
-  const proofId = crypto.randomUUID();
+  const registeredTemplate = await getDocument(env, "faceTemplates", actor.identity.uid);
+  if (!registeredTemplate || registeredTemplate.ownerId !== actor.identity.uid ||
+      registeredTemplate.status !== "ACTIVE" ||
+      registeredTemplate.model !== "QUALCOMM_MOBILEFACENET_V067_128D") {
+    throw new ApiError(409, "FACE_ENROLLMENT_REQUIRED",
+        "Tài khoản chưa có mẫu khuôn mặt eKYC hợp lệ.");
+  }
+  const referenceEmbedding = validateFaceEmbedding(registeredTemplate.embedding);
+  const similarity = faceSimilarity(referenceEmbedding, liveEmbedding);
+  const threshold = Number(env.FACE_MATCH_THRESHOLD || 0.72);
+  if (!Number.isFinite(threshold) || threshold < 0.5 || threshold > 0.95) {
+    throw new Error("FACE_MATCH_THRESHOLD is invalid");
+  }
+  if (similarity < threshold) {
+    throw new ApiError(401, "FACE_NOT_MATCHED",
+        "Khuôn mặt không khớp với mẫu eKYC đã đăng ký.");
+  }
+  const liveEmbeddingDigest = await faceEmbeddingHash(liveEmbedding);
+  const challengeId = crypto.randomUUID();
+  const nonce = randomBase64Url(32);
+  const message = ["TNBANK_TRANSFER_AUTH_V1", actor.identity.uid, transferId,
+    challengeId, liveEmbeddingDigest, nonce].join("\n");
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + 5 * 60_000);
-  const key = `face-proofs/${actor.identity.uid}/${proofId}.${image.extension}`;
-  await requireKycImages(env).put(key, image.bytes, {metadata: {contentType: image.contentType}});
+  const expiresAt = new Date(now.getTime() + 2 * 60_000);
+  await createDocument(env, "biometricChallenges", challengeId, {ownerId: actor.identity.uid,
+    transferId, otpProofId, message, faceSimilarity: similarity, faceThreshold: threshold,
+    liveEmbeddingHash: liveEmbeddingDigest, faceTemplateHash: registeredTemplate.embeddingHash,
+    status: "PENDING", createdAt: now, expiresAt});
+  return {challengeId, message, faceMatched: true, faceSimilarity: similarity,
+    expiresAt: expiresAt.toISOString()};
+}
+
+async function verifyTransferBiometric(request, env, actor, transferId) {
+  requireCustomerActor(actor);
+  const body = await readJson(request);
+  const challengeId = String(body.challengeId || "").trim();
+  const keyId = String(body.keyId || "").trim().toLowerCase();
+  const signatureText = String(body.signature || "").trim();
+  if (!/^[0-9a-f-]{36}$/.test(challengeId) || !/^[a-f0-9]{64}$/.test(keyId) ||
+      signatureText.length < 80 || signatureText.length > 128) {
+    throw new ApiError(400, "INVALID_BIOMETRIC_PAYLOAD", "Dữ liệu xác thực sinh trắc không hợp lệ.");
+  }
+  let firestoreTransaction;
   try {
-    await createDocument(env, "faceVerifications", proofId, {ownerId: actor.identity.uid,
-      transferId, status: "MATCHED_DEMO", storageKey: key, createdAt: now, expiresAt});
+    firestoreTransaction = await beginTransaction(env);
+    const intentReference = documentName(env, "transferIntents", transferId);
+    const challengeReference = documentName(env, "biometricChallenges", challengeId);
+    const credentialReference = documentName(env, "biometricCredentials", keyId);
+    const documents = await getDocumentsInTransaction(env,
+        [intentReference, challengeReference, credentialReference], firestoreTransaction);
+    const intent = documents.get(intentReference);
+    const challenge = documents.get(challengeReference);
+    const credential = documents.get(credentialReference);
+    if (!intent || intent.ownerId !== actor.identity.uid || intent.status !== "PENDING_2FA" ||
+        !intent.faceRequired) {
+      throw new ApiError(404, "TRANSFER_NOT_FOUND", "Giao dịch không còn chờ xác thực.");
+    }
+    if (!challenge || challenge.ownerId !== actor.identity.uid || challenge.transferId !== transferId ||
+        challenge.status !== "PENDING" || Date.parse(challenge.expiresAt) <= Date.now()) {
+      throw new ApiError(409, "BIOMETRIC_CHALLENGE_INVALID",
+          "Thử thách sinh trắc đã dùng hoặc hết hạn.");
+    }
+    if (!credential || credential.ownerId !== actor.identity.uid || credential.status !== "ACTIVE") {
+      throw new ApiError(409, "BIOMETRIC_CREDENTIAL_INVALID", "Khóa sinh trắc không còn hợp lệ.");
+    }
+    const signature = decodeBase64(signatureText, "signature");
+    if (signature.byteLength !== 64) {
+      throw new ApiError(400, "INVALID_BIOMETRIC_SIGNATURE", "Chữ ký sinh trắc không hợp lệ.");
+    }
+    const publicKey = await importBiometricPublicKey(decodeBase64(credential.publicKey, "publicKey"));
+    const valid = await crypto.subtle.verify({name: "ECDSA", hash: "SHA-256"}, publicKey,
+        signature, new TextEncoder().encode(challenge.message));
+    if (!valid) {
+      throw new ApiError(401, "BIOMETRIC_SIGNATURE_INVALID", "Xác thực sinh trắc không hợp lệ.");
+    }
+    const proofId = crypto.randomUUID();
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 5 * 60_000);
+    await commitWrites(env, [
+      updateWrite(env, "biometricChallenges", challengeId,
+          {status: "VERIFIED", verifiedAt: now, keyId}),
+      createWrite(env, "faceVerifications", proofId, {ownerId: actor.identity.uid,
+        transferId, otpProofId: challenge.otpProofId, keyId, challengeId, faceMatched: true,
+        faceSimilarity: challenge.faceSimilarity, faceThreshold: challenge.faceThreshold,
+        faceTemplateHash: challenge.faceTemplateHash, liveEmbeddingHash: challenge.liveEmbeddingHash,
+        status: "VERIFIED_STRONG", createdAt: now, expiresAt})
+    ], firestoreTransaction);
+    return {faceProofId: proofId, status: "VERIFIED_STRONG", expiresAt: expiresAt.toISOString()};
   } catch (error) {
-    await requireKycImages(env).delete(key).catch(() => undefined);
+    if (firestoreTransaction) await rollbackTransaction(env, firestoreTransaction).catch(() => undefined);
     throw error;
   }
-  return {faceProofId: proofId, status: "MATCHED_DEMO", expiresAt: expiresAt.toISOString()};
 }
 
 async function commitTransfer(request, env, actor, transferId) {
@@ -1209,7 +1514,21 @@ async function commitTransfer(request, env, actor, transferId) {
   // A client may retry after the commit response was lost. Return the immutable
   // receipt before re-checking the verification factor so the retry stays idempotent.
   if (existingIntent.status === "COMPLETED") return publicTransfer(existingIntent);
-  const otp = await verifyTransferOtpBeforeCommit(env, actor, transferId, body);
+  let otp;
+  let stagedOtpProof = null;
+  if (existingIntent.faceRequired) {
+    const otpProofId = String(body.otpProofId || "").trim();
+    stagedOtpProof = await getDocument(env, "transferOtpProofs", otpProofId);
+    if (!stagedOtpProof || stagedOtpProof.ownerId !== actor.identity.uid ||
+        stagedOtpProof.transferId !== transferId || stagedOtpProof.status !== "VERIFIED" ||
+        Date.parse(stagedOtpProof.expiresAt) <= Date.now()) {
+      throw new ApiError(409, "OTP_PROOF_INVALID",
+          "Xác thực OTP không hợp lệ hoặc đã hết hạn.");
+    }
+    otp = {challengeId: stagedOtpProof.challengeId, proofId: otpProofId};
+  } else {
+    otp = await verifyTransferOtpBeforeCommit(env, actor, transferId, body);
+  }
   for (let attempt = 0; attempt < 3; attempt += 1) {
     let firestoreTransaction;
     try {
@@ -1217,11 +1536,15 @@ async function commitTransfer(request, env, actor, transferId) {
       const intentReference = documentName(env, "transferIntents", transferId);
       const challengeReference = documentName(env, "authChallenges", otp.challengeId);
       const consumptionReference = documentName(env, "challengeConsumptions", otp.challengeId);
-      const first = await getDocumentsInTransaction(env,
-          [intentReference, challengeReference, consumptionReference], firestoreTransaction);
+      const firstReferences = [intentReference, challengeReference, consumptionReference];
+      if (stagedOtpProof) {
+        firstReferences.push(documentName(env, "transferOtpProofs", otp.proofId));
+      }
+      const first = await getDocumentsInTransaction(env, firstReferences, firestoreTransaction);
       const intent = first.get(intentReference);
       const challenge = first.get(challengeReference);
       const consumed = first.get(consumptionReference);
+      const otpProof = stagedOtpProof ? first.get(firstReferences[3]) : null;
       if (!intent || intent.ownerId !== actor.identity.uid) throw new ApiError(404, "TRANSFER_NOT_FOUND", "Không tìm thấy giao dịch.");
       if (intent.status === "COMPLETED") {
         await rollbackTransaction(env, firestoreTransaction).catch(() => undefined);
@@ -1230,9 +1553,15 @@ async function commitTransfer(request, env, actor, transferId) {
       if (intent.status !== "PENDING_2FA" || Date.parse(intent.expiresAt) <= Date.now()) {
         throw new ApiError(409, "TRANSFER_EXPIRED", "Yêu cầu chuyển tiền đã hết hạn hoặc không còn xử lý được.");
       }
-      if (consumed || !challenge || challenge.status !== "PENDING" ||
-          challenge.targetId !== transferId || !constantTimeEqual(
-              await hashOtp(otp.challengeId, otp.code, env.OTP_PEPPER), challenge.codeHash)) {
+      const invalidChallenge = consumed || !challenge || challenge.status !== "PENDING" ||
+          challenge.targetId !== transferId;
+      const invalidOtp = stagedOtpProof
+        ? (!otpProof || otpProof.ownerId !== actor.identity.uid ||
+          otpProof.transferId !== transferId || otpProof.challengeId !== otp.challengeId ||
+          otpProof.status !== "VERIFIED" || Date.parse(otpProof.expiresAt) <= Date.now())
+        : !constantTimeEqual(await hashOtp(otp.challengeId, otp.code, env.OTP_PEPPER),
+            challenge?.codeHash || "");
+      if (invalidChallenge || invalidOtp) {
         throw new ApiError(409, "OTP_ALREADY_USED", "OTP không còn sử dụng được.");
       }
       const references = [documentName(env, "bankAccounts", intent.sourceAccountId)];
@@ -1252,8 +1581,10 @@ async function commitTransfer(request, env, actor, transferId) {
         throw new ApiError(409, "INVALID_DESTINATION", "Tài khoản nhận không còn hoạt động.");
       }
       if (intent.faceRequired && (!face || face.ownerId !== actor.identity.uid || face.transferId !== transferId ||
-          face.status !== "MATCHED_DEMO" || Date.parse(face.expiresAt) <= Date.now())) {
-        throw new ApiError(409, "FACE_PROOF_INVALID", "Face proof không hợp lệ hoặc đã hết hạn.");
+          face.otpProofId !== otp.proofId ||
+          face.status !== "VERIFIED_STRONG" || Date.parse(face.expiresAt) <= Date.now())) {
+        throw new ApiError(409, "BIOMETRIC_PROOF_INVALID",
+            "Xác thực sinh trắc không hợp lệ, đã dùng hoặc hết hạn.");
       }
       const amount = Number(intent.amountMinor);
       const sourceBalance = Number(source.balanceMinor || 0);
@@ -1276,6 +1607,7 @@ async function commitTransfer(request, env, actor, transferId) {
           balanceBeforeMinor: sourceBalance, balanceAfterMinor: sourceAfter,
           counterpartyName: intent.destinationAccountName,
           counterpartyAccountMasked: maskAccountNumber(intent.destinationAccountNumber),
+          note: intent.note || "", direction: "DEBIT",
           transferId, createdAt: now, completedAt: now}),
         createWrite(env, "ledgerEntries", `${intent.transactionId}-debit`, {transactionId: intent.transactionId,
           accountId: source.id, ownerId: actor.identity.uid, direction: "DEBIT", amountMinor: amount, createdAt: now}),
@@ -1288,6 +1620,12 @@ async function commitTransfer(request, env, actor, transferId) {
       writes.push(createWrite(env, "challengeConsumptions", otp.challengeId, {
         ownerId: actor.identity.uid, purpose: "TRANSFER", targetId: transferId, consumedAt: now
       }));
+      if (intent.faceRequired) {
+        writes.push(updateWrite(env, "faceVerifications", faceProofId,
+            {status: "CONSUMED", consumedAt: now}));
+        writes.push(updateWrite(env, "transferOtpProofs", otp.proofId,
+            {status: "CONSUMED", consumedAt: now}));
+      }
       if (destination) {
         const destinationBefore = Number(destination.balanceMinor || 0);
         writes.push(updateWrite(env, "bankAccounts", destination.id,
@@ -1297,7 +1635,7 @@ async function commitTransfer(request, env, actor, transferId) {
           amountMinor: amount, currency: intent.currency, status: "COMPLETED",
           balanceBeforeMinor: destinationBefore, balanceAfterMinor: destinationBefore + amount,
           counterpartyName: "TNBANK CUSTOMER", counterpartyAccountMasked: maskAccountNumber(source.accountNumber),
-          direction: "INCOMING", transferId, createdAt: now, completedAt: now
+          note: intent.note || "", direction: "INCOMING", transferId, createdAt: now, completedAt: now
         }));
       }
       await commitWrites(env, writes, firestoreTransaction);
@@ -1669,8 +2007,9 @@ async function computeWalkingNavigation(request, env, actor) {
   durationSeconds: selected.route.durationSeconds, polyline: selected.route.polyline};
 }
 
-async function monthlyTransactionSummary(env, ownerId) {
-  const transactions = await queryCollection(env, "transactions", "ownerId", ownerId, 200);
+async function monthlyTransactionSummary(env, ownerId, suppliedTransactions = null) {
+  const transactions = suppliedTransactions ||
+    await queryCollection(env, "transactions", "ownerId", ownerId, 200);
   const now = new Date(); const monthStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
   const current = transactions.filter((item) => item.status === "COMPLETED" && Date.parse(item.createdAt) >= monthStart);
   let incomingMinor = 0; let outgoingMinor = 0;
@@ -1682,6 +2021,48 @@ async function monthlyTransactionSummary(env, ownerId) {
   }
   return {count: current.length, incomingMinor, outgoingMinor,
     month: `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`};
+}
+
+function aiAccountTypeLabel(type) {
+  return {CHECKING: "Tài khoản thanh toán", SAVING: "Tài khoản tiết kiệm",
+    MORTGAGE: "Tài khoản tín dụng"}[type] || "Tài khoản";
+}
+
+function aiAccountStatusLabel(status) {
+  return {ACTIVE: "Đang hoạt động", LOCKED: "Đã khóa", CLOSED: "Đã đóng"}[status] || status;
+}
+
+async function authorizedBankingContext(env, actor, intent) {
+  if (!["ACCOUNT_OVERVIEW", "VIEW_TRANSACTIONS", "VIEW_MONTH_TRANSACTIONS"].includes(intent)) return null;
+  const ownerId = actor.identity.uid;
+  const [profile, accounts, transactions] = await Promise.all([
+    getDocument(env, "customerProfiles", ownerId),
+    queryCollection(env, "bankAccounts", "ownerId", ownerId, 20),
+    queryCollection(env, "transactions", "ownerId", ownerId, 200)
+  ]);
+  const context = {
+    customer: profile ? {fullName: profile.fullName || "", customerId: profile.customerId || ""} : null,
+    accounts: accounts.map((item) => ({
+      type: item.type || "", typeLabel: aiAccountTypeLabel(item.type),
+      maskedAccountNumber: maskAccountNumber(item.accountNumber || ""),
+      currency: item.currency || "VND", status: item.status || "",
+      statusLabel: aiAccountStatusLabel(item.status), balanceMinor: Number(item.balanceMinor || 0)
+    }))
+  };
+  if (intent === "VIEW_MONTH_TRANSACTIONS") {
+    context.monthlySummary = await monthlyTransactionSummary(env, ownerId, transactions);
+  }
+  if (intent === "VIEW_TRANSACTIONS") {
+    const recent = transactions.filter((item) => item.status === "COMPLETED")
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 10);
+    context.recentTransactions = await Promise.all(recent.map(async (item) => ({
+      type: item.type || "", direction: item.direction || "",
+          amountMinor: Number(item.amountMinor || 0), currency: item.currency || "VND",
+          createdAt: item.createdAt, counterpartyName: redactSensitiveText(item.counterpartyName || ""),
+          counterpartyAccountMasked: item.counterpartyAccountMasked || "",
+          note: redactSensitiveText(await transactionNoteForOwner(env, item, ownerId))})));
+  }
+  return context;
 }
 
 function aiCircuitStore(env) {
@@ -1721,20 +2102,19 @@ async function sendChatMessage(request, env, actor) {
   if (!raw || raw.length > 500) throw new ApiError(400, "INVALID_MESSAGE", "Tin nhắn phải từ 1 đến 500 ký tự.");
   const session = await chatSession(env, actor, body.sessionId); const sessionId = session.id;
   const message = redactSensitiveText(raw); const intent = classifyIntent(message);
-  const summary = intent === "VIEW_MONTH_TRANSACTIONS" ?
-    await monthlyTransactionSummary(env, actor.identity.uid) : null;
+  const bankingContext = await authorizedBankingContext(env, actor, intent);
   const history = (await queryCollection(env, "chatMessages", "sessionId", sessionId, 20))
       .filter((item) => item.ownerId === actor.identity.uid).sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
       .slice(-8).map((item) => ({role: item.role === "USER" ? "user" : "assistant",
         content: redactSensitiveText(item.content)}));
-  const messages = [{role: "system", content: systemPrompt(intent, summary)}, ...history,
+  const messages = [{role: "system", content: systemPrompt(intent, bankingContext)}, ...history,
     {role: "user", content: message}];
   const requestId = crypto.randomUUID(); const startedAt = Date.now();
   const providerResult = await routeProviders({primary: new GroqProvider(env),
     fallback: new CloudflareWorkersAiProvider(env), messages, circuitStore: aiCircuitStore(env),
     circuitTtlMs: Number(env.GROQ_CIRCUIT_TTL_MS || 60_000),
     shortRetryMs: Number(env.GROQ_SHORT_RETRY_MS || 1_000)});
-  const fallbackText = safeRuleBasedResponse(intent, summary);
+  const fallbackText = safeRuleBasedResponse(intent, bankingContext);
   const response = normalizeChatResponse({...providerResult,
     text: providerResult.text || fallbackText, intent, requestId});
   const now = new Date(); const userMessageId = crypto.randomUUID(); const assistantMessageId = crypto.randomUUID();
@@ -2134,6 +2514,18 @@ function routeKycSubmission(pathname, suffix) {
   return match && decodeURIComponent(match[1]);
 }
 
+function routeOfficerKycDocument(pathname) {
+  const match = pathname.match(
+      /^\/v1\/officer\/kyc-enrollments\/([^/]+)\/documents\/(front|back)$/);
+  return match ? {enrollmentId: decodeURIComponent(match[1]), side: match[2]} : null;
+}
+
+function routeOfficerFaceTemplate(pathname) {
+  const match = pathname.match(
+      /^\/v1\/officer\/kyc-enrollments\/([^/]+)\/face-template$/);
+  return match && decodeURIComponent(match[1]);
+}
+
 function routeCustomerUid(pathname, suffix) {
   const match = pathname.match(new RegExp(`^/v1/customers/([^/]+)/${suffix}$`));
   return match && decodeURIComponent(match[1]);
@@ -2232,14 +2624,32 @@ export async function handleRequest(request, env) {
   if (request.method === "POST" && url.pathname === "/v1/transfers") {
     return json({data: await prepareTransfer(request, env, activeActor)}, 201);
   }
-  const faceTransferId = routeTransferId(url.pathname, "face-verifications");
-  if (request.method === "POST" && faceTransferId) {
-    return json({data: await createTransferFaceProof(request, env, activeActor, faceTransferId)}, 201);
+  if (request.method === "POST" && url.pathname === "/v1/security/biometric-credentials") {
+    return json({data: await registerBiometricCredential(request, env, activeActor)}, 201);
+  }
+  const biometricChallengeTransferId = routeTransferId(url.pathname, "biometric-challenges");
+  if (request.method === "POST" && biometricChallengeTransferId) {
+    return json({data: await createTransferBiometricChallenge(
+      request, env, activeActor, biometricChallengeTransferId
+    )}, 201);
+  }
+  const biometricVerificationTransferId = routeTransferId(
+      url.pathname, "biometric-verifications");
+  if (request.method === "POST" && biometricVerificationTransferId) {
+    return json({data: await verifyTransferBiometric(
+      request, env, activeActor, biometricVerificationTransferId
+    )}, 201);
   }
   const smartOtpTransferId = routeTransferId(url.pathname, "smart-otp");
   if (request.method === "POST" && smartOtpTransferId) {
     return json({data: await createSmartOtpForTransfer(
       request, env, activeActor, smartOtpTransferId
+    )}, 201);
+  }
+  const verifyOtpTransferId = routeTransferId(url.pathname, "verify-otp");
+  if (request.method === "POST" && verifyOtpTransferId) {
+    return json({data: await verifyTransferOtpStep(
+      request, env, activeActor, verifyOtpTransferId
     )}, 201);
   }
   const commitTransferId = routeTransferId(url.pathname, "commit");
@@ -2290,6 +2700,17 @@ export async function handleRequest(request, env) {
     return json({data: await verifyOtpChallenge(request, env, activeActor)});
   }
   const actor = await requireOfficer(request, env);
+  const enrollmentDocument = routeOfficerKycDocument(url.pathname);
+  if (request.method === "POST" && enrollmentDocument) {
+    return json({data: await uploadOfficerKycDocument(request, env, actor,
+      enrollmentDocument.enrollmentId, enrollmentDocument.side)}, 201);
+  }
+  const enrollmentFaceTemplate = routeOfficerFaceTemplate(url.pathname);
+  if (request.method === "POST" && enrollmentFaceTemplate) {
+    return json({data: await registerOfficerFaceTemplate(
+      request, env, actor, enrollmentFaceTemplate
+    )}, 201);
+  }
   if (request.method === "POST" && url.pathname === "/v1/savings/policies") {
     return json({data: await createSavingsPolicy(request, env, actor)}, 201);
   }

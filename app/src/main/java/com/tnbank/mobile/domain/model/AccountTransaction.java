@@ -11,11 +11,12 @@ public final class AccountTransaction {
     private final String direction;
     private final String counterpartyName;
     private final String counterpartyAccountMasked;
+    private final String note;
 
     public AccountTransaction(String id, String type, long amountMinor, String currency,
                               String status, String createdAt, long balanceAfterMinor,
                               String direction, String counterpartyName,
-                              String counterpartyAccountMasked) {
+                              String counterpartyAccountMasked, String note) {
         this.id = safe(id);
         this.type = safe(type);
         this.amountMinor = amountMinor;
@@ -26,6 +27,7 @@ public final class AccountTransaction {
         this.direction = safe(direction);
         this.counterpartyName = safe(counterpartyName);
         this.counterpartyAccountMasked = safe(counterpartyAccountMasked);
+        this.note = safe(note);
     }
 
     public String getId() { return id; }
@@ -38,6 +40,7 @@ public final class AccountTransaction {
     public String getDirection() { return direction; }
     public String getCounterpartyName() { return counterpartyName; }
     public String getCounterpartyAccountMasked() { return counterpartyAccountMasked; }
+    public String getNote() { return note; }
 
     private static String safe(String value) { return value == null ? "" : value; }
 }

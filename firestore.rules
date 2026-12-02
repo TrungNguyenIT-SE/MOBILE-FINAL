@@ -21,12 +21,19 @@ service cloud.firestore {
       return activeUser() && request.auth.uid == uid;
     }
 
+    // The client must be able to read its own account state before it can
+    // decide whether to route to the mandatory first-login password screen.
+    // This does not grant access to profiles, accounts, or another user's data.
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
     function isOfficer() {
       return activeUser() && request.auth.token.role == 'OFFICER';
     }
 
     match /users/{uid} {
-      allow read: if isOwner(uid);
+      allow read: if isSelf(uid);
       allow create, update, delete: if false;
     }
 
@@ -80,6 +87,26 @@ service cloud.firestore {
     }
 
     match /faceVerifications/{verificationId} {
+      allow read, write: if false;
+    }
+
+    match /biometricCredentials/{credentialId} {
+      allow read, write: if false;
+    }
+
+    match /biometricChallenges/{challengeId} {
+      allow read, write: if false;
+    }
+
+    match /transferOtpProofs/{proofId} {
+      allow read, write: if false;
+    }
+
+    match /faceTemplates/{ownerId} {
+      allow read, write: if false;
+    }
+
+    match /kycEnrollments/{enrollmentId} {
       allow read, write: if false;
     }
 

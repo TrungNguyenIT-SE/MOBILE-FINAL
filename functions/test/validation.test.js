@@ -15,6 +15,7 @@ test("normalizes email and E.164 phone", () => {
 test("validates a complete customer request", () => {
   const value = validateCustomerInput({
     requestId: "12345678-1234-1234-1234-123456789012",
+    kycEnrollmentId: "11111111-1111-4111-8111-111111111111",
     email: "customer@example.com",
     temporaryPassword: "Strong#Password1",
     fullName: "Nguyen Van A",
@@ -29,6 +30,7 @@ test("validates a complete customer request", () => {
 test("creates only the account types explicitly requested by the customer", () => {
   const input = validateCustomerInput({
     requestId: "request-account-types-01",
+    kycEnrollmentId: "22222222-2222-4222-8222-222222222222",
     email: "accounts@example.com",
     temporaryPassword: "StrongPassword!1",
     fullName: "Account Customer",
@@ -50,6 +52,7 @@ test("creates only the account types explicitly requested by the customer", () =
 test("rejects weak passwords and invalid profile fields", () => {
   assert.throws(() => validateCustomerInput({
     requestId: "12345678-1234-1234-1234-123456789012",
+    kycEnrollmentId: "33333333-3333-4333-8333-333333333333",
     email: "customer@example.com",
     temporaryPassword: "weakpassword",
     fullName: "Nguyen Van A",
@@ -61,6 +64,7 @@ test("rejects weak passwords and invalid profile fields", () => {
   assert.throws(() => normalizePhone("0912345678"), /E.164/);
   assert.throws(() => validateCustomerInput({
     requestId: "../../unsafe-operation-key",
+    kycEnrollmentId: "44444444-4444-4444-8444-444444444444",
     email: "customer@example.com",
     temporaryPassword: "Strong#Password1",
     fullName: "Nguyen Van A",
@@ -70,6 +74,7 @@ test("rejects weak passwords and invalid profile fields", () => {
   }), /unsupported characters/);
   assert.throws(() => validateCustomerInput({
     requestId: "12345678-1234-1234-1234-123456789012",
+    kycEnrollmentId: "55555555-5555-4555-8555-555555555555",
     email: "customer@example.com",
     temporaryPassword: "Strong#Password1",
     fullName: "Nguyen Van A",
@@ -77,4 +82,13 @@ test("rejects weak passwords and invalid profile fields", () => {
     phone: "+84912345678",
     address: "01 Nguyen Hue",
   }), /calendar date/);
+  assert.throws(() => validateCustomerInput({
+    requestId: "12345678-1234-1234-1234-123456789012",
+    email: "customer@example.com",
+    temporaryPassword: "Strong#Password1",
+    fullName: "Nguyen Van A",
+    dateOfBirth: "2000-01-02",
+    phone: "+84912345678",
+    address: "01 Nguyen Hue"
+  }), /kycEnrollmentId/);
 });
