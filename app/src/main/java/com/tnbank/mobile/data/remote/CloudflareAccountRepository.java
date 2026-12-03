@@ -79,6 +79,15 @@ public final class CloudflareAccountRepository implements AccountRepository {
     }
 
     @Override
+    public void openAdditionalAccounts(List<String> accountTypes, String challengeId,
+                                       ResultCallback<Boolean> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("accountTypes", accountTypes);
+        body.put("challengeId", challengeId);
+        request("POST", "/v1/accounts/open", body, callback, ignored -> Boolean.TRUE);
+    }
+
+    @Override
     public void createSavingsPolicy(int annualInterestBps, String effectiveFrom, String requestId,
                                     ResultCallback<Boolean> callback) {
         Map<String, Object> body = new HashMap<>();

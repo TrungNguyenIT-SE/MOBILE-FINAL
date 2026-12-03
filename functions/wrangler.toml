@@ -20,6 +20,11 @@ CLOUDFLARE_ACCOUNT_ID = "ce87b710079e38663547056cd3bd1629"
 CLOUDFLARE_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 GROQ_CIRCUIT_TTL_MS = "60000"
 GROQ_SHORT_RETRY_MS = "1000"
+VNPAY_MODE = "SANDBOX"
+VNPAY_PAYMENT_URL = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+VNPAY_QUERY_URL = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction"
+ANDROID_APP_LINK_PACKAGE = "com.tnbank.mobile.debug"
+ANDROID_APP_LINK_CERT_SHA256 = "94:96:ED:09:E6:B7:94:07:2B:77:C9:5A:B7:85:93:06:30:C2:E6:4D:6E:D3:EC:1D:2A:A3:C1:F5:92:A1:B7:1A"
 
 [[kv_namespaces]]
 binding = "KYC_IMAGES"
@@ -44,6 +49,11 @@ CLOUDFLARE_ACCOUNT_ID = "ce87b710079e38663547056cd3bd1629"
 CLOUDFLARE_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 GROQ_CIRCUIT_TTL_MS = "60000"
 GROQ_SHORT_RETRY_MS = "1000"
+VNPAY_MODE = "SANDBOX"
+VNPAY_PAYMENT_URL = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+VNPAY_QUERY_URL = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction"
+ANDROID_APP_LINK_PACKAGE = "com.tnbank.mobile.staging"
+ANDROID_APP_LINK_CERT_SHA256 = "94:96:ED:09:E6:B7:94:07:2B:77:C9:5A:B7:85:93:06:30:C2:E6:4D:6E:D3:EC:1D:2A:A3:C1:F5:92:A1:B7:1A"
 
 [[env.staging.kv_namespaces]]
 binding = "KYC_IMAGES"
@@ -68,6 +78,9 @@ CLOUDFLARE_ACCOUNT_ID = "ce87b710079e38663547056cd3bd1629"
 CLOUDFLARE_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"
 GROQ_CIRCUIT_TTL_MS = "60000"
 GROQ_SHORT_RETRY_MS = "1000"
+VNPAY_MODE = "SANDBOX"
+VNPAY_PAYMENT_URL = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+VNPAY_QUERY_URL = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction"
 
 [[env.production.kv_namespaces]]
 binding = "KYC_IMAGES"

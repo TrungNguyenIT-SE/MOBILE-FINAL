@@ -1,50 +1,149 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
     android:fillViewport="true">
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="@dimen/screen_padding">
 
-        <TextView style="@style/TextAppearance.TNBank.ScreenTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:text="@string/security_ekyc" />
-        <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/login_secure_badge" />
+        <TextView
+            style="@style/TextAppearance.TNBank.ScreenTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityHeading="true"
+            android:text="@string/security_ekyc" />
+
+        <TextView
+            style="@style/TextAppearance.TNBank.Supporting"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/ekyc_customer_synced_description" />
 
         <com.google.android.material.card.MaterialCardView
             style="@style/Widget.TNBank.Card.Premium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/card_padding">
-                <TextView style="@style/TextAppearance.TNBank.Eyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/security_step_identity" />
-                <TextView style="@style/TextAppearance.TNBank.SectionTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/ekyc_consent_title" />
-                <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/ekyc_consent_body" />
-                <CheckBox android:id="@+id/consentCheckbox" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:minHeight="@dimen/touch_target_min" android:text="@string/ekyc_consent_checkbox" />
-                <ImageView android:id="@+id/selfiePreview" android:layout_width="match_parent" android:layout_height="260dp" android:layout_marginTop="16dp" android:adjustViewBounds="true" android:contentDescription="@string/capture_selfie" android:scaleType="centerCrop" android:visibility="gone" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/captureButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/capture_selfie" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/submitButton" style="@style/Widget.TNBank.Button.Outlined" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:enabled="false" android:text="@string/submit_ekyc" />
-                <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="12dp" android:contentDescription="@string/loading_content_description" android:visibility="gone" />
-                <TextView android:id="@+id/kycStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" />
-                <TextView android:id="@+id/rejectionText" style="@style/TextAppearance.TNBank.Error" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:accessibilityLiveRegion="assertive" android:visibility="gone" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/card_padding">
+
+                <TextView
+                    style="@style/TextAppearance.TNBank.Eyebrow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ekyc_identity_package" />
+
+                <TextView
+                    style="@style/TextAppearance.TNBank.SectionTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/ekyc_synced_title" />
+
+                <TextView
+                    android:id="@+id/kycSourceText"
+                    style="@style/TextAppearance.TNBank.Supporting"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" />
+
+                <ProgressBar
+                    android:id="@+id/progress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="20dp"
+                    android:contentDescription="@string/loading_content_description"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/evidenceGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_section_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/cccdFrontStatusText"
+                        style="@style/TextAppearance.Material3.BodyMedium"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:drawablePadding="12dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="44dp" />
+
+                    <TextView
+                        android:id="@+id/cccdBackStatusText"
+                        style="@style/TextAppearance.Material3.BodyMedium"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:drawablePadding="12dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="44dp" />
+
+                    <TextView
+                        android:id="@+id/faceEnrollmentStatusText"
+                        style="@style/TextAppearance.Material3.BodyMedium"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:drawablePadding="12dp"
+                        android:gravity="center_vertical"
+                        android:minHeight="44dp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/kycStatusText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/reviewedAtText"
+                    style="@style/TextAppearance.TNBank.Supporting"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/rejectionText"
+                    style="@style/TextAppearance.TNBank.Error"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:accessibilityLiveRegion="assertive"
+                    android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <com.google.android.material.card.MaterialCardView
-            style="@style/Widget.TNBank.Card"
+        <TextView
+            style="@style/TextAppearance.TNBank.Supporting"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp">
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/card_padding">
-                <TextView style="@style/TextAppearance.TNBank.Eyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/security_step_biometric" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/biometricButton" style="@style/Widget.TNBank.Button.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/device_biometric" />
-                <TextView android:id="@+id/biometricStatusText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+            android:layout_marginTop="16dp"
+            android:drawableStart="@drawable/ic_shield"
+            android:drawablePadding="10dp"
+            android:text="@string/ekyc_privacy_note" />
 
-        <com.google.android.material.button.MaterialButton android:id="@+id/backButton" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:text="@string/back" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/backButton"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/back" />
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

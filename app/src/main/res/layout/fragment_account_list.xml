@@ -19,6 +19,118 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/sensitiveToggleButton" style="@style/Widget.TNBank.Button.Tonal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="@string/show_sensitive_information" />
             <TextView android:id="@+id/emptyText" style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/accounts_empty" android:visibility="gone" />
             <LinearLayout android:id="@+id/accountsContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:contentDescription="@string/account_list_accessibility" android:orientation="vertical" />
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/openAccountCard"
+                style="@style/Widget.TNBank.Card.Premium"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+                    <TextView style="@style/TextAppearance.Material3.TitleLarge" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/open_additional_account_title" android:textStyle="bold" />
+                    <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/open_additional_account_description" />
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/openCheckingOption"
+                        style="@style/Widget.TNBank.Card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/tnbank_outline_variant"
+                        app:strokeWidth="1dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:padding="14dp">
+                            <ImageView android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/bg_account_option_icon" android:contentDescription="@null" android:padding="10dp" android:src="@drawable/ic_account_checking" app:tint="@color/tnbank_teal_dark" />
+                            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                                <TextView style="@style/TextAppearance.Material3.TitleSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_checking_friendly" />
+                                <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="@string/open_checking_description" />
+                            </LinearLayout>
+                            <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/openCheckingCheck" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/account_checking_friendly" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/openSavingOption"
+                        style="@style/Widget.TNBank.Card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/tnbank_outline_variant"
+                        app:strokeWidth="1dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:padding="14dp">
+                            <ImageView android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/bg_account_option_icon" android:contentDescription="@null" android:padding="10dp" android:src="@drawable/ic_account_saving" app:tint="@color/tnbank_teal_dark" />
+                            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                                <TextView style="@style/TextAppearance.Material3.TitleSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_saving_friendly" />
+                                <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="@string/open_saving_description" />
+                            </LinearLayout>
+                            <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/openSavingCheck" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/account_saving_friendly" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/openMortgageOption"
+                        style="@style/Widget.TNBank.Card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/tnbank_outline_variant"
+                        app:strokeWidth="1dp">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:padding="14dp">
+                            <ImageView android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/bg_account_option_icon" android:contentDescription="@null" android:padding="10dp" android:src="@drawable/ic_account_mortgage" app:tint="@color/tnbank_navy_light" />
+                            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                                <TextView style="@style/TextAppearance.Material3.TitleSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_mortgage_friendly" />
+                                <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="@string/open_mortgage_description" />
+                            </LinearLayout>
+                            <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/openMortgageCheck" android:layout_width="wrap_content" android:layout_height="wrap_content" android:contentDescription="@string/account_mortgage_friendly" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <TextView
+                        style="@style/TextAppearance.TNBank.Eyebrow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:text="@string/open_account_terms_title" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_feedback_info"
+                        android:gravity="top"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
+                        <com.google.android.material.checkbox.MaterialCheckBox
+                            android:id="@+id/openAccountConsentCheck"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:contentDescription="@string/open_account_consent" />
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_weight="1" android:orientation="vertical">
+                            <TextView style="@style/TextAppearance.Material3.BodyMedium" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/open_account_consent" android:textColor="@color/tnbank_text" />
+                            <TextView style="@style/TextAppearance.Material3.BodySmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/open_account_terms_helper" android:textColor="@color/tnbank_text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/requestOpenAccountOtpButton" style="@style/Widget.TNBank.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="@string/authenticate_and_open_account" />
+                    <LinearLayout android:id="@+id/openAccountOtpGroup" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" android:visibility="gone">
+                        <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/open_account_otp_description" />
+                        <TextView android:id="@+id/openAccountDemoOtpText" style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:visibility="gone" />
+                        <com.tnbank.mobile.ui.common.SixDigitCodeInput android:id="@+id/openAccountOtpInput" android:layout_width="match_parent" android:layout_height="68dp" android:layout_marginTop="6dp" android:importantForAutofill="no" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/confirmOpenAccountButton" style="@style/Widget.TNBank.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/confirm_open_account" />
+                    </LinearLayout>
+                    <ProgressBar android:id="@+id/openAccountProgress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="8dp" android:visibility="gone" />
+                    <TextView android:id="@+id/openAccountFeedback" style="@style/Widget.TNBank.Status.Error" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
             <com.google.android.material.card.MaterialCardView style="@style/Widget.TNBank.Card.Premium" android:layout_width="match_parent" android:layout_height="176dp" android:layout_marginTop="12dp">
                 <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
                     <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:importantForAccessibility="no" android:scaleType="centerCrop" android:src="@drawable/banner_secure_transfer_v2" />

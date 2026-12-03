@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   normalizeEmail,
   normalizePhone,
+  validateAdditionalAccountTypes,
   validateCustomerInput,
   validateProfilePatch,
 } from "../validation.js";
@@ -27,7 +28,7 @@ test("validates a complete customer request", () => {
   assert.equal(value.dateOfBirth, "2000-01-02");
 });
 
-test("creates only the account types explicitly requested by the customer", () => {
+test("always requires checking and adds only explicitly requested optional accounts", () => {
   const input = validateCustomerInput({
     requestId: "request-account-types-01",
     kycEnrollmentId: "22222222-2222-4222-8222-222222222222",
@@ -46,7 +47,16 @@ test("creates only the account types explicitly requested by the customer", () =
     temporaryPassword: "StrongPassword!1", accountTypes: []}), /accountTypes/);
   assert.throws(() => validateCustomerInput({...input, requestId: "request-account-types-03",
     temporaryPassword: "StrongPassword!1", accountTypes: ["SAVING"],
-    initialDepositMinor: 1_000_000}), /initialDepositMinor/);
+    initialDepositMinor: 0}), /mandatory CHECKING/);
+});
+
+test("additional accounts accept only one or two unique supported missing types", () => {
+  assert.deepEqual(validateAdditionalAccountTypes({accountTypes: ["saving", "MORTGAGE", "SAVING"]}),
+      ["SAVING", "MORTGAGE"]);
+  assert.throws(() => validateAdditionalAccountTypes({accountTypes: []}), /one or two/);
+  assert.throws(() => validateAdditionalAccountTypes({accountTypes: ["CHECKING", "SAVING", "MORTGAGE"]}),
+      /one or two/);
+  assert.throws(() => validateAdditionalAccountTypes({accountTypes: ["CRYPTO"]}), /one or two/);
 });
 
 test("rejects weak passwords and invalid profile fields", () => {

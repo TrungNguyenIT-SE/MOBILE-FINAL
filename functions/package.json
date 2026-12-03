@@ -11,7 +11,7 @@
     "deploy:dev": "wrangler deploy --env=\"\"",
     "deploy:staging": "wrangler deploy --env staging",
     "deploy:prod": "wrangler deploy --env production",
-    "test": "node --test test/validation.test.js test/firestore-codec.test.js test/security.test.js test/accounting.test.js test/transaction-management.test.js test/utility-management.test.js test/navigation-management.test.js test/ai-chat.test.js",
+    "test": "node --test test/validation.test.js test/firestore-codec.test.js test/security.test.js test/accounting.test.js test/transaction-management.test.js test/utility-management.test.js test/vnpay.test.js test/navigation-management.test.js test/ai-chat.test.js",
     "test:rules": "firebase emulators:exec --only firestore \"node --test test/firestore-rules.test.js\" --project demo-tnbank",
     "test:integration": "firebase emulators:exec --only auth,firestore \"node --test test/emulator-integration.test.js\" --project demo-tnbank",
     "lint": "eslint .",

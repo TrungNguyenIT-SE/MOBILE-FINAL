@@ -179,6 +179,7 @@
                 android:textStyle="bold" />
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/fromLayout"
                 style="@style/Widget.TNBank.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -211,25 +212,36 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="@string/date_from_hint">
+                android:hint="@string/date_from_hint"
+                app:endIconContentDescription="@string/select_date"
+                app:endIconDrawable="@drawable/ic_calendar"
+                app:endIconMode="custom">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/fromInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="date" />
+                    android:clickable="true"
+                    android:focusable="false"
+                    android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/toLayout"
                 style="@style/Widget.TNBank.TextInputLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="@string/date_to_hint">
+                android:hint="@string/date_to_hint"
+                app:endIconContentDescription="@string/select_date"
+                app:endIconDrawable="@drawable/ic_calendar"
+                app:endIconMode="custom">
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/toInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="date" />
+                    android:clickable="true"
+                    android:focusable="false"
+                    android:inputType="none" />
             </com.google.android.material.textfield.TextInputLayout>
 
             <com.google.android.material.button.MaterialButton

@@ -39,6 +39,7 @@ test("challenge state enforces expiry, attempt lockout and replay", () => {
 
 test("only allowlisted OTP purposes are accepted", () => {
   assert.equal(sanitizePurpose("transfer"), "TRANSFER");
+  assert.equal(sanitizePurpose("open_account"), "OPEN_ACCOUNT");
   assert.throws(() => sanitizePurpose("change-role"));
 });
 

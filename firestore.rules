@@ -114,6 +114,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /paymentEvents/{eventId} {
+      allow read, write: if false;
+    }
+
     match /webhookEvents/{eventId} {
       allow read, write: if false;
     }
@@ -125,6 +129,46 @@ service cloud.firestore {
     match /utilityProviderEvents/{eventId} {
       allow read, write: if false;
     }
+
+    match /seatHolds/{holdId} {
+      allow read, write: if false;
+    }
+
+    match /movieSeatLocks/{lockId} {
+      allow read, write: if false;
+    }
+
+    match /bookingHolds/{holdId} {
+      allow read, write: if false;
+    }
+
+    match /inventoryHolds/{holdId} {
+      allow read, write: if false;
+    }
+
+    match /flightInventoryLocks/{lockId} {
+      allow read, write: if false;
+    }
+
+    match /roomNightLocks/{lockId} {
+      allow read, write: if false;
+    }
+
+    match /inventoryUnitLocks/{lockId} {
+      allow read, write: if false;
+    }
+
+    match /utilityOrderEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /utilityUniqueReferences/{referenceId} {
+      allow read, write: if false;
+    }
+
+    match /utilityOtpProofs/{proofId} { allow read, write: if false; }
+    match /utilityFaceProofs/{proofId} { allow read, write: if false; }
+    match /utilityProofConsumptions/{proofId} { allow read, write: if false; }
 
     match /branches/{branchId} {
       allow read, write: if false;

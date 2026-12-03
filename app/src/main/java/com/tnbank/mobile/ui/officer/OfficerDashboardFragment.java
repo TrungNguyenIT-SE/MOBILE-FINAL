@@ -19,6 +19,7 @@ import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.google.android.material.snackbar.Snackbar;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -49,6 +50,8 @@ import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 
@@ -57,6 +60,7 @@ public final class OfficerDashboardFragment extends Fragment {
     private static final String SECTION_NONE = "NONE";
     private static final String SECTION_CREATE = "CREATE";
     private static final String SECTION_SEARCH = "SEARCH";
+    private static final String SCREEN_DASHBOARD = "DASHBOARD";
     private static final String STATE_KYC_ID = "officer_kyc_enrollment_id";
     private static final String STATE_CCCD_FRONT = "officer_cccd_front";
     private static final String STATE_CCCD_BACK = "officer_cccd_back";
@@ -69,6 +73,8 @@ public final class OfficerDashboardFragment extends Fragment {
     private AddressSelectionController createAddressController;
     private AddressSelectionController editAddressController;
     private String activeSection = SECTION_NONE;
+    private String screenMode = SCREEN_DASHBOARD;
+    private OfficerTransactionAdapter transactionAdapter;
     private String kycEnrollmentId = UUID.randomUUID().toString();
     private File cccdFrontFile;
     private File cccdBackFile;
@@ -127,6 +133,11 @@ public final class OfficerDashboardFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         super.onViewCreated(view, state);
         if (!RootNavigator.requireRole(this, UserRole.OFFICER)) return;
+        if (getArguments() != null) {
+            screenMode = getArguments().getString("screenMode", SCREEN_DASHBOARD);
+        }
+        if (SECTION_CREATE.equals(screenMode)) activeSection = SECTION_CREATE;
+        else if (SECTION_SEARCH.equals(screenMode)) activeSection = SECTION_SEARCH;
         viewModel = new ViewModelProvider(this).get(OfficerDashboardViewModel.class);
         createAddressController = new AddressSelectionController(requireContext(),
                 binding.createAddressProvinceLayout, binding.createAddressProvinceInput,
@@ -136,8 +147,13 @@ public final class OfficerDashboardFragment extends Fragment {
                 binding.editAddressProvinceLayout, binding.editAddressProvinceInput,
                 binding.editAddressWardLayout, binding.editAddressWardInput,
                 binding.editAddressDetailLayout, binding.editAddressDetailInput);
+        transactionAdapter = new OfficerTransactionAdapter();
+        binding.customerTransactionsList.setLayoutManager(new LinearLayoutManager(requireContext()));
+        binding.customerTransactionsList.setAdapter(transactionAdapter);
         if (state != null) {
-            activeSection = state.getString(STATE_ACTIVE_SECTION, SECTION_NONE);
+            if (SCREEN_DASHBOARD.equals(screenMode)) {
+                activeSection = state.getString(STATE_ACTIVE_SECTION, SECTION_NONE);
+            }
             kycEnrollmentId = state.getString(STATE_KYC_ID, kycEnrollmentId);
             String front = state.getString(STATE_CCCD_FRONT, "");
             String back = state.getString(STATE_CCCD_BACK, "");
@@ -164,22 +180,26 @@ public final class OfficerDashboardFragment extends Fragment {
     }
 
     private void bindActions() {
-        binding.createCustomerMenuButton.setOnClickListener(
-                ignored -> showSection(SECTION_CREATE));
-        binding.searchCustomerMenuButton.setOnClickListener(
-                ignored -> showSection(SECTION_SEARCH));
-        binding.closeCreateFormButton.setOnClickListener(ignored -> showSection(SECTION_NONE));
-        binding.closeSearchFormButton.setOnClickListener(ignored -> showSection(SECTION_NONE));
+        binding.createCustomerMenuButton.setOnClickListener(ignored ->
+                NavHostFragment.findNavController(this).navigate(
+                        R.id.action_officerDashboardFragment_to_officerCreateCustomerFragment));
+        binding.searchCustomerMenuButton.setOnClickListener(ignored ->
+                NavHostFragment.findNavController(this).navigate(
+                        R.id.action_officerDashboardFragment_to_officerCustomerManagementFragment));
+        binding.closeCreateFormButton.setOnClickListener(ignored ->
+                NavHostFragment.findNavController(this).popBackStack());
+        binding.closeSearchFormButton.setOnClickListener(ignored ->
+                NavHostFragment.findNavController(this).popBackStack());
+        binding.subscreenToolbar.setNavigationOnClickListener(ignored ->
+                NavHostFragment.findNavController(this).popBackStack());
         binding.createButton.setOnClickListener(ignored -> createCustomer());
         binding.captureCccdFrontButton.setOnClickListener(ignored -> requestDocumentCapture(true));
         binding.captureCccdBackButton.setOnClickListener(ignored -> requestDocumentCapture(false));
         binding.selectCccdFrontButton.setOnClickListener(ignored -> selectDocumentFromGallery(true));
         binding.selectCccdBackButton.setOnClickListener(ignored -> selectDocumentFromGallery(false));
         binding.enrollFaceButton.setOnClickListener(ignored -> requestFaceEnrollment());
-        binding.createCheckingAccountCheck.setOnCheckedChangeListener((button, checked) -> {
-            binding.createInitialDepositLayout.setEnabled(checked);
-            if (!checked) binding.createInitialDepositInput.setText("");
-        });
+        binding.createCheckingAccountCheck.setChecked(true);
+        binding.createInitialDepositLayout.setEnabled(true);
         binding.createDobInput.setOnClickListener(ignored -> showDatePicker(true));
         binding.createDobLayout.setEndIconOnClickListener(ignored -> showDatePicker(true));
         binding.editDobInput.setOnClickListener(ignored -> showDatePicker(false));
@@ -189,6 +209,7 @@ public final class OfficerDashboardFragment extends Fragment {
         binding.activateButton.setOnClickListener(ignored -> setStatus(UserStatus.ACTIVE));
         binding.disableButton.setOnClickListener(ignored -> setStatus(UserStatus.LOCKED));
         binding.deleteButton.setOnClickListener(ignored -> confirmDeleteCustomer());
+        binding.officerOpenAccountButton.setOnClickListener(ignored -> openAdditionalAccounts());
         binding.kycReviewButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this)
                 .navigate(R.id.action_officerDashboardFragment_to_kycReviewFragment));
         binding.savingsPolicyButton.setOnClickListener(ignored -> NavHostFragment.findNavController(this)
@@ -208,6 +229,18 @@ public final class OfficerDashboardFragment extends Fragment {
         if (binding == null) return;
         boolean createVisible = SECTION_CREATE.equals(activeSection);
         boolean searchVisible = SECTION_SEARCH.equals(activeSection);
+        boolean dashboardVisible = SCREEN_DASHBOARD.equals(screenMode);
+        binding.dashboardHeroCard.setVisibility(dashboardVisible ? View.VISIBLE : View.GONE);
+        binding.functionsTitle.setVisibility(dashboardVisible ? View.VISIBLE : View.GONE);
+        binding.functionsDescription.setVisibility(dashboardVisible ? View.VISIBLE : View.GONE);
+        binding.functionGridPrimary.setVisibility(dashboardVisible ? View.VISIBLE : View.GONE);
+        binding.functionGridSecondary.setVisibility(dashboardVisible ? View.VISIBLE : View.GONE);
+        binding.logoutButton.setVisibility(dashboardVisible ? View.VISIBLE : View.GONE);
+        binding.subscreenToolbar.setVisibility(dashboardVisible ? View.GONE : View.VISIBLE);
+        if (!dashboardVisible) {
+            binding.subscreenToolbar.setTitle(createVisible
+                    ? R.string.officer_create_short : R.string.officer_manage_short);
+        }
         binding.createFormGroup.setVisibility(createVisible ? View.VISIBLE : View.GONE);
         binding.searchFormGroup.setVisibility(searchVisible ? View.VISIBLE : View.GONE);
         View target = createVisible ? binding.createFormGroup
@@ -218,7 +251,7 @@ public final class OfficerDashboardFragment extends Fragment {
                 target.requestFocus();
                 binding.getRoot().smoothScrollTo(0, Math.max(0, target.getTop() - dp(12)));
             });
-        } else if (target == null && moveFocus) {
+        } else if (target == null && moveFocus && dashboardVisible) {
             binding.createCustomerMenuButton.requestFocus();
         }
     }
@@ -316,13 +349,9 @@ public final class OfficerDashboardFragment extends Fragment {
             return;
         }
         List<String> accountTypes = new ArrayList<>();
-        if (binding.createCheckingAccountCheck.isChecked()) accountTypes.add("CHECKING");
+        accountTypes.add("CHECKING");
         if (binding.createSavingAccountCheck.isChecked()) accountTypes.add("SAVING");
         if (binding.createMortgageAccountCheck.isChecked()) accountTypes.add("MORTGAGE");
-        if (accountTypes.isEmpty()) {
-            FeedbackRenderer.warning(binding.createStatusText, R.string.validation_account_type_required);
-            return;
-        }
         long initialDepositMinor = 0L;
         String initialDepositText = textOf(binding.createInitialDepositInput.getText());
         if (!initialDepositText.isEmpty()) {
@@ -334,8 +363,7 @@ public final class OfficerDashboardFragment extends Fragment {
                 return;
             }
         }
-        if (initialDepositMinor < 0 || initialDepositMinor > 100_000_000L ||
-                (initialDepositMinor > 0 && !accountTypes.contains("CHECKING"))) {
+        if (initialDepositMinor < 0 || initialDepositMinor > 100_000_000L) {
             binding.createInitialDepositLayout.setError(getString(R.string.validation_initial_deposit));
             FeedbackRenderer.warning(binding.createStatusText, R.string.validation_initial_deposit);
             return;
@@ -580,24 +608,55 @@ public final class OfficerDashboardFragment extends Fragment {
         selectedCustomer = overview;
         CustomerProfile profile = overview.getProfile();
         binding.customerResultGroup.setVisibility(View.VISIBLE);
-        binding.customerResultHeader.setText(getString(
-                R.string.officer_customer_header,
-                profile.getCustomerId(),
-                overview.getEmail(),
-                overview.getStatus().name()
-        ));
+        binding.customerResultHeader.setText(getString(R.string.officer_customer_header,
+                profile.getCustomerId(), overview.getEmail(), overview.getStatus().name()));
         StringBuilder accounts = new StringBuilder();
         for (BankAccount account : overview.getAccounts()) {
             if (accounts.length() > 0) accounts.append('\n');
             accounts.append(AccountDisplayRules.typeLabel(account.getType())).append(" • ")
-                    .append(AccountDisplayRules.maskAccountNumber(account.getAccountNumber()));
+                    .append(AccountDisplayRules.maskAccountNumber(account.getAccountNumber())).append('\n')
+                    .append(AccountDisplayRules.formatVnd(account.getBalanceMinor())).append(" • ")
+                    .append(AccountDisplayRules.statusLabel(account.getStatus()));
         }
         binding.customerAccountsText.setText(accounts.toString());
+        transactionAdapter.submitList(overview.getTransactions());
+        boolean hasTransactions = !overview.getTransactions().isEmpty();
+        binding.customerTransactionsList.setVisibility(hasTransactions ? View.VISIBLE : View.GONE);
+        binding.customerTransactionsEmpty.setVisibility(hasTransactions ? View.GONE : View.VISIBLE);
+        configureOfficerAccountOptions(overview.getAccounts());
         binding.editFullNameInput.setText(profile.getFullName());
         binding.editDobInput.setText(CustomerInputRules.toDisplayDate(profile.getDateOfBirth()));
         binding.editPhoneInput.setText(profile.getPhone());
         editAddressController.setAddress(profile.getAddress());
         setMutationButtonsEnabled(true);
+    }
+
+    private void configureOfficerAccountOptions(List<BankAccount> accounts) {
+        Set<String> owned = new HashSet<>();
+        for (BankAccount account : accounts) owned.add(account.getType());
+        configureOfficerOption(binding.officerOpenCheckingCheck, !owned.contains("CHECKING"));
+        configureOfficerOption(binding.officerOpenSavingCheck, !owned.contains("SAVING"));
+        configureOfficerOption(binding.officerOpenMortgageCheck, !owned.contains("MORTGAGE"));
+        binding.officerOpenAccountCard.setVisibility(owned.size() < 3 ? View.VISIBLE : View.GONE);
+    }
+
+    private void configureOfficerOption(com.google.android.material.checkbox.MaterialCheckBox check,
+                                        boolean available) {
+        check.setVisibility(available ? View.VISIBLE : View.GONE);
+        check.setChecked(false);
+    }
+
+    private void openAdditionalAccounts() {
+        if (selectedCustomer == null) return;
+        List<String> types = new ArrayList<>();
+        if (binding.officerOpenCheckingCheck.isChecked()) types.add("CHECKING");
+        if (binding.officerOpenSavingCheck.isChecked()) types.add("SAVING");
+        if (binding.officerOpenMortgageCheck.isChecked()) types.add("MORTGAGE");
+        if (types.isEmpty()) {
+            FeedbackRenderer.warning(binding.searchStatusText, R.string.open_account_select_required);
+            return;
+        }
+        viewModel.openAdditionalAccounts(selectedCustomer.getProfile().getUid(), types);
     }
 
     private void updateCustomer() {
@@ -713,6 +772,7 @@ public final class OfficerDashboardFragment extends Fragment {
         binding.deleteButton.setEnabled(enabled &&
                 (status == UserStatus.ACTIVE || status == UserStatus.LOCKED ||
                         status == UserStatus.DELETED));
+        binding.officerOpenAccountButton.setEnabled(enabled && status != UserStatus.DELETED);
     }
 
     private static String textOf(CharSequence value) {

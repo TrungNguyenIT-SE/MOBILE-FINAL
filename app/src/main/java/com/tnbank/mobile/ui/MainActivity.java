@@ -1,6 +1,8 @@
 package com.tnbank.mobile.ui;
 
 import android.os.Bundle;
+import android.content.Intent;
+import android.net.Uri;
 import android.content.res.Configuration;
 import android.view.View;
 
@@ -18,7 +20,9 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.tnbank.mobile.databinding.ActivityMainBinding;
 import com.tnbank.mobile.R;
+import com.tnbank.mobile.BuildConfig;
 import com.tnbank.mobile.core.di.AppContainer;
+import com.tnbank.mobile.domain.payment.PaymentReturnRules;
 import com.tnbank.mobile.ui.theme.AppBackgroundManager;
 
 public final class MainActivity extends AppCompatActivity {
@@ -27,6 +31,7 @@ public final class MainActivity extends AppCompatActivity {
     private boolean wasOffline;
     private int topSystemInset;
     private int currentDestinationId = R.id.splashFragment;
+    private boolean syncingBottomNavigation;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,10 +44,28 @@ public final class MainActivity extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         applySystemBarInsets(binding.getRoot());
         setupCustomerNavigation();
+        handlePaymentReturn(getIntent());
         // Initialize CameraX while the user navigates the app. This does not open the camera
         // or request permission, but removes most provider startup work from the face dialog.
         ProcessCameraProvider.getInstance(getApplicationContext());
         AppContainer.getNetworkMonitor().observeOnline().observe(this, this::renderConnectivity);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handlePaymentReturn(intent);
+    }
+
+    private void handlePaymentReturn(Intent intent) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || intent.getData() == null) return;
+        String orderId = PaymentReturnRules.trustedOrderId(intent.getDataString(), BuildConfig.APP_LINK_HOST);
+        if (orderId.isEmpty()) return;
+        NavHostFragment host = (NavHostFragment) getSupportFragmentManager()
+                .findFragmentById(R.id.nav_host_fragment);
+        if (host == null) return;
+        host.getNavController().navigate(Uri.parse("tnbank://utilities/order/" + orderId));
+        intent.setData(null);
     }
 
     private void setupCustomerNavigation() {
@@ -51,6 +74,7 @@ public final class MainActivity extends AppCompatActivity {
         if (host == null) return;
         NavController controller = host.getNavController();
         binding.bottomNavigation.setOnItemSelectedListener(item -> {
+            if (syncingBottomNavigation) return true;
             int destination = destinationForMenu(item.getItemId());
             if (destination == 0) return false;
             if (controller.getCurrentDestination() != null
@@ -82,12 +106,24 @@ public final class MainActivity extends AppCompatActivity {
         int menuId = 0;
         if (destinationId == R.id.customerDashboardFragment) menuId = R.id.navigation_home;
         else if (destinationId == R.id.accountListFragment) menuId = R.id.navigation_accounts;
-        else if (destinationId == R.id.utilitiesFragment) menuId = R.id.navigation_payments;
+        else if (destinationId == R.id.utilitiesFragment
+                || destinationId == R.id.billPaymentFragment
+                || destinationId == R.id.mobileTopUpFragment
+                || destinationId == R.id.flightBookingFragment
+                || destinationId == R.id.movieBookingFragment
+                || destinationId == R.id.hotelBookingFragment
+                || destinationId == R.id.shoppingFragment
+                || destinationId == R.id.utilityOrderResultFragment) menuId = R.id.navigation_payments;
         else if (destinationId == R.id.chatFragment) menuId = R.id.navigation_assistant;
         else if (destinationId == R.id.customerProfileFragment) menuId = R.id.navigation_profile;
         binding.bottomNavigation.setVisibility(menuId == 0 ? View.GONE : View.VISIBLE);
         if (menuId != 0 && binding.bottomNavigation.getSelectedItemId() != menuId) {
-            binding.bottomNavigation.setSelectedItemId(menuId);
+            syncingBottomNavigation = true;
+            try {
+                binding.bottomNavigation.setSelectedItemId(menuId);
+            } finally {
+                syncingBottomNavigation = false;
+            }
         }
         applyDestinationInsets();
     }

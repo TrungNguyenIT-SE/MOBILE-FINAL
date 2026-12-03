@@ -111,7 +111,7 @@ test("customer awaiting initial password change cannot access profile data", asy
   await assertFails(getDoc(doc(db, "customerProfiles/customer-a")));
 });
 
-test("eKYC and OTP internal collections are denied to every client role", async () => {
+test("security, ledger, order, payment and hold collections deny every client role", async () => {
   const customer = customerDb("customer-a");
   const officer = environment.authenticatedContext("officer-a", {role: "OFFICER"}).firestore();
   for (const path of [
@@ -130,6 +130,18 @@ test("eKYC and OTP internal collections are denied to every client role", async 
     "ledgerEntries/entry-a",
     "savingsPolicies/policy-a",
     "mortgageSchedules/schedule-a",
+    "utilityOrders/order-a",
+    "paymentIntents/payment-a",
+    "paymentEvents/event-a",
+    "seatHolds/hold-a",
+    "movieSeatLocks/lock-a",
+    "bookingHolds/hold-a",
+    "inventoryHolds/hold-a",
+    "flightInventoryLocks/lock-a",
+    "roomNightLocks/lock-a",
+    "inventoryUnitLocks/lock-a",
+    "utilityOrderEvents/event-a",
+    "utilityUniqueReferences/reference-a",
   ]) {
     await assertFails(getDoc(doc(customer, path)));
     await assertFails(getDoc(doc(officer, path)));

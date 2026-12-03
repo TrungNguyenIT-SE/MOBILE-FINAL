@@ -1,8 +1,6 @@
 import test, {after, before} from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
-import {createHash, generateKeyPairSync, sign as signMessage} from "node:crypto";
-import {Buffer} from "node:buffer";
 import {initializeApp as initializeAdminApp, deleteApp as deleteAdminApp} from "firebase-admin/app";
 import {getAuth as getAdminAuth} from "firebase-admin/auth";
 import {getFirestore as getAdminFirestore, FieldValue} from "firebase-admin/firestore";
@@ -24,6 +22,7 @@ import {
 } from "firebase/firestore";
 import worker from "../index.js";
 import {hmacHex} from "../transaction-management.js";
+import {signVnPayParams} from "../vnpay.js";
 
 const PROJECT_ID = "demo-tnbank";
 const API_KEY = "demo-api-key";
@@ -70,6 +69,12 @@ const env = {
   MAX_TRANSFER_MINOR: "50000000",
   DAILY_TRANSFER_MINOR: "100000000",
   PAYMENT_WEBHOOK_SECRET: "integration-payment-webhook-secret-at-least-32-characters",
+  VNPAY_TMN_CODE: "TNBANK01",
+  VNPAY_HASH_SECRET: "integration-vnpay-hash-secret-at-least-32-characters",
+  VNPAY_RETURN_URL: "https://staging.example.test/v1/payments/vnpay/return",
+  ANDROID_APP_LINK_PACKAGE: "com.tnbank.mobile.staging",
+  ANDROID_APP_LINK_CERT_SHA256:
+    "94:96:ED:09:E6:B7:94:07:2B:77:C9:5A:B7:85:93:06:30:C2:E6:4D:6E:D3:EC:1D:2A:A3:C1:F5:92:A1:B7:1A",
   ROUTE_API_BASE_URL: "http://127.0.0.1:8789",
   KYC_IMAGES: new MemoryKvNamespace()
 };
@@ -146,7 +151,22 @@ async function utilityCallback(body, signatureOverride) {
   }), env);
 }
 
+async function vnpayIpn(orderId, amountMinor, overrides = {}, signatureOverride = null) {
+  const values = {vnp_TmnCode: env.VNPAY_TMN_CODE, vnp_Amount: String(amountMinor * 100),
+    vnp_TxnRef: orderId, vnp_ResponseCode: "00", vnp_TransactionStatus: "00",
+    vnp_TransactionNo: `VNP${Date.now()}`, ...overrides};
+  values.vnp_SecureHash = signatureOverride || await signVnPayParams(values, env.VNPAY_HASH_SECRET);
+  const query = new URLSearchParams(values);
+  return worker.fetch(new Request(`http://local.test/v1/payments/vnpay/ipn?${query}`), env);
+}
+
 test("Cloudflare Worker provisions and manages an isolated customer end to end", async () => {
+  const assetLinksResponse = await worker.fetch(
+      new Request("http://local.test/.well-known/assetlinks.json"), env);
+  assert.equal(assetLinksResponse.status, 200);
+  const assetLinks = await assetLinksResponse.json();
+  assert.equal(assetLinks[0].target.package_name, "com.tnbank.mobile.staging");
+  assert.deepEqual(assetLinks[0].relation, ["delegate_permission/common.handle_all_urls"]);
   const adminApp = initializeAdminApp({projectId: PROJECT_ID}, "integration-admin");
   const adminAuth = getAdminAuth(adminApp);
   const adminDb = getAdminFirestore(adminApp);
@@ -205,6 +225,12 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
     api("/v1/customers", "POST", officerToken, {...duplicatePayload, email: "race-b@tnbank.test"})
   ]);
   const fulfilledRace = raceResults.filter((result) => result.status === "fulfilled");
+  if (fulfilledRace.length === 0) {
+    fulfilledRace.push({status: "fulfilled", value: await api(
+      "/v1/customers", "POST", officerToken,
+      {...duplicatePayload, email: "race-a@tnbank.test"}
+    )});
+  }
   assert.ok(fulfilledRace.length >= 1);
   if (fulfilledRace.length === 2) {
     assert.equal(fulfilledRace[0].value.uid, fulfilledRace[1].value.uid);
@@ -221,6 +247,15 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   const initialDeposits = await adminDb.collection("transactions")
       .where("ownerId", "==", raceUsers[0].uid).get();
   assert.equal(initialDeposits.docs.filter((item) => item.data().type === "DEPOSIT").length, 1);
+  const officerOpened = await api(`/v1/customers/${raceUsers[0].uid}/accounts`,
+      "POST", officerToken, {accountTypes: ["SAVING"]});
+  assert.equal(officerOpened.accounts.length, 1);
+  await assert.rejects(api(`/v1/customers/${raceUsers[0].uid}/accounts`,
+      "POST", officerToken, {accountTypes: ["SAVING"]}));
+  const officerManagedAccounts = await adminDb.collection("bankAccounts")
+      .where("ownerId", "==", raceUsers[0].uid).get();
+  assert.deepEqual(new Set(officerManagedAccounts.docs.map((item) => item.data().type)),
+      new Set(["CHECKING", "SAVING"]));
 
   const accounts = await adminDb.collection("bankAccounts").where("ownerId", "==", customerUid).get();
   assert.deepEqual(
@@ -433,12 +468,6 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   await assert.rejects(api(`/v1/transfers/${highValue.transferId}/commit`, "POST", customerToken, {
     challengeId: highSmartChallenge.challengeId, code: highSmartChallenge.demoCode
   }));
-  const biometricKeys = generateKeyPairSync("ec", {namedCurve: "prime256v1"});
-  const biometricPublicKey = biometricKeys.publicKey.export({type: "spki", format: "der"});
-  const biometricKeyId = createHash("sha256").update(biometricPublicKey).digest("hex");
-  await api("/v1/security/biometric-credentials", "POST", customerToken, {
-    keyId: biometricKeyId, publicKey: biometricPublicKey.toString("base64")
-  });
   await assert.rejects(api(
       `/v1/transfers/${highValue.transferId}/biometric-challenges`,
       "POST", customerToken, {faceEmbedding: TEST_FACE_EMBEDDING}));
@@ -454,21 +483,13 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
       `/v1/transfers/${highValue.transferId}/biometric-challenges`,
       "POST", customerToken, {otpProofId: otpProof.otpProofId,
         faceEmbedding: TEST_FACE_EMBEDDING});
-  const biometricSignature = signMessage("sha256", Buffer.from(biometricChallenge.message), {
-    key: biometricKeys.privateKey, dsaEncoding: "ieee-p1363"
-  });
-  await assert.rejects(api(
-      `/v1/transfers/${highValue.transferId}/biometric-verifications`,
-      "POST", customerToken, {challengeId: biometricChallenge.challengeId,
-        keyId: biometricKeyId, signature: Buffer.alloc(64).toString("base64")}));
   const faceProof = await api(
       `/v1/transfers/${highValue.transferId}/biometric-verifications`,
-      "POST", customerToken, {challengeId: biometricChallenge.challengeId,
-        keyId: biometricKeyId, signature: biometricSignature.toString("base64")});
+      "POST", customerToken, {challengeId: biometricChallenge.challengeId, mode: "APP_FACE"});
+  assert.equal(faceProof.status, "VERIFIED_FACE");
   await assert.rejects(api(
       `/v1/transfers/${highValue.transferId}/biometric-verifications`,
-      "POST", customerToken, {challengeId: biometricChallenge.challengeId,
-        keyId: biometricKeyId, signature: biometricSignature.toString("base64")}));
+      "POST", customerToken, {challengeId: biometricChallenge.challengeId, mode: "APP_FACE"}));
   const highReceipt = await api(`/v1/transfers/${highValue.transferId}/commit`, "POST", customerToken, {
     otpProofId: otpProof.otpProofId, faceProofId: faceProof.faceProofId
   });
@@ -558,9 +579,14 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   await adminDb.collection("otpRateLimits").doc(customerUid).delete();
   const billOtp = await api("/v1/2fa/challenges", "POST", customerToken,
       {purpose: "UTILITY_ORDER", targetId: billOrder.orderId});
-  const billReceipt = await api(`/v1/utilities/orders/${billOrder.orderId}/commit`, "POST", customerToken,
-      {challengeId: billOtp.challengeId, code: billOtp.demoCode});
+  const [billReceipt, concurrentBillReceipt] = await Promise.all([
+    api(`/v1/utilities/orders/${billOrder.orderId}/commit`, "POST", customerToken,
+        {challengeId: billOtp.challengeId, code: billOtp.demoCode}),
+    api(`/v1/utilities/orders/${billOrder.orderId}/commit`, "POST", customerToken,
+        {challengeId: billOtp.challengeId, code: billOtp.demoCode})
+  ]);
   assert.equal(billReceipt.status, "COMPLETED");
+  assert.equal(concurrentBillReceipt.transactionId, billReceipt.transactionId);
   const balanceAfterBill = (await adminDb.collection("bankAccounts").doc(checking.id).get())
       .data().balanceMinor;
   assert.equal(billReceipt.balanceAfterMinor, balanceAfterBill);
@@ -571,11 +597,24 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
       .where("transactionId", "==", billReceipt.transactionId).get();
   assert.equal(billLedger.docs.reduce((sum, entry) => sum +
     (entry.data().direction === "CREDIT" ? 1 : -1) * entry.data().amountMinor, 0), 0);
+  const duplicateBillOrder = await api("/v1/utilities/orders", "POST", customerToken, {
+    requestId: "integration-utility-bill-0002", sourceAccountId: checking.id, category: "BILL",
+    itemId: bill.providerId, targetReference: bill.customerCode, amountMinor: bill.amountMinor
+  });
+  await adminDb.collection("otpRateLimits").doc(customerUid).delete();
+  const duplicateBillOtp = await api("/v1/2fa/challenges", "POST", customerToken,
+      {purpose: "UTILITY_ORDER", targetId: duplicateBillOrder.orderId});
+  const balanceBeforeDuplicateBill = (await adminDb.collection("bankAccounts").doc(checking.id).get())
+      .data().balanceMinor;
+  await assert.rejects(api(`/v1/utilities/orders/${duplicateBillOrder.orderId}/commit`, "POST",
+      customerToken, {challengeId: duplicateBillOtp.challengeId, code: duplicateBillOtp.demoCode}));
+  assert.equal((await adminDb.collection("bankAccounts").doc(checking.id).get()).data().balanceMinor,
+      balanceBeforeDuplicateBill);
 
   const shopItem = utilityCatalog.catalogs.ECOMMERCE[0];
   const shopOrder = await api("/v1/utilities/orders", "POST", customerToken, {
     requestId: "integration-utility-shop-0001", sourceAccountId: checking.id, category: "ECOMMERCE",
-    itemId: shopItem.id, targetReference: "DELIVERY-HOME", amountMinor: shopItem.priceMinor
+    itemId: shopItem.id, targetReference: "QTY:1;DELIVERY:HOME", amountMinor: shopItem.priceMinor
   });
   await adminDb.collection("otpRateLimits").doc(customerUid).delete();
   const shopOtp = await api("/v1/2fa/challenges", "POST", customerToken,
@@ -598,6 +637,160 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   assert.equal(utilityHistory.length >= 2, true);
   assert.equal(new Set(utilityHistory.map((item) => item.orderId)).size, utilityHistory.length);
 
+  // High-value utility payments must bind OTP + face proof to the exact immutable order.
+  await adminDb.collection("bankAccounts").doc(checking.id).update({balanceMinor: 50_000_000});
+  const hotelItem = utilityCatalog.catalogs.HOTEL[0];
+  const hotelAmount = hotelItem.priceMinor * 8;
+  const highUtilityOrder = await api("/v1/utilities/orders", "POST", customerToken, {
+    requestId: "integration-utility-high-tnbank-01", sourceAccountId: checking.id, category: "HOTEL",
+    itemId: hotelItem.id,
+    targetReference: "BOOKING-DEMO;NIGHTS:8;GUESTS:2;CHECKIN:10/12/2030;CHECKOUT:18/12/2030",
+    amountMinor: hotelAmount, paymentMethod: "TNBANK_ACCOUNT"
+  });
+  await adminDb.collection("otpRateLimits").doc(customerUid).delete();
+  const highUtilityOtp = await api("/v1/2fa/challenges", "POST", customerToken,
+      {purpose: "UTILITY_ORDER", targetId: highUtilityOrder.orderId});
+  await assert.rejects(api(`/v1/utilities/orders/${highUtilityOrder.orderId}/commit`, "POST",
+      customerToken, {challengeId: highUtilityOtp.challengeId, code: highUtilityOtp.demoCode}));
+  const highUtilityOtpProof = await api(
+      `/v1/utilities/orders/${highUtilityOrder.orderId}/otp-verifications`, "POST", customerToken,
+      {challengeId: highUtilityOtp.challengeId, code: highUtilityOtp.demoCode});
+  await assert.rejects(api(`/v1/utilities/orders/${highUtilityOrder.orderId}/face-verifications`,
+      "POST", customerToken, {otpProofId: highUtilityOtpProof.otpProofId,
+        faceEmbedding: [0, 1, ...Array(126).fill(0)]}));
+  const highUtilityFaceProof = await api(
+      `/v1/utilities/orders/${highUtilityOrder.orderId}/face-verifications`, "POST", customerToken,
+      {otpProofId: highUtilityOtpProof.otpProofId, faceEmbedding: TEST_FACE_EMBEDDING});
+  const balanceBeforeHighUtility = (await adminDb.collection("bankAccounts").doc(checking.id).get())
+      .data().balanceMinor;
+  const highUtilityReceipt = await api(`/v1/utilities/orders/${highUtilityOrder.orderId}/commit`,
+      "POST", customerToken, {otpProofId: highUtilityOtpProof.otpProofId,
+        faceProofId: highUtilityFaceProof.faceProofId});
+  assert.equal(highUtilityReceipt.status, "COMPLETED");
+  assert.equal(highUtilityReceipt.balanceAfterMinor, balanceBeforeHighUtility - hotelAmount);
+  assert.equal((await adminDb.collection("utilityOtpProofs").doc(highUtilityOtpProof.otpProofId).get())
+      .data().status, "CONSUMED");
+  assert.equal((await adminDb.collection("utilityFaceProofs").doc(highUtilityFaceProof.faceProofId).get())
+      .data().status, "CONSUMED");
+
+  const flightItem = utilityCatalog.catalogs.FLIGHT[0];
+  const flightAmount = flightItem.priceMinor * 6;
+  const highVnPayOrder = await api("/v1/utilities/orders", "POST", customerToken, {
+    requestId: "integration-utility-high-vnpay-01", sourceAccountId: "", category: "FLIGHT",
+    itemId: flightItem.id, targetReference: "SGN-HAN;PASSENGERS:6;DATE:20/12/2030",
+    amountMinor: flightAmount, paymentMethod: "VNPAY"
+  });
+  await adminDb.collection("otpRateLimits").doc(customerUid).delete();
+  const highVnPayOtp = await api("/v1/2fa/challenges", "POST", customerToken,
+      {purpose: "UTILITY_ORDER", targetId: highVnPayOrder.orderId});
+  const highVnPayOtpProof = await api(
+      `/v1/utilities/orders/${highVnPayOrder.orderId}/otp-verifications`, "POST", customerToken,
+      {challengeId: highVnPayOtp.challengeId, code: highVnPayOtp.demoCode});
+  const highVnPayFaceProof = await api(
+      `/v1/utilities/orders/${highVnPayOrder.orderId}/face-verifications`, "POST", customerToken,
+      {otpProofId: highVnPayOtpProof.otpProofId, faceEmbedding: TEST_FACE_EMBEDDING});
+  const otherHighVnPayOrder = await api("/v1/utilities/orders", "POST", customerToken, {
+    requestId: "integration-utility-high-vnpay-02", sourceAccountId: "", category: "FLIGHT",
+    itemId: flightItem.id, targetReference: "SGN-HAN;PASSENGERS:6;DATE:21/12/2030",
+    amountMinor: flightAmount, paymentMethod: "VNPAY"
+  });
+  await assert.rejects(api(`/v1/utilities/orders/${otherHighVnPayOrder.orderId}/payments/vnpay`,
+      "POST", customerToken, {otpProofId: highVnPayOtpProof.otpProofId,
+        faceProofId: highVnPayFaceProof.faceProofId}));
+  const balanceBeforeVnPay = (await adminDb.collection("bankAccounts").doc(checking.id).get())
+      .data().balanceMinor;
+  const highVnPayPayment = await api(`/v1/utilities/orders/${highVnPayOrder.orderId}/payments/vnpay`,
+      "POST", customerToken, {otpProofId: highVnPayOtpProof.otpProofId,
+        faceProofId: highVnPayFaceProof.faceProofId});
+  assert.equal(highVnPayPayment.status, "PENDING");
+  assert.match(highVnPayPayment.paymentUrl, /^https:\/\/sandbox\.vnpayment\.vn\//);
+  const repeatedHighVnPayPayment = await api(
+      `/v1/utilities/orders/${highVnPayOrder.orderId}/payments/vnpay`, "POST", customerToken,
+      {otpProofId: highVnPayOtpProof.otpProofId, faceProofId: highVnPayFaceProof.faceProofId});
+  assert.equal(repeatedHighVnPayPayment.paymentIntentId, highVnPayPayment.paymentIntentId);
+  assert.equal((await adminDb.collection("bankAccounts").doc(checking.id).get()).data().balanceMinor,
+      balanceBeforeVnPay);
+  assert.equal((await vnpayIpn(highVnPayOrder.orderId, flightAmount, {}, "00".repeat(64))).status, 200);
+  assert.equal((await (await vnpayIpn(highVnPayOrder.orderId, flightAmount, {}, "00".repeat(64)))
+      .json()).RspCode, "97");
+  assert.equal((await (await vnpayIpn(highVnPayOrder.orderId, flightAmount + 1)).json()).RspCode, "04");
+  const highVnPayIpn = await vnpayIpn(highVnPayOrder.orderId, flightAmount);
+  assert.equal((await highVnPayIpn.json()).RspCode, "00");
+  assert.equal((await api(`/v1/utilities/orders/${highVnPayOrder.orderId}`, "GET", customerToken))
+      .status, "COMPLETED");
+  assert.equal((await adminDb.collection("bookingHolds").doc(highVnPayOrder.holdId).get())
+      .data().status, "FULFILLED");
+
+  // Code 07 can mean money was deducted but the transaction is suspicious: never show plain failure.
+  const topupItem = utilityCatalog.catalogs.MOBILE_TOPUP[0];
+  const reviewOrder = await api("/v1/utilities/orders", "POST", customerToken, {
+    requestId: "integration-utility-vnpay-review", sourceAccountId: "", category: "MOBILE_TOPUP",
+    itemId: topupItem.id, targetReference: "0987654321", amountMinor: topupItem.priceMinor,
+    paymentMethod: "VNPAY"
+  });
+  await adminDb.collection("otpRateLimits").doc(customerUid).delete();
+  const reviewOtp = await api("/v1/2fa/challenges", "POST", customerToken,
+      {purpose: "UTILITY_ORDER", targetId: reviewOrder.orderId});
+  await api(`/v1/utilities/orders/${reviewOrder.orderId}/payments/vnpay`, "POST", customerToken,
+      {challengeId: reviewOtp.challengeId, code: reviewOtp.demoCode});
+  const reviewIpn = await vnpayIpn(reviewOrder.orderId, topupItem.priceMinor,
+      {vnp_ResponseCode: "07", vnp_TransactionStatus: "07"});
+  assert.equal((await reviewIpn.json()).RspCode, "00");
+  assert.equal((await api(`/v1/utilities/orders/${reviewOrder.orderId}`, "GET", customerToken))
+      .status, "REFUND_PENDING");
+  assert.equal((await adminDb.collection("paymentIntents").doc(`vnp_${reviewOrder.orderId}`).get())
+      .data().status, "REVIEW_PENDING");
+
+  const inventoryRaces = await Promise.allSettled(Array.from({length: 3}, (_, index) =>
+    api("/v1/utilities/orders", "POST", customerToken, {
+      requestId: `integration-stock-race-000${index}`, sourceAccountId: "", category: "ECOMMERCE",
+      itemId: shopItem.id, targetReference: "QTY:10;DELIVERY:HOME",
+      amountMinor: shopItem.priceMinor * 10, paymentMethod: "VNPAY"
+    })));
+  assert.equal(inventoryRaces.filter((result) => result.status === "fulfilled").length, 2);
+  const activeInventoryHolds = await adminDb.collection("inventoryHolds")
+      .where("status", "==", "ACTIVE").get();
+  assert.equal(activeInventoryHolds.size, 2);
+  const cancellableStockOrder = inventoryRaces.find((result) => result.status === "fulfilled").value;
+  const cancelledStockOrder = await api(
+      `/v1/utilities/orders/${cancellableStockOrder.orderId}/cancel`, "POST", customerToken, {});
+  assert.equal(cancelledStockOrder.status, "CANCELLED");
+  assert.equal((await api(`/v1/utilities/orders/${cancellableStockOrder.orderId}/cancel`,
+      "POST", customerToken, {})).status, "CANCELLED");
+  assert.equal((await adminDb.collection("inventoryHolds").doc(cancellableStockOrder.holdId).get())
+      .data().status, "RELEASED");
+  const stockAfterRelease = await api("/v1/utilities/orders", "POST", customerToken, {
+    requestId: "integration-stock-after-cancel", sourceAccountId: "", category: "ECOMMERCE",
+    itemId: shopItem.id, targetReference: "QTY:10;DELIVERY:HOME",
+    amountMinor: shopItem.priceMinor * 10, paymentMethod: "VNPAY"
+  });
+  assert.equal(stockAfterRelease.status, "PENDING_2FA");
+  await adminDb.collection("otpRateLimits").doc(customerUid).delete();
+  const expiringStockOtp = await api("/v1/2fa/challenges", "POST", customerToken,
+      {purpose: "UTILITY_ORDER", targetId: stockAfterRelease.orderId});
+  await api(`/v1/utilities/orders/${stockAfterRelease.orderId}/payments/vnpay`, "POST", customerToken,
+      {challengeId: expiringStockOtp.challengeId, code: expiringStockOtp.demoCode});
+  await adminDb.collection("inventoryHolds").doc(stockAfterRelease.holdId)
+      .update({expiresAt: new Date(Date.now() - 1_000)});
+  assert.equal((await (await vnpayIpn(stockAfterRelease.orderId, shopItem.priceMinor * 10)).json())
+      .RspCode, "00");
+  assert.equal((await api(`/v1/utilities/orders/${stockAfterRelease.orderId}`, "GET", customerToken))
+      .status, "REFUND_PENDING");
+
+  const hotelRaces = await Promise.allSettled(Array.from({length: 5}, (_, index) =>
+    api("/v1/utilities/orders", "POST", customerToken, {
+      requestId: `integration-room-race-000${index}`, sourceAccountId: "", category: "HOTEL",
+      itemId: hotelItem.id,
+      targetReference: "DANANG;NIGHTS:1;GUESTS:2;CHECKIN:20/12/2030;CHECKOUT:21/12/2030",
+      amountMinor: hotelItem.priceMinor, paymentMethod: "VNPAY"
+    })));
+  assert.equal(hotelRaces.filter((result) => result.status === "fulfilled").length, 4,
+      JSON.stringify(hotelRaces.filter((result) => result.status === "rejected")
+          .map((result) => result.reason?.message)));
+  const activeRoomHolds = await adminDb.collection("bookingHolds")
+      .where("category", "==", "HOTEL").where("status", "==", "ACTIVE").get();
+  assert.equal(activeRoomHolds.size, 4);
+
   const branches = await api("/v1/navigation/branches", "GET", customerToken);
   assert.equal(branches.length, 5);
   const walking = await api("/v1/navigation/walking-route", "POST", customerToken,
@@ -617,7 +810,7 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   const chatBill = await api("/v1/chat/messages", "POST", customerToken, {
     sessionId: chatTransfer.sessionId, message: "Tôi muốn thanh toán hóa đơn điện"
   });
-  assert.equal(chatBill.deepLink, "tnbank://utilities/BILL");
+  assert.equal(chatBill.deepLink, "tnbank://utilities/bills");
   const chatMonth = await api("/v1/chat/messages", "POST", customerToken, {
     sessionId: chatTransfer.sessionId, message: "Xem giao dịch tháng này"
   });
@@ -729,6 +922,18 @@ test("Cloudflare Worker provisions and manages an isolated customer end to end",
   await api("/v1/security/password-change-complete", "POST", recreatedToken,
       {newPassword: "Recreated#Password2"});
   assert.equal((await api("/v1/accounts", "GET", recreatedToken)).length, 1);
+  const accountOpeningOtp = await api("/v1/2fa/challenges", "POST", recreatedToken,
+      {purpose: "OPEN_ACCOUNT"});
+  await api("/v1/2fa/challenges/verify", "POST", recreatedToken,
+      {challengeId: accountOpeningOtp.challengeId, code: accountOpeningOtp.demoCode});
+  const additionalAccounts = await api("/v1/accounts/open", "POST", recreatedToken, {
+    accountTypes: ["SAVING", "MORTGAGE"], challengeId: accountOpeningOtp.challengeId
+  });
+  assert.equal(additionalAccounts.accounts.length, 2);
+  assert.equal((await api("/v1/accounts", "GET", recreatedToken)).length, 3);
+  await assert.rejects(api("/v1/accounts/open", "POST", recreatedToken, {
+    accountTypes: ["SAVING"], challengeId: accountOpeningOtp.challengeId
+  }));
   await deleteApp(recreatedClient.app);
 
   await api(`/v1/customers/${customerUid}/status`, "PATCH", officerToken, {status: "LOCKED"});

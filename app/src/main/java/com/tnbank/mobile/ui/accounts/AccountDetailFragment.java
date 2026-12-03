@@ -1,5 +1,6 @@
 package com.tnbank.mobile.ui.accounts;
 
+import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.graphics.Typeface;
 import android.view.Gravity;
@@ -22,6 +23,7 @@ import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.model.UiState;
 import com.tnbank.mobile.databinding.FragmentAccountDetailBinding;
 import com.tnbank.mobile.domain.account.AccountDisplayRules;
+import com.tnbank.mobile.domain.common.DateInputRules;
 import com.tnbank.mobile.domain.model.AccountDetail;
 import com.tnbank.mobile.domain.model.AccountTransaction;
 import com.tnbank.mobile.domain.model.BankAccount;
@@ -31,6 +33,8 @@ import com.tnbank.mobile.ui.navigation.RootNavigator;
 import com.tnbank.mobile.ui.common.FeedbackRenderer;
 
 import java.util.Locale;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 public final class AccountDetailFragment extends Fragment {
     private FragmentAccountDetailBinding binding;
@@ -72,6 +76,10 @@ public final class AccountDetailFragment extends Fragment {
             nextCursor = "";
             loadHistory("");
         });
+        binding.fromInput.setOnClickListener(ignored -> showHistoryDatePicker(true));
+        binding.fromLayout.setEndIconOnClickListener(ignored -> showHistoryDatePicker(true));
+        binding.toInput.setOnClickListener(ignored -> showHistoryDatePicker(false));
+        binding.toLayout.setEndIconOnClickListener(ignored -> showHistoryDatePicker(false));
         binding.nextPageButton.setOnClickListener(ignored -> loadHistory(nextCursor));
         binding.sensitiveToggleButton.setOnClickListener(ignored -> {
             sensitiveVisible = !sensitiveVisible;
@@ -90,17 +98,56 @@ public final class AccountDetailFragment extends Fragment {
     private void loadHistory(String cursor) {
         String type = textOf(binding.typeFilterInput.getText()).toUpperCase(Locale.ROOT);
         String status = textOf(binding.statusFilterInput.getText()).toUpperCase(Locale.ROOT);
-        String from = textOf(binding.fromInput.getText());
-        String to = textOf(binding.toInput.getText());
+        String fromDisplay = textOf(binding.fromInput.getText());
+        String toDisplay = textOf(binding.toInput.getText());
+        String from;
+        String to;
         if (type.isEmpty()) type = "ALL";
         if (status.isEmpty()) status = "ALL";
-        if ((!from.isEmpty() && !from.matches("^\\d{4}-\\d{2}-\\d{2}$")) ||
-                (!to.isEmpty() && !to.matches("^\\d{4}-\\d{2}-\\d{2}$"))) {
+        try {
+            from = fromDisplay.isEmpty() ? "" : DateInputRules.toBackend(fromDisplay);
+            to = toDisplay.isEmpty() ? "" : DateInputRules.toBackend(toDisplay);
+            if (!from.isEmpty() && !to.isEmpty() &&
+                    DateInputRules.parse(from).isAfter(DateInputRules.parse(to))) {
+                throw new IllegalArgumentException("Invalid date range");
+            }
+            binding.fromLayout.setError(null);
+            binding.toLayout.setError(null);
+        } catch (IllegalArgumentException error) {
+            binding.fromLayout.setError(getString(R.string.invalid_history_date));
+            binding.toLayout.setError(getString(R.string.invalid_history_date));
             FeedbackRenderer.error(binding.historyStatusText, R.string.invalid_history_date);
             return;
         }
         FeedbackRenderer.hide(binding.historyStatusText);
         viewModel.loadHistory(accountId, type, status, from, to, cursor);
+    }
+
+    private void showHistoryDatePicker(boolean fromDate) {
+        String current = textOf(fromDate
+                ? binding.fromInput.getText() : binding.toInput.getText());
+        LocalDate initial;
+        try {
+            initial = DateInputRules.parse(current);
+        } catch (IllegalArgumentException error) {
+            initial = LocalDate.now();
+        }
+        DatePickerDialog dialog = new DatePickerDialog(requireContext(),
+                (picker, year, month, day) -> {
+                    String display = DateInputRules.formatDisplay(
+                            LocalDate.of(year, month + 1, day));
+                    if (fromDate) {
+                        binding.fromInput.setText(display);
+                        binding.fromLayout.setError(null);
+                    } else {
+                        binding.toInput.setText(display);
+                        binding.toLayout.setError(null);
+                    }
+                }, initial.getYear(), initial.getMonthValue() - 1, initial.getDayOfMonth());
+        dialog.getDatePicker().setMinDate(LocalDate.of(2000, 1, 1)
+                .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());
+        dialog.getDatePicker().setMaxDate(System.currentTimeMillis());
+        dialog.show();
     }
 
     private void performMoneyOperation(boolean deposit) {

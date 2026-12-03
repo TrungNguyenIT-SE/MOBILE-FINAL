@@ -7,7 +7,6 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -17,6 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.transition.AutoTransition;
@@ -26,8 +26,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.biometric.BiometricManager;
-import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -36,18 +34,15 @@ import com.tnbank.mobile.R;
 import com.tnbank.mobile.core.di.AppContainer;
 import com.tnbank.mobile.core.model.AppError;
 import com.tnbank.mobile.core.model.ResultCallback;
-import com.tnbank.mobile.core.security.BiometricKeyManager;
 import com.tnbank.mobile.databinding.FragmentTransferBinding;
 import com.tnbank.mobile.domain.model.BankAccount;
 import com.tnbank.mobile.domain.model.Beneficiary;
-import com.tnbank.mobile.domain.model.BiometricChallenge;
 import com.tnbank.mobile.domain.model.CustomerProfile;
 import com.tnbank.mobile.domain.model.UserRole;
 import com.tnbank.mobile.ui.common.FeedbackRenderer;
 import com.tnbank.mobile.ui.navigation.RootNavigator;
 import com.tnbank.mobile.ui.security.FaceLivenessDialogFragment;
 
-import java.security.Signature;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,7 +56,6 @@ public final class TransferFragment extends Fragment {
     private String accountSignature = "";
     private String selectedBankCode = "TNBANK";
     private boolean applyingBeneficiary;
-    private final BiometricKeyManager biometricKeys = new BiometricKeyManager();
     private float[] liveFaceEmbedding;
     private String renderedChallengeId = "";
     private int uiStep = 1;
@@ -103,7 +97,7 @@ public final class TransferFragment extends Fragment {
                         if (current != null && current.transfer != null
                                 && current.transfer.isFaceRequired()
                                 && !current.otpProofId.isEmpty()) {
-                            requestStrongBiometric();
+                            viewModel.verifyFaceInApp(liveFaceEmbedding);
                         }
                     }
                 });
@@ -219,11 +213,41 @@ public final class TransferFragment extends Fragment {
             case "SEAB": demoAccount = "135792468013"; break;
             default: demoAccount = "";
         }
-        return new BankOption(code, getString(labelResource), color, demoAccount);
+        return new BankOption(code, getString(labelResource), color, demoAccount,
+                bankLogoResource(code));
+    }
+
+    private int bankLogoResource(String code) {
+        switch (code) {
+            case "TNBANK": return R.drawable.tnbank_logo_master_v2;
+            case "VCB": return R.drawable.bank_logo_vcb;
+            case "BIDV": return R.drawable.bank_logo_bidv;
+            case "ACB": return R.drawable.bank_logo_acb;
+            case "CTG": return R.drawable.bank_logo_ctg;
+            case "MB": return R.drawable.bank_logo_mb;
+            case "TCB": return R.drawable.bank_logo_tcb;
+            case "VPB": return R.drawable.bank_logo_vpb;
+            case "TPB": return R.drawable.bank_logo_tpb;
+            case "STB": return R.drawable.bank_logo_stb;
+            case "HDB": return R.drawable.bank_logo_hdb;
+            case "VIB": return R.drawable.bank_logo_vib;
+            case "SHB": return R.drawable.bank_logo_shb;
+            case "MSB": return R.drawable.bank_logo_msb;
+            case "OCB": return R.drawable.bank_logo_ocb;
+            case "SEAB": return R.drawable.bank_logo_seab;
+            default: return 0;
+        }
+    }
+
+    private Drawable bankLogoDrawable(BankOption option) {
+        Drawable logo = option.logoResource == 0 ? null
+                : ContextCompat.getDrawable(requireContext(), option.logoResource);
+        return logo == null ? new BankLogoDrawable(option.code, option.color) : logo;
     }
 
     private void renderSelectedBankLogo(BankOption option) {
-        binding.bankLayout.setStartIconDrawable(new BankLogoDrawable(option.code, option.color));
+        binding.bankLayout.setStartIconDrawable(
+                new FixedSizeDrawable(bankLogoDrawable(option), dp(32)));
         binding.bankLayout.setStartIconTintList(null);
         binding.destinationLayout.setHelperText(null);
         String currentNumber = text(binding.destinationInput);
@@ -408,11 +432,9 @@ public final class TransferFragment extends Fragment {
         }
         int color = option == null ? 0xFF063B5C : option.color;
         String label = option == null ? beneficiary.getBankCode() : option.label;
-        GradientDrawable badge = new GradientDrawable();
-        badge.setColor(color);
-        badge.setCornerRadius(dp(16));
-        binding.recipientBankBadge.setBackground(badge);
-        binding.recipientBankBadge.setText(beneficiary.getBankCode());
+        binding.recipientBankBadge.setImageDrawable(option == null
+                ? new BankLogoDrawable(beneficiary.getBankCode(), color)
+                : bankLogoDrawable(option));
         binding.recipientNameText.setText(beneficiary.getDisplayName());
         binding.recipientAccountText.setText(getString(R.string.recipient_account_display,
                 beneficiary.getAccountNumber()));
@@ -494,81 +516,6 @@ public final class TransferFragment extends Fragment {
         new FaceLivenessDialogFragment().show(getParentFragmentManager(), "face-liveness");
     }
 
-    private void requestStrongBiometric() {
-        if (liveFaceEmbedding == null || liveFaceEmbedding.length != 128) {
-            showError(getString(R.string.face_liveness_template_error));
-            return;
-        }
-        int authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG;
-        if (BiometricManager.from(requireContext()).canAuthenticate(authenticators)
-                != BiometricManager.BIOMETRIC_SUCCESS) {
-            showError(getString(R.string.biometric_strong_unavailable));
-            return;
-        }
-        try {
-            BiometricKeyManager.Credential credential = biometricKeys.ensureCredential();
-            viewModel.beginBiometric(credential.getKeyId(), credential.getPublicKey(),
-                    liveFaceEmbedding,
-                    new ResultCallback<BiometricChallenge>() {
-                @Override public void onSuccess(BiometricChallenge challenge) {
-                    if (isAdded() && binding != null) {
-                        showBiometricPrompt(credential, challenge);
-                    }
-                }
-                @Override public void onError(AppError ignored) {
-                    // ViewModel already renders the server error in the form.
-                }
-            });
-        } catch (Exception error) {
-            showError(getString(R.string.biometric_key_error));
-        }
-    }
-
-    private void showBiometricPrompt(BiometricKeyManager.Credential credential,
-                                     BiometricChallenge challenge) {
-        try {
-            Signature signature = biometricKeys.createSignature();
-            BiometricPrompt prompt = new BiometricPrompt(this,
-                    ContextCompat.getMainExecutor(requireContext()),
-                    new BiometricPrompt.AuthenticationCallback() {
-                @Override public void onAuthenticationSucceeded(
-                        @NonNull BiometricPrompt.AuthenticationResult result) {
-                    try {
-                        BiometricPrompt.CryptoObject crypto = result.getCryptoObject();
-                        if (crypto == null || crypto.getSignature() == null) {
-                            throw new IllegalStateException("Missing authenticated signature");
-                        }
-                        String signed = biometricKeys.sign(crypto.getSignature(),
-                                challenge.getMessage());
-                        viewModel.verifyBiometric(challenge.getChallengeId(),
-                                credential.getKeyId(), signed);
-                    } catch (Exception error) {
-                        showError(getString(R.string.biometric_signature_error));
-                    }
-                }
-
-                @Override public void onAuthenticationError(int errorCode,
-                                                              @NonNull CharSequence message) {
-                    if (binding != null) showError(message.toString());
-                }
-
-                @Override public void onAuthenticationFailed() {
-                    if (binding != null) showError(getString(R.string.biometric_not_recognized));
-                }
-            });
-            BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                    .setTitle(getString(R.string.biometric_transfer_title))
-                    .setSubtitle(getString(R.string.biometric_transfer_subtitle))
-                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                    .setNegativeButtonText(getString(R.string.cancel_action))
-                    .setConfirmationRequired(true)
-                    .build();
-            prompt.authenticate(info, new BiometricPrompt.CryptoObject(signature));
-        } catch (Exception error) {
-            showError(getString(R.string.biometric_key_error));
-        }
-    }
-
     private void showError(String message) {
         if (binding == null) return;
         if (message != null && !message.isEmpty()) FeedbackRenderer.error(binding.errorText, message);
@@ -603,12 +550,14 @@ public final class TransferFragment extends Fragment {
         final String label;
         final int color;
         final String demoAccount;
+        final int logoResource;
 
-        BankOption(String code, String label, int color, String demoAccount) {
+        BankOption(String code, String label, int color, String demoAccount, int logoResource) {
             this.code = code;
             this.label = label;
             this.color = color;
             this.demoAccount = demoAccount;
+            this.logoResource = logoResource;
         }
 
         @NonNull @Override public String toString() { return label; }
@@ -634,17 +583,11 @@ public final class TransferFragment extends Fragment {
             row.setPadding(dp(12), dp(8), dp(12), dp(8));
             row.setMinimumHeight(dp(56));
             if (option == null) return row;
-            TextView logo = new TextView(requireContext());
-            logo.setGravity(Gravity.CENTER);
-            logo.setText(option.code);
-            logo.setTextColor(0xFFFFFFFF);
-            logo.setTextSize(option.code.length() > 3 ? 9 : 11);
-            logo.setTypeface(logo.getTypeface(), android.graphics.Typeface.BOLD);
-            GradientDrawable background = new GradientDrawable();
-            background.setColor(option.color);
-            background.setCornerRadius(dp(12));
-            logo.setBackground(background);
-            row.addView(logo, new LinearLayout.LayoutParams(dp(42), dp(42)));
+            ImageView logo = new ImageView(requireContext());
+            logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            logo.setPadding(dp(3), dp(3), dp(3), dp(3));
+            logo.setImageDrawable(bankLogoDrawable(option));
+            row.addView(logo, new LinearLayout.LayoutParams(dp(48), dp(48)));
             TextView name = new TextView(requireContext());
             name.setText(option.label);
             name.setTextColor(ContextCompat.getColor(requireContext(), R.color.tnbank_text));
@@ -691,6 +634,31 @@ public final class TransferFragment extends Fragment {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
         @Override public int getIntrinsicWidth() { return dp(36); }
         @Override public int getIntrinsicHeight() { return dp(36); }
+    }
+
+    /** Prevents bitmap intrinsic dimensions from expanding Material start-icon layouts. */
+    private static final class FixedSizeDrawable extends Drawable {
+        private final Drawable delegate;
+        private final int size;
+
+        FixedSizeDrawable(@NonNull Drawable delegate, int size) {
+            this.delegate = delegate;
+            this.size = size;
+        }
+
+        @Override
+        protected void onBoundsChange(android.graphics.Rect bounds) {
+            delegate.setBounds(bounds);
+        }
+
+        @Override public void draw(@NonNull Canvas canvas) { delegate.draw(canvas); }
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
+        @Override public void setAlpha(int alpha) { delegate.setAlpha(alpha); }
+        @Override public void setColorFilter(@Nullable ColorFilter filter) {
+            delegate.setColorFilter(filter);
+        }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     private abstract static class SimpleTextWatcher implements TextWatcher {

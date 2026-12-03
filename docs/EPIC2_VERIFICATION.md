@@ -9,7 +9,7 @@ Ngày cập nhật: 02/12/2026.
 - Worker xác thực Firebase ID token, role Officer, quyền sở hữu/TTL phiên eKYC, loại ảnh, magic bytes, giới hạn 5 MB và vector khuôn mặt chuẩn hóa.
 - Ảnh CCCD lưu trong Workers KV Free private binding; Firestore chỉ giữ key/metadata. Face template nằm trong collection server-only.
 - Chỉ khi đủ hai ảnh CCCD và face template, Worker mới tạo Firebase Auth, hồ sơ, các tài khoản được yêu cầu và trạng thái eKYC `APPROVED`; phiên onboarding được consume.
-- Giao dịch từ 10 triệu xác thực Smart OTP/SMS OTP trước, sau đó active-liveness, so khớp MobileFaceNet và ký server challenge bằng khóa P-256 yêu cầu `BIOMETRIC_STRONG`.
+- Giao dịch từ 10 triệu xác thực Smart OTP/SMS OTP trước, sau đó active-liveness và so khớp MobileFaceNet với mẫu eKYC. Luồng demo không phụ thuộc `BIOMETRIC_STRONG`/Class 3; face proof do Worker phát hành vẫn gắn UID, transfer, OTP proof, TTL và one-time consumption.
 - OTP sandbox do backend sinh: HMAC-SHA256 với pepper, TTL 5 phút, 5 lần thử, khóa cooldown 30 giây theo UID và marker chống replay.
 - Ngưỡng giao dịch lớn nằm trong Worker config `HIGH_VALUE_THRESHOLD_MINOR=10000000` VND.
 
@@ -25,6 +25,7 @@ Ngày cập nhật: 02/12/2026.
 | Android lint | 0 error, 18 warning |
 | Android instrumentation API 37 | 8/8 pass, gồm kiểm tra model MobileFaceNet bundled và nén ảnh CCCD ≤ 2 MB trên Android runtime |
 | Android OCR smoke với ảnh người dùng cung cấp | 2/2 mặt được nhận đúng trên AVD; ảnh chỉ chép tạm để test và đã xóa, không đưa vào source/Git |
+| Worker Development eKYC routes | Deploy version `81bd501e-65ec-4e6e-bf97-a3e98231ba93`; health đúng `tnbank-c223d`, protected route trả 401 khi thiếu token thay vì 404 |
 | Debug/Staging/Release build | Pass |
 | Worker deploy/health | Dev/Staging/Production deployed; 3/3 health đúng project và ngưỡng |
 | Remote Workers KV | 3/3 put/get/delete pass; smoke keys đã xóa |

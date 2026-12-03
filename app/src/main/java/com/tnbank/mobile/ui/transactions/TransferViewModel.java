@@ -221,6 +221,33 @@ public final class TransferViewModel extends ViewModel {
         });
     }
 
+    public void verifyFaceInApp(float[] faceEmbedding) {
+        State before = current();
+        if (before.transfer == null || !before.transfer.isFaceRequired()
+                || before.otpProofId.isEmpty() || faceEmbedding == null
+                || faceEmbedding.length != 128) return;
+        setLoading();
+        repository.createBiometricChallenge(before.transfer.getId(), before.otpProofId,
+                faceEmbedding, new ResultCallback<BiometricChallenge>() {
+            @Override public void onSuccess(BiometricChallenge challenge) {
+                repository.verifyFaceInApp(before.transfer.getId(), challenge.getChallengeId(),
+                        new ResultCallback<String>() {
+                    @Override public void onSuccess(String faceProofId) {
+                        State current = current();
+                        state.setValue(copy(current, current.accounts, current.beneficiaries,
+                                current.transfer, current.otp, current.otpProofId, faceProofId,
+                                true, ""));
+                        commitHighValue(current.otpProofId, faceProofId);
+                    }
+
+                    @Override public void onError(AppError error) { fail(error); }
+                });
+            }
+
+            @Override public void onError(AppError error) { fail(error); }
+        });
+    }
+
     public void commit(String code) {
         State before = current();
         if (before.transfer == null || before.otp == null || before.transfer.isFaceRequired()) return;

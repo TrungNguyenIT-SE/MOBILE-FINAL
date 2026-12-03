@@ -4,7 +4,7 @@
 > Nền tảng: Android native, Java, XML  
 > Quy mô nhóm: 2-3 thành viên  
 > Ngày lập kế hoạch: 24/11/2026  
-> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone và [GitHub Actions run #7](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46334471017) sau cải thiện form tạo customer đều xanh. Groq primary + Cloudflare Workers AI fallback đã cấu hình/deploy/smoke live; navigation đã chuyển sang MapLibre + OpenStreetMap không cần Google Billing/API key. EPIC 8B đã có premium vertical slice cho design system, Splash/Login, app shell 5 mục, Customer Home, Account, Transfer, Utilities, Security, Map, Chat và Officer; build/unit/lint/6 connected tests đạt, Login edge-to-edge có emulator evidence. Còn authenticated manual evidence cho các màn hình sau Login, responsive/font/TalkBack matrix, một số polish nâng cao, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.
+> Trạng thái hiện tại: EPIC 0-8 đã có vertical slice Android/Worker/Rules; Worker + Rules/Indexes đã deploy Dev/Staging/Production; Android/Worker unit, lint, emulator integration, Rules, concurrency và 6/6 connected tests đạt. Mã nguồn đã initial push lên `https://github.com/TrungNguyenIT-SE/MOBILE-FINAL.git`; clean clone và [GitHub Actions run #7](https://github.com/TrungNguyenIT-SE/MOBILE-FINAL/actions/runs/46334471017) sau cải thiện form tạo customer đều xanh. Groq primary + Cloudflare Workers AI fallback đã cấu hình/deploy/smoke live; navigation đã chuyển sang MapLibre + OpenStreetMap không cần Google Billing/API key. EPIC 8B đã có premium vertical slice cho design system, Splash/Login, app shell 5 mục, Customer Home, Account, Transfer, Utilities, Security, Map, Chat và Officer. **EPIC 5B đã có implementation nền tảng:** Hub 2x3, sáu destination, shared checkout/OTP, seat hold Firestore và adapter VNPay Sandbox v2.1.0 gồm Payment URL/Return/IPN/QueryDR; chưa được tuyên bố Product Done cho tới khi cấu hình merchant Staging, chạy evidence end-to-end và hoàn tất các màn domain nâng cao còn ghi `[-]/[ ]`. Còn authenticated manual evidence, responsive/font/TalkBack matrix, một số polish nâng cao, quyết định OTP/payment production, Google Play và bộ phân tích/diagram/report/video.
 > Nguồn yêu cầu: [FinalProject_2026_2027.pdf](./FinalProject_2026_2027.pdf) và [Marking.xlsx](./Marking.xlsx)
 
 ## 1. Mục đích của tài liệu
@@ -165,6 +165,7 @@ Biện pháp: dùng bảng tự chấm độc lập trong mục 18 của tài li
 - Loại và ngày tạo tài khoản Play Console chưa được cung cấp. Nếu là personal account tạo sau 13/11/2023, kế hoạch phải dành tối thiểu 14 ngày closed test với ít nhất 12 tester opt-in liên tục trước khi xin production access.
 - Cloud backend ưu tiên Firebase vì đề bài khuyến khích cloud database.
 - Cloudflare Workers Free là backend API chính; Workers KV Free lưu ảnh eKYC private đã nén cho phạm vi demo; trong chatbot, Groq là AI provider chính và Workers AI là provider dự phòng. Các vai trò Cloudflare này phải tách binding, secret và adapter rõ ràng.
+- Firestore là nguồn sự thật mạnh cho order, payment, challenge và hold; Workers KV eventual-consistency chỉ dùng cho ảnh eKYC/cache catalog không quan trọng, tuyệt đối không dùng để khóa ghế/phòng/tồn kho hoặc quyết định trạng thái tiền.
 - Thanh toán, OTP, eKYC, vé và khách sạn được demo trong sandbox/test mode khi không có tài khoản đối tác thực.
 - Không lưu thông tin thẻ thô, OTP, API secret hoặc mật khẩu trong app/database.
 - Số dư, ledger và trạng thái giao dịch là dữ liệu nhạy cảm; client không được tự ý ghi trực tiếp.
@@ -173,7 +174,7 @@ Biện pháp: dùng bảng tự chấm độc lập trong mục 18 của tài li
 
 - Tích hợp thực với Firebase, MapLibre/OpenStreetMap + route service và một payment sandbox.
 - Các nhà cung cấp điện, nước, viễn thông, chuyến bay, phim và khách sạn có thể dùng catalog demo trong database, nhưng quy trình đặt/thanh toán phải chạy end-to-end.
-- eKYC được thực hiện ngay trong luồng Officer mở khách hàng: chụp đủ hai mặt CCCD, khách hàng trực tiếp hoàn thành active-liveness và tạo mẫu khuôn mặt 128 chiều bằng MobileFaceNet trên thiết bị. Chỉ khi phiên eKYC đủ ba điều kiện mới được tạo Firebase Auth, hồ sơ và các tài khoản được yêu cầu. Ảnh CCCD lưu private trong Workers KV; face template lưu server-only trong Firestore. Giao dịch từ `10.000.000 VND` bắt buộc OTP trước, sau đó active-liveness, đối chiếu mẫu khuôn mặt và chữ ký `BIOMETRIC_STRONG` bằng khóa P-256 Android Keystore. Đây là face matching phục vụ đồ án/demo, không tuyên bố đạt chuẩn Face ID hoặc chống giả mạo cấp ngân hàng thương mại.
+- eKYC được thực hiện ngay trong luồng Officer mở khách hàng: chụp đủ hai mặt CCCD, khách hàng trực tiếp hoàn thành active-liveness và tạo mẫu khuôn mặt 128 chiều bằng MobileFaceNet trên thiết bị. Chỉ khi phiên eKYC đủ ba điều kiện mới được tạo Firebase Auth, hồ sơ, tài khoản thanh toán bắt buộc và các tài khoản tùy chọn khách yêu cầu. Ảnh CCCD lưu private trong Workers KV; face template lưu server-only trong Firestore. Giao dịch từ `10.000.000 VND` bắt buộc OTP trước, sau đó active-liveness và đối chiếu mẫu khuôn mặt trong app; không phụ thuộc `BIOMETRIC_STRONG`/Class 3 của thiết bị. Face proof vẫn gắn UID + transfer + OTP proof, có TTL và chỉ dùng một lần. Đây là face matching phục vụ đồ án/demo, không tuyên bố đạt chuẩn Face ID hoặc chống giả mạo cấp ngân hàng thương mại.
 - Chatbot không được tự thực hiện giao dịch. Chatbot chỉ giải đáp, truy xuất dữ liệu được phép và điều hướng. Giao dịch vẫn phải qua màn hình xác nhận và 2FA.
 
 ### 4.3. Nguyên tắc thực hiện
@@ -245,6 +246,8 @@ Lý do:
 - Firebase Spark cung cấp Auth và Firestore trong hạn mức miễn phí.
 - Cloudflare Worker là ranh giới tin cậy cho Admin Auth, audit, OTP, balance, ledger, payment callback và AI secret; credential Google chỉ nằm trong Worker Secret.
 - Workers KV Free thay Firebase Storage/R2 subscription cho ảnh eKYC demo; Android nén JPEG tối đa khoảng 2 MB, mỗi environment dùng namespace private riêng và chỉ Worker được truy cập.
+- Firestore transaction phù hợp làm nguồn sự thật cho order/payment/hold cần serializable isolation; KV eventual-consistency chỉ dùng cho dữ liệu không cần atomicity.
+- VNPay được cô lập sau Worker adapter để Android không giữ secret, Return/IPN không được tin trước HMAC + đối chiếu order, và có thể thay provider mà không sửa domain/UI checkout.
 
 ### 6.2. Công nghệ dự kiến
 
@@ -259,7 +262,7 @@ Lý do:
 | File | Cloudflare Workers KV Free private qua backend-authorized access | Ảnh eKYC đã nén, không public URL; giới hạn demo 1 GB/account |
 | Backend | Cloudflare Workers Free | Admin Auth, nghiệp vụ tiền, OTP, payment, audit và AI proxy |
 | Maps | MapLibre Native + OpenStreetMap style + Valhalla | Bản đồ, chi nhánh, tuyến đi bộ; không cần Billing/API key |
-| Payment | VNPay sandbox hoặc Stripe test mode | Thanh toán mô phỏng có callback |
+| Payment | TNBANK internal ledger + VNPay Sandbox v2.1.0 qua Cloudflare Worker | Thanh toán demo có HMACSHA512, IPN, Return URL, đối soát và chống ghi trùng; không để secret trong APK |
 | AI primary | Groq API qua backend adapter | Provider ưu tiên cho mọi chatbot request khi còn quota và hoạt động bình thường |
 | AI fallback | Cloudflare Workers AI qua REST API hoặc Worker binding | Tự động tiếp quản khi Groq hết quota/rate limit hoặc tạm thời không khả dụng |
 | AI routing | Backend AI Provider Router + response normalization + intent/deep-link mapping | Không lộ API key; Android không phụ thuộc schema riêng của từng provider |
@@ -271,7 +274,7 @@ Không khóa version trong kế hoạch. Khi khởi tạo project, chọn các v
 ### 6.3. Package structure dự kiến
 
 ```text
-com.team.mobilebanking
+com.tnbank.mobile
 |-- app
 |-- core
 |   |-- common
@@ -295,6 +298,14 @@ com.team.mobilebanking
 |   |-- accounts
 |   |-- transfer
 |   |-- utilities
+|   |   |-- hub
+|   |   |-- bills
+|   |   |-- topup
+|   |   |-- flights
+|   |   |-- movies
+|   |   |-- hotels
+|   |   |-- shopping
+|   |   `-- checkout
 |   |-- map
 |   |-- chatbot
 |   `-- common
@@ -358,9 +369,12 @@ Checklist:
 | `transactions` | id, type, amount, status, source, destination, createdAt, idempotencyKey | Header giao dịch |
 | `ledgerEntries` | transactionId, accountId, direction, amount | Double-entry/tổng debit = credit |
 | `authChallenges` | challengeId, uid, purpose, expiresAt, attempts, status | Không lưu OTP plain text |
-| `paymentAttempts` | provider, reference, status, callbackHash | Đối soát payment |
+| `paymentAttempts` | provider, reference, status, callbackHash | Đối soát payment cũ; sẽ migration sang `paymentIntents`/`paymentEvents` ở EPIC 5B |
 | `billers` | type, code, name, status | Điện/nước/viễn thông |
-| `utilityOrders` | type, customerRef, amount, status, transactionId | Thanh toán tiện ích |
+| `utilityOrders` | ownerId, category, lineItemsSnapshot, pricingSnapshot, fulfillmentData, holdId, status, paymentStatus, paymentMethod, expiresAt, transactionId | Order dùng chung cho sáu tiện ích; giá và trạng thái do backend quyết định |
+| `paymentIntents` | orderId, ownerId, provider, environment, txnRef, amountMinor, currency, pricingSnapshotHash, securityProofId, idempotencyKey, status, expiresAt, providerTransactionNo, responseCode | Một ý định thanh toán cho một order; unique `txnRef`, idempotent, bind đúng snapshot/2FA |
+| `paymentEvents` | paymentIntentId, eventType, sanitizedPayloadHash, createdAt | Nhật ký append-only cho Return/IPN/query; không lưu secret hoặc dữ liệu thẻ |
+| `seatHolds`/`bookingHolds`/`inventoryHolds` | ownerId, resourceRefs, orderId, expiresAt, status | Firestore transaction giữ ghế/phòng/tồn kho; `expiresAt` được kiểm tra chủ động, TTL chỉ là cleanup tùy chọn chứ không quyết định availability |
 | `catalogItems` | category, title, price, metadata | Flight/movie/hotel/e-commerce demo |
 | `orders` | buyerId, items, total, status, transactionId | Quy trình đặt mua |
 | `branches` | name, address, latitude, longitude, openingHours | Dữ liệu bản đồ |
@@ -411,7 +425,7 @@ Kết quả kiểm chứng chi tiết: `docs/EPIC0_VERIFICATION.md`.
 - [-] Customer xem hồ sơ đã triển khai và kiểm thử local/emulator.
 - [-] Customer chỉ sửa `phone/address`; Firestore Rules allowlist đã có test.
 - [-] Officer tạo Auth user/profile qua Worker + Identity Toolkit Admin REST; đạt live smoke Dev/Staging/Production, chờ Android device evidence.
-- [-] Officer tự động tạo checking/saving/mortgage; đạt live smoke đủ ba account trên cả ba môi trường.
+- [x] Officer luôn tạo `CHECKING` cùng khách hàng; `SAVING`/`MORTGAGE` là tùy chọn. UI không cho bỏ `CHECKING`, Worker từ chối request thiếu `CHECKING`, unit/build/lint đạt.
 - [-] Officer tìm chính xác customer theo mã/email qua Worker API có audit; đạt emulator và live cloud smoke.
 - [-] Officer sửa profile qua allowlist và audit trước/sau; đạt emulator và live cloud smoke.
 - [x] Quản lý customer dùng máy trạng thái rõ ràng: `ACTIVE -> LOCKED` khi vô hiệu hóa, chỉ `LOCKED -> ACTIVE` mới được kích hoạt lại; xóa customer chuyển tombstone nội bộ sang `DELETED` và xóa Firebase Auth identity để đăng nhập giống tài khoản chưa đăng ký. Chỉ cho phép xóa khi toàn bộ số dư/dư nợ bằng 0; audit/ledger vẫn được giữ.
@@ -422,7 +436,7 @@ Acceptance:
 
 - [-] Customer không thể truy cập officer UI bằng menu, deep link hay API: đạt navigation/API tests local; chờ test cloud và thiết bị thật.
 - [-] Customer A không xem/sửa dữ liệu Customer B: đạt Rules + integration emulator; chờ staging smoke test.
-- [-] Officer tạo customer và chỉ mở các loại tài khoản khách yêu cầu (`CHECKING`/`SAVING`/`MORTGAGE`), mặc định chọn tài khoản thanh toán; có thể ghi nhận tiền mặt nộp ban đầu ngay khi tạo nếu mở Checking. Backend tạo transaction + double-entry ledger + audit, không gán số dư ở client; chờ evidence end-to-end từ Android UI.
+- [-] Officer tạo customer cùng tài khoản thanh toán `CHECKING` bắt buộc; khách có thể yêu cầu mở thêm `SAVING`/`MORTGAGE`. Có thể ghi nhận tiền mặt nộp ban đầu vào Checking ngay khi tạo. Backend tạo transaction + double-entry ledger + audit, không gán số dư ở client; chờ evidence end-to-end từ Android UI.
 - [x] Địa chỉ Customer/Officer dùng chung bộ chọn hành chính hai cấp hiện hành: 34 Tỉnh/Thành phố → Phường/Xã/Đặc khu → Số nhà, tên đường; không tiếp tục yêu cầu Quận/Huyện theo cấu trúc cũ sau 01/07/2025.
 - [-] Mọi sửa đổi nhạy cảm có actor/time/target trong audit: đạt emulator assertion và live cloud flow; chờ evidence báo cáo/UI.
 
@@ -436,7 +450,7 @@ Kết quả, ma trận acceptance và các blocker để đạt Definition of Do
 - [x] MobileFaceNet chạy on-device tạo embedding 128 chiều đã chuẩn hóa; Worker chỉ chấp nhận phiên cùng Officer, chưa hết hạn, đủ hai ảnh và mẫu hợp lệ, sau đó consume phiên trong lúc tạo khách hàng.
 - [x] Hồ sơ khách hàng mới có eKYC `APPROVED` và `faceTemplates/{uid}` server-only ngay khi tạo thành công; khách hàng không cần tự nộp lại eKYC sau lần đăng nhập đầu tiên.
 - [x] Ngưỡng giao dịch giá trị cao `HIGH_VALUE_THRESHOLD_MINOR=10000000` nằm trong config backend theo environment.
-- [-] Android BiometricPrompt đã siết `BIOMETRIC_STRONG`; private key P-256 trong Android Keystore yêu cầu xác thực mỗi lần, server challenge gắn owner/transfer/OTP-proof/TTL và chữ ký đã đạt integration. Còn smoke test trên thiết bị thật có sinh trắc Class 3; AVD chỉ mô phỏng kết quả.
+- [x] Xác thực giao dịch cao dùng face proof trong app, không gọi `BiometricPrompt` và không yêu cầu thiết bị/AVD có sinh trắc Class 3. Worker chỉ phát proof sau khi face embedding khớp mẫu eKYC và OTP proof còn hiệu lực.
 - [-] Active-liveness cho giao dịch cao dùng CameraX + ML Kit: ưu tiên camera trước và tự fallback sang camera sau/webcam khi AVD không khai báo camera trước; preview được hiệu chỉnh không phản chiếu. Luồng yêu cầu duy nhất một khuôn mặt, tracking ID, khoảng cách tối thiểu, thử thách ngẫu nhiên trái/phải/lên/xuống, trở về chính diện giữa các bước và timeout. Frame cuối tạo MobileFaceNet embedding; Worker so cosine similarity với mẫu eKYC bằng ngưỡng cấu hình `FACE_MATCH_THRESHOLD=0.72`. Còn webcam AVD và thiết bị thật smoke evidence.
 - [x] Chuyển tiền có hai nhánh xác thực bắt buộc: khi Smart OTP tắt/chưa cài thì gửi và nhập SMS OTP; khi Smart OTP bật thì nhập PIN 6 số để tạo mã Smart OTP ngay trong app, không chờ SMS. PIN chỉ lưu dạng HMAC có salt + pepper phía Worker, so sánh constant-time, khóa 15 phút sau 5 lần sai; cả hai loại OTP đều có TTL, attempt limit, binding transfer và chống replay. SMS hiện dùng delivery mô phỏng trong môi trường Spark/demo cho tới khi có nhà cung cấp SMS production.
 - [x] Luồng giao dịch cao được tách thành năm màn: người nhận → số tiền/nội dung → Smart OTP/SMS OTP → quét khuôn mặt → biên lai. Backend chỉ cho tạo biometric challenge sau khi đã phát hành OTP proof hợp lệ.
@@ -446,13 +460,16 @@ Acceptance:
 
 - [x] OTP sai/hết hạn/đã dùng bị từ chối; OTP sai không tạo transaction/ledger.
 - [x] Bấm submit/commit nhiều lần chỉ tạo một transaction và trả lại cùng receipt.
-- [x] Transaction nhỏ qua OTP; transaction từ 10 triệu xác thực OTP trước rồi mới face matching + strong-biometric challenge/signature. OTP proof và face proof chỉ dùng một lần, được ràng buộc với nhau và consume cùng Firestore transaction.
+- [x] Transaction nhỏ qua OTP; transaction từ 10 triệu xác thực OTP trước rồi mới active-liveness + face matching trong app. OTP proof và face proof chỉ dùng một lần, được ràng buộc với nhau và consume cùng Firestore transaction.
 - [-] Ảnh eKYC chỉ đọc qua Worker authorization/KV binding, không sinh public URL; guest/cross-customer integration bị từ chối và cloud unauth 3/3 trả 401, chờ authenticated cloud UI evidence.
 
 Kết quả, giới hạn và blocker để đạt Definition of Done: `docs/EPIC2_VERIFICATION.md`.
 
 ### EPIC 3 - Account management
 
+- [x] Khách hàng có thể tự mở 1-2 loại tài khoản còn thiếu tại trang Tài khoản. Luồng bắt buộc eKYC `APPROVED`, đồng ý điều khoản, OTP `OPEN_ACCOUNT` 6 số có TTL và consumption marker dùng một lần; backend chặn loại đã sở hữu và mở trùng do request đồng thời.
+- [x] Officer có thể mở bổ sung chỉ những loại tài khoản customer còn thiếu. Mỗi account mới có số tài khoản riêng, số dư ban đầu 0, uniqueness marker và audit log; không thay đổi account cũ.
+- [x] Màn hình Tìm &amp; quản lý của Officer hiển thị từng tài khoản, số tài khoản, số dư, trạng thái và 20 giao dịch gần nhất; mỗi lần xem đều ghi audit `CUSTOMER_VIEWED`.
 - [-] Dashboard và trang Tài khoản hiển thị ba thẻ premium đồng bộ nhưng có nhận diện riêng: thanh toán navy/teal, tiết kiệm emerald, khoản vay thế chấp tím than; tên loại/trạng thái đều được Việt hóa, số nhạy cảm che mặc định và Mortgage không bị cộng nhầm vào tổng tài sản. UI/Worker/emulator đạt, chờ authenticated cloud UI evidence.
 - [-] Checking detail có số dư, trạng thái, lịch sử, `Nạp tiền tại quầy`/rút; Customer Home giữ CTA nạp tiền. Khi Officer tạo khách hàng có thể nhập khoản nộp ban đầu tại quầy; cả hai luồng đều tạo deposit transaction/ledger, tuyệt đối không gán balance ở Android hoặc sửa tay Firestore. Build/test đạt, chờ cloud manual evidence.
 - [-] Saving detail có số dư, lãi suất hiệu lực, lợi nhuận tháng và lịch sử; công thức/test biên đạt, chờ cloud manual evidence.
@@ -485,7 +502,8 @@ Kết quả, API/data contract, ma trận acceptance, bằng chứng test và c�
 - [x] Atomic balance update + ledger entries.
 - [x] Trạng thái pending/success/failed/reversed.
 - [x] Receipt có transaction ID, time, amount, parties và status.
-- [x] Tích hợp payment sandbox với signed callback/webhook.
+- [x] Adapter payment sandbox nội bộ với signed callback/webhook đã hoàn thành để chứng minh trust boundary.
+- [ ] Tích hợp nhà cung cấp thực tế VNPay Sandbox v2.1.0, Return/IPN/QueryDR và Custom Tabs theo EPIC 5B; không được dùng trạng thái `[x]` của adapter nội bộ để tuyên bố VNPay đã hoàn tất.
 - [x] Idempotency và retry an toàn.
 - [x] Daily/per-transaction limit do backend kiểm tra.
 - [x] Tra cứu chuyển nội bộ theo đúng số tài khoản TNBANK; tài khoản không tồn tại bị từ chối và chỉ mở phần số tiền/nội dung sau khi resolve thành công.
@@ -522,6 +540,307 @@ Acceptance:
 
 Kết quả, security invariants, bằng chứng test/deploy và việc manual còn chờ: `docs/EPIC5_VERIFICATION.md`.
 
+### EPIC 5B - Utilities & Payments Big Update: premium super-app + VNPay Sandbox
+
+> Trạng thái: **đang triển khai, đã đạt hardened vertical slice ngày 03/12/2026 nhưng chưa Product Done**. Hub/sáu destination, high-value OTP + face, atomic hold cho phim/flight/hotel/shopping, chống hóa đơn trùng, cancel và VNPay trust boundary đã có automated evidence. Android unit/lint/build, connected `8/8`, Worker lint + `52/52`, Rules `8/8` và integration lặp `3/3` đều xanh. Worker Staging version `a5d6942f-521e-435a-8b0c-ef6bcc0bf52e` đã deploy và Android App Link được hệ điều hành xác minh. Gate còn chặn: Staging chưa có merchant secret VNPay, chưa có payment evidence thật và chưa hoàn tất toàn bộ UI domain/manual accessibility bên dưới.
+
+#### 5B.0. Kết quả implementation hiện có và phần còn mở
+
+- [x] Hub premium lưới 2x3 theo đúng thứ tự sáu tiện ích, icon riêng và bottom navigation giữ đúng tab khi vào luồng con.
+- [x] Sáu Navigation destination/deep link riêng: `bills`, `topup`, `flights`, `movies`, `hotels`, `shopping`; chatbot allowlist đã đồng bộ route mới và regression Worker xanh.
+- [x] Shared checkout Java/XML dùng ViewModel/LiveData/Repository: catalog từ server, tài khoản nguồn, hai phương thức TNBANK/VNPay, confirmation, OTP sáu ô, trạng thái lỗi/thành công và result screen lấy lại trạng thái từ server.
+- [x] Worker tự định giá lại catalog, không tin amount client; order idempotent; thanh toán nội bộ cập nhật ledger atomically; VNPay không tác động số dư TNBANK.
+- [x] Phim có seat map accessible cơ bản và Firestore transaction giữ 1-8 ghế trong 5 phút; `seatHolds/movieSeatLocks` không dùng KV và client bị Rules chặn ghi trực tiếp.
+- [x] VNPay Sandbox v2.1.0 có HMACSHA512 server-side, mức tối thiểu 5.000 VND, Payment URL sau 2FA, IPN kiểm tra chữ ký/merchant/amount/txnRef, Return chỉ hiển thị và result screen đối soát bằng IPN/QueryDR.
+- [x] QueryDR dùng POST JSON và chuỗi ký pipe-delimited đúng thứ tự đặc tả; response phải qua HMAC, merchant, txnRef và amount trước khi cập nhật Firestore.
+- [x] Flight/hotel/shopping dùng Firestore transaction giữ capacity/tồn kho; cancel idempotent giải phóng lock, fulfillment atomically chuyển lock sang `FULFILLED`, integration race không oversell.
+- [x] Hóa đơn có unique reference theo provider/customer/period; hai commit đồng thời cùng order trả cùng transaction, hóa đơn đã trả bị chặn và không đổi số dư.
+- [x] VNPay phân biệt `PENDING`, `FAILED` và trạng thái có khả năng đã trừ/đảo tiền; code `07` và `04/05/06/09` đi vào `REFUND_PENDING`/manual review thay vì báo thất bại sai.
+- [-] Sáu luồng đã chạy tới checkout/receipt chung và có trình bày riêng theo domain; các màn search/filter/detail/cart/passenger/range-date/QR nâng cao vẫn là backlog P1 được giữ nguyên bên dưới.
+- [x] High-value từ 10 triệu đã nối OTP proof → active-liveness/face proof; proof bind owner/order/pricing/amount/payment method, hết hạn và được consume atomically cho cả TNBANK/VNPay.
+- [ ] Cấu hình `VNPAY_TMN_CODE` và `VNPAY_HASH_SECRET` bằng Worker secret ở Staging, đăng ký HTTPS Return/IPN, rồi lưu evidence success/fail/cancel/pending/duplicate/forged/QueryDR. Không lưu secret trong Git, APK hoặc tài liệu.
+- [-] Emulator Rules 8/8, Worker end-to-end/concurrency lặp 3/3 và connected device 8/8 đã đạt. Connected hiện chứng minh auth/navigation/face engine, chưa thay thế sáu happy-path Utilities có đăng nhập; manual TalkBack/font 200%/320dp/dark mode và ảnh evidence vẫn còn mở.
+
+#### 5B.1. Mục tiêu, phạm vi và nguyên tắc sản phẩm
+
+- [x] Khi chọn tab `Thanh toán`, mở `Utilities Hub` có đúng **6 mục theo thứ tự**: `Thanh toán hóa đơn`, `Nạp tiền điện thoại`, `Mua vé máy bay`, `Mua vé xem phim`, `Đặt phòng khách sạn/nhà nghỉ`, `Mua sắm`.
+- [x] Mỗi mục là một destination và luồng nghiệp vụ riêng, không tiếp tục dồn category, catalog, OTP và receipt vào cùng một form dài.
+- [-] Sáu trải nghiệm dùng chung nhận diện TNBANK, top bar, typography, trạng thái, checkout và receipt; đã có domain panel/mood riêng cơ bản nhưng art direction nâng cao vẫn cần visual QA thủ công.
+- [x] Tối đa 2 lần chạm từ Customer Home đến màn hình bắt đầu của mỗi tiện ích; có sáu deep link riêng và Back đúng Navigation stack.
+- [x] Dữ liệu chuyến bay, rạp phim, khách sạn, sản phẩm và vé được gắn `SANDBOX`/demo trong catalog, result và QR; không tuyên bố là tồn kho hoặc vé thật.
+- [x] Giữ Java/XML, Navigation Component, ViewModel/LiveData/Repository, Firebase và Cloudflare Worker; Fragment không trực tiếp định giá, giữ chỗ, trừ tiền hoặc ký VNPay.
+- [x] Giá, phí, khuyến mãi, availability, TTL và kết quả thanh toán phải do backend xác nhận; client chỉ hiển thị snapshot đã định danh bằng quote/order ID.
+- [x] Giữ hai phương thức thanh toán tách biệt: `Tài khoản TNBANK` dùng ledger + Smart OTP/SMS OTP hiện có; `VNPay Sandbox` dùng cổng ngoài. Một order không được bị trừ cả hai nơi.
+- [x] Cả sáu tiện ích dùng chung secure checkout/payment component trong `PremiumUtilityFragment`, hỗ trợ TNBANK/VNPay theo backend; Worker fail-closed khi thiếu config, amount tối thiểu hoặc hold không hợp lệ.
+- [x] **Cả hai phương thức đều phải qua confirmation + 2FA của TNBANK** theo FR-03 trước khi tạo tác động tài chính. Order draft/quote/hold được phép lưu trước 2FA để vận hành luồng, nhưng không được chuyển `PAID/FULFILLED`, trừ tiền, phát vé, nạp điện thoại hoặc tạo Payment URL VNPay khi chưa có security proof hợp lệ.
+- [x] Order từ `10.000.000 VND` trở lên phải qua OTP/Smart OTP rồi active-liveness + face matching theo EPIC 2 trước khi thanh toán bằng bất kỳ phương thức nào; đổi amount, line item, owner hoặc payment method làm vô hiệu proof cũ.
+- [x] Security proof bind `uid + orderId + pricingSnapshotHash + amountMinor + currency + paymentMethod + expiresAt`, chỉ dùng một lần và được consume atomically khi debit nội bộ hoặc khi phát hành VNPay payment intent; emulator integration kiểm chứng cả TNBANK và VNPay.
+
+#### 5B.2. Kiến trúc màn hình và điều hướng
+
+- [x] Tách `UtilitiesFragment` thành Hub và sáu destination domain; checkout/result dùng shared component để tránh nhân bản logic bảo mật:
+  - `UtilitiesHubFragment`.
+  - `BillPaymentFragment`.
+  - `MobileTopUpFragment`.
+  - `FlightBookingFragment`.
+  - `MovieBookingFragment` và `MovieSeatSelectionFragment`.
+  - `HotelBookingFragment`.
+  - `ShoppingFragment`, `ProductDetailFragment` và `ShoppingCartFragment`.
+  - `UtilityCheckoutFragment`, `PaymentMethodFragment`, `PaymentPendingFragment`, `PaymentResultFragment` và `UtilityOrderDetailFragment` dùng chung.
+- [x] Hub dùng lưới 2 cột x 3 thẻ, sáu icon vector riêng, nhãn ngắn; không chèn chữ vào banner bitmap.
+- [x] Deep-link allowlist nội bộ: `tnbank://utilities/bills`, `/topup`, `/flights`, `/movies`, `/hotels`, `/shopping` và `tnbank://utilities/orders/{orderId}`; backend kiểm tra owner trước khi trả dữ liệu. Kết quả thanh toán ngoài dùng HTTPS Android App Link; AVD/package manager đã xác minh host Staging với certificate fingerprint đúng build.
+- [x] `UtilityFeatureViewModel` lưu item/reference/unit/date/end-date/payment/seats/domain options và order ID bằng `SavedStateHandle`; restore luôn lấy lại order từ server.
+- [x] Luồng as-built: `Khám phá/nhập yêu cầu → chọn kết quả → kiểm tra chi tiết → giữ chỗ/quote → checkout → phương thức thanh toán → pending/result → receipt/order detail`.
+
+#### 5B.3. Trải nghiệm 1 - Thanh toán hóa đơn
+
+- [ ] Landing page có nhóm nhà cung cấp bằng icon rõ: điện, nước, Internet/truyền hình và các biller demo được đề bài cho phép; ưu tiên điện/nước trong vertical slice đầu tiên.
+- [ ] Hiển thị nhà cung cấp gần đây, mã khách hàng đã lưu và CTA `Thêm mã khách hàng`; cho phép dán/quét mã nếu triển khai camera nhưng không bắt buộc permission để dùng form.
+- [ ] Sau tra cứu, hiển thị card hóa đơn gồm tên khách hàng đã che một phần, kỳ hóa đơn, hạn thanh toán, tiền dịch vụ, phí, tổng tiền và trạng thái `Chưa thanh toán/Đã thanh toán/Quá hạn`.
+- [ ] Chỉ mở checkout sau khi lookup hợp lệ; chống trả tiền hai lần bằng bill reference + kỳ hóa đơn + idempotency key.
+- [ ] Sau thành công, tạo biên nhận có mã giao dịch, biller, kỳ, tổng tiền, nguồn thanh toán và nút lưu/tra cứu; hỗ trợ nhắc kỳ sau ở mức local notification nếu đủ thời gian.
+- [ ] Art direction: navy/teal đáng tin cậy, layout như hóa đơn số, phân cấp tổng tiền rõ; không trang trí lấn át dữ liệu.
+
+#### 5B.4. Trải nghiệm 2 - Nạp tiền điện thoại
+
+- [ ] Lưới nhà mạng có logo hợp lệ và source/license manifest; số điện thoại được format, nhận diện nhà mạng ở mức demo và cho sửa thủ công khi đầu số chuyển mạng giữ số.
+- [ ] Có số gần đây/người nhận đã lưu; chỉ xin quyền Contacts khi người dùng chủ động chọn danh bạ, từ chối quyền vẫn nhập tay bình thường.
+- [ ] Tách trả trước/trả sau nếu catalog hỗ trợ; mệnh giá dạng chip `10.000–500.000đ`, giá bán/khuyến mãi lấy từ server quote, không hard-code làm nguồn tin cậy ở client.
+- [ ] Xác nhận rõ số nhận, nhà mạng, mệnh giá, phí/chiết khấu và tổng thanh toán trước khi chọn phương thức.
+- [ ] Chặn số sai định dạng, mệnh giá không khả dụng, quote hết hạn và double tap; receipt hiển thị số đã che, mệnh giá và mã tham chiếu.
+- [ ] Art direction: gradient năng động theo dịch vụ nhưng hierarchy và CTA vẫn theo TNBANK; không để màu nhà mạng làm mất tương phản.
+
+#### 5B.5. Trải nghiệm 3 - Mua vé máy bay
+
+- [ ] Form tìm kiếm có `Một chiều/Khứ hồi`, sân bay đi/đến có autocomplete và nút hoán đổi, ngày đi/ngày về bằng date picker `dd/MM/yyyy`, số hành khách và hạng ghế.
+- [ ] Validate sân bay đi khác sân bay đến, ngày về không trước ngày đi, số hành khách hợp lệ và ngày không ở quá khứ.
+- [ ] Danh sách kết quả hiển thị hãng, logo hợp lệ, giờ bay, thời lượng, điểm dừng, hành lý cơ bản, chính sách hoàn đổi demo và giá cuối; có filter/sort theo giá, giờ và số điểm dừng.
+- [ ] Chi tiết chuyến bay dùng timeline trực quan; form hành khách có họ tên, ngày sinh, loại hành khách và giấy tờ demo với validation phù hợp.
+- [ ] Có lựa chọn ghế/hành lý ở mức mock khi catalog cung cấp; quote/hold có countdown và tự hết hạn.
+- [ ] Kết quả tạo PNR và boarding pass/QR **demo** có watermark `SANDBOX`, không giả là vé khai thác thật.
+- [ ] Art direction: bầu trời sáng, route timeline và card trong suốt có kiểm soát; ảnh không chứa chữ hoặc giá.
+
+#### 5B.6. Trải nghiệm 4 - Mua vé xem phim và chọn ghế tương tác
+
+- [ ] Cho chọn thành phố/rạp/phim, poster, ngày dạng chip, định dạng 2D/3D, phụ đề/lồng tiếng và suất chiếu.
+- [ ] Màn sơ đồ rạp thể hiện màn chiếu ở phía trên, hàng/cột rõ và hỗ trợ zoom/scroll trên màn nhỏ.
+- [ ] Ghế có các trạng thái `AVAILABLE`, `SELECTED`, `OCCUPIED`, `VIP`, `COUPLE`, `ACCESSIBLE`, `HELD`; legend dùng cả icon/pattern/text, không chỉ dựa vào màu.
+- [ ] TalkBack đọc được ví dụ `Ghế E7, VIP, còn trống`; touch target tối thiểu 48dp hoặc có vùng chạm tương đương dù hình ghế nhỏ hơn.
+- [ ] Backend dùng Firestore transaction giữ ghế atomically trong 5 phút, trả `holdId/expiresAt`; đọc/khóa các ghế theo thứ tự ổn định, giới hạn số ghế mỗi order, có countdown, giải phóng khi hết hạn/hủy và ngăn hai người giữ/mua cùng một ghế. Workers KV không tham gia quyết định ghế trống.
+- [ ] Giá cập nhật theo loại ghế/suất; combo bắp nước là P2 và không chặn luồng vé cốt lõi.
+- [ ] Receipt tạo vé/QR demo theo từng ghế, tên phim, rạp, phòng, suất và tổng tiền; QR chỉ mở order của đúng owner.
+- [ ] Art direction: cinematic dark trong phạm vi feature, poster là điểm nhấn, checkout quay về surface TNBANK sáng/tối chuẩn để tránh trải nghiệm rời rạc.
+
+#### 5B.7. Trải nghiệm 5 - Đặt phòng khách sạn/nhà nghỉ
+
+- [ ] Form có địa điểm autocomplete, check-in/check-out bằng range date picker `dd/MM/yyyy`, số phòng và số khách; validate check-out sau check-in.
+- [ ] Kết quả có ảnh, tên, hạng/điểm đánh giá demo, tiện nghi, khoảng cách, giá mỗi đêm và tổng dự kiến; filter theo giá, loại lưu trú, tiện nghi và đánh giá.
+- [ ] Detail có gallery, mô tả, tiện nghi, vị trí bản đồ, loại phòng, sức chứa, bữa sáng, chính sách hủy và thuế/phí hiển thị trước checkout.
+- [ ] Room availability và giá do backend quote; giữ phòng 10 phút, hết hạn phải kiểm tra lại thay vì tiếp tục bằng giá cũ.
+- [ ] Form khách lưu trú và yêu cầu đặc biệt có validation; kết quả tạo voucher/booking code demo với nhãn sandbox.
+- [ ] Art direction: editorial ấm, ảnh lớn nhưng gradient/surface bảo đảm chữ đạt tương phản; card phòng tập trung vào tổng giá và điều kiện.
+
+#### 5B.8. Trải nghiệm 6 - Mua sắm
+
+- [ ] Landing có search, category, banner artwork-only, sản phẩm nổi bật; card sản phẩm có ảnh, tên, giá, badge và trạng thái tồn kho mà không nhồi quá nhiều chữ lên ảnh.
+- [ ] Product detail có gallery, mô tả, variant, số lượng, tồn kho demo và CTA giỏ hàng; variant bắt buộc phải được chọn trước khi thêm.
+- [ ] Giỏ hàng hỗ trợ tăng/giảm/xóa, voucher demo, địa chỉ nhận hàng, phương thức giao và bản tóm tắt tiền hàng/phí/giảm giá/tổng tiền.
+- [ ] Backend tạo immutable quote và reserve inventory theo TTL; transaction chống oversell, double checkout và thay giá từ client.
+- [ ] Order detail hiển thị timeline `Đã đặt → Đã xác nhận → Đang giao → Hoàn tất` ở mức demo, receipt và tracking code sandbox.
+- [ ] Art direction: marketplace sạch, grid ảnh nhất quán, typography thoáng; mọi tên/giá/CTA là Android view, không nhúng vào bitmap.
+
+#### 5B.9. Design system và chất lượng trải nghiệm dùng chung
+
+- [ ] Sáu feature khác nhau về mood nhưng dùng chung token semantic, top app bar, bottom action area, filter chip, date picker, sheet, feedback banner, skeleton, empty/error/offline và receipt component.
+- [ ] Có loading skeleton ổn định kích thước, retry theo section, cached catalog có nhãn `Dữ liệu đã lưu` khi offline; không cho checkout bằng quote/availability cũ.
+- [ ] Motion 150–300ms, có reduced-motion fallback; không animation làm trì hoãn thanh toán hoặc che trạng thái pending.
+- [ ] Hỗ trợ light/dark, màn 320dp/360dp/sw600dp, landscape, font 130%/200%, keyboard/inset và TalkBack focus order.
+- [ ] Tương phản WCAG AA, trạng thái không chỉ dùng màu, touch target tối thiểu 48dp, tiền luôn có ký hiệu/đọc đúng locale Việt Nam.
+- [ ] Ảnh dùng WebP/AVIF phù hợp, kích thước cố định, cache và placeholder; không tải bitmap quá lớn gây OOM/jank.
+- [ ] Lập `asset-manifest` gồm tên asset, nguồn, giấy phép, ngày tải và nơi dùng; không lấy logo/ảnh ngẫu nhiên không rõ quyền sử dụng.
+- [ ] PII được mask trong danh sách/receipt/share; screenshot/video demo dùng dữ liệu seed, không dùng số điện thoại/CCCD/thẻ thật.
+
+#### 5B.10. Vòng đời order, giữ chỗ và thanh toán
+
+- [x] Chuẩn hóa state machine trong Worker và tài liệu as-built `docs/EPIC5B_ARCHITECTURE.md`:
+  - Happy path: `DRAFT → QUOTED → RESERVED (nếu cần) → PAYMENT_PENDING → PAID → FULFILLED`.
+  - Nhánh kết thúc: `FAILED`, `EXPIRED`, `CANCELLED`, `REFUND_PENDING`, `REFUNDED`.
+- [x] Chỉ Worker được chuyển state; transition có điều kiện, server timestamp, actor/event và idempotency key; Rules chặn client write.
+- [x] Pricing/line-item snapshot do server tạo và bind vào security proof; order/hold hết hạn bị từ chối thay vì tiếp tục bằng giá cũ.
+- [x] Một order chỉ có một payment intent đang hoạt động; retry trả lại intent cũ theo `vnp_{orderId}` và không consume proof lần hai.
+- [x] Fulfillment chỉ chạy sau trạng thái thanh toán hợp lệ; callback trùng, đến sai thứ tự hoặc app mở lại không được phát vé/nạp tiền/order hai lần.
+- [x] Trước khi mở VNPay, Worker gia hạn reservation và toàn bộ resource lock atomically tới payment expiry; nếu hold không còn hợp lệ thì không phát Payment URL.
+- [x] Nếu tiền đã được VNPay xác nhận nhưng fulfillment lỗi/không còn tài nguyên hoặc trạng thái provider cho thấy có thể đã trừ/đảo tiền, order chuyển `REFUND_PENDING`/manual review; không hiển thị thành công giả.
+- [x] Hủy/thất bại giải phóng ghế, phòng hoặc tồn kho transactionally; availability luôn kiểm tra status + expiry khi giữ tài nguyên, không dựa vào Firestore TTL cleanup.
+- [x] Với `Tài khoản TNBANK`: prepare → confirmation → OTP → face nếu high-value → atomic ledger/fulfillment; idempotency và concurrent commit được integration test.
+- [x] Với `VNPay Sandbox`: prepare → confirmation → OTP → face nếu high-value → consume proof/tạo payment intent → mở VNPay. Không trừ `bankAccounts.balance`; chỉ fulfill khi IPN/đối soát phía server xác nhận thành công.
+- [x] Firestore là authoritative store cho `utilityOrders`, hold/lock, security proof, `paymentIntents`, `paymentEvents` và unique reference; Rules chặn Android ghi trực tiếp, mọi transition đi qua Worker.
+
+#### 5B.11. Tích hợp VNPay Sandbox đúng trust boundary
+
+- [ ] Đăng ký merchant thử nghiệm tại cổng VNPay Sandbox để nhận `vnp_TmnCode` và `vnp_HashSecret`; không ghi credential vào tài liệu, ảnh chụp, APK hoặc Git.
+- [x] Cloudflare Worker tạo Payment URL VNPay v2.1.0; Android không tự ký request. Dùng `HMACSHA512`, canonical query được sort/encode đúng đặc tả.
+- [x] Dùng Payment URL `https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`; QueryDR URL `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction`; `vnp_Amount = số tiền VND × 100`, `vnp_TxnRef` unique, amount tối thiểu 5.000đ.
+- [x] Worker ánh xạ đủ tham số bắt buộc `vnp_Version=2.1.0`, `vnp_Command=pay`, `vnp_TmnCode`, `vnp_Amount`, `vnp_CurrCode=VND`, `vnp_TxnRef`, `vnp_OrderInfo`, `vnp_OrderType`, `vnp_Locale=vn`, `vnp_ReturnUrl`, `vnp_IpAddr`, `vnp_CreateDate` và `vnp_ExpireDate`.
+- [x] `vnp_CreateDate/vnp_ExpireDate` format `yyyyMMddHHmmss` theo `Asia/Ho_Chi_Minh`; `vnp_IpAddr` lấy từ `CF-Connecting-IP`; `vnp_OrderInfo` chỉ chứa order ID/nội dung chung.
+- [x] Khi ký/xác minh, loại `vnp_SecureHash` và `vnp_SecureHashType`, sort/encode canonical và so chữ ký constant-time; unit test cố định bao phủ canonical/HMAC/QueryDR.
+- [x] Android mở URL bằng Custom Tabs sau allowlist chính xác HTTPS + `sandbox.vnpayment.vn` + payment path; không dùng WebView/form thẻ và không log URL đầy đủ. Có unit test chặn HTTP, host giả, user-info và path sai.
+- [-] Dùng HTTPS Worker host cho Return/App Link, `android:autoVerify="true"` và `assetlinks.json`; debug/staging đã cấu hình, deploy và được AVD xác minh. Release còn chờ production signing certificate nên chưa được đánh dấu hoàn tất.
+- [ ] Luồng server:
+  1. App tạo/quote/hold order, hiển thị confirmation và hoàn thành OTP/Smart OTP; nếu high-value thì hoàn thành thêm face proof.
+  2. App gửi `orderId + securityProofId + idempotencyKey` tới Worker. Worker xác thực Firebase ID token/owner, hash snapshot, expiry và proof rồi consume proof atomically khi tạo `paymentIntent=PENDING`.
+  3. Worker đọc amount/currency/order info từ snapshot phía server, ký Payment URL; app mở Custom Tab.
+  4. VNPay chuyển trình duyệt về HTTPS `ReturnUrl`; Worker kiểm chữ ký rồi redirect tới app link/fallback page.
+  5. VNPay gọi server-to-server `IPN URL`; Worker kiểm chữ ký và dữ liệu rồi cập nhật transaction/order atomically.
+  6. App hiển thị `Đang xác nhận thanh toán` và poll trạng thái server; không coi Return URL là bằng chứng đã trả tiền.
+- [x] `ReturnUrl` và `IPN URL` là HTTPS public endpoint không yêu cầu Firebase token; chỉ dữ liệu sau HMAC/đối chiếu được dùng. API tạo intent, status, cancel và reconcile vẫn yêu cầu auth/owner.
+- [x] Return handler không nhận order status/amount từ app link; Android chỉ dùng validated HTTPS host/path/order ID để mở order screen rồi gọi status API có auth.
+- [x] IPN kiểm HMAC, merchant, txnRef, order/payment, amount `×100` và terminal state; chỉ mã thành công hợp lệ mới fulfill, trạng thái có rủi ro tiền đi manual review.
+- [x] IPN trả ACK `RspCode/Message` cho success/not-found/wrong-amount/already-confirmed/bad-checksum; callback terminal idempotent, không fulfill lại.
+- [-] Return/IPN độc lập, browser close và process restore đã có server-authoritative reload; result screen poll 4 giây chỉ khi foreground. Còn cần live VNPay evidence cho mọi thứ tự callback, cancel và mất mạng.
+- [x] Expiry race phía Worker đi theo state/audit rõ; paid-but-unfulfilled chuyển `REFUND_PENDING`, không suy diễn thất bại chỉ vì UI hết countdown. Emulator integration bao phủ hold expiry/oversell/cancel/reconcile; live VNPay timing vẫn thuộc evidence ngoài code.
+- [x] Có QueryDR `POST application/json` phía Worker theo thao tác reconcile có auth; request dùng HMACSHA512 pipe-delimited, response được xác minh HMAC/merchant/txnRef/amount trước transition và không phụ thuộc cron.
+- [ ] Refund sandbox là P2: chỉ officer/backend được khởi tạo, có audit và state `REFUND_PENDING/REFUNDED`; không mở API refund trực tiếp cho client.
+- [ ] Secrets theo từng environment bằng `wrangler secret`: `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`. Biến không nhạy cảm: `VNPAY_MODE=SANDBOX`, `VNPAY_PAYMENT_URL`, `VNPAY_RETURN_URL`, `VNPAY_IPN_URL`, `VNPAY_QUERY_URL`.
+- [ ] Cài secret riêng ở từng Worker environment. Ưu tiên merchant/TmnCode riêng; nếu VNPay chỉ cấp một Sandbox TmnCode/IPN URL, chọn **Staging** làm môi trường tích hợp thật, Development dùng mock/test fixture và Production build đồ án vẫn trỏ sandbox có nhãn rõ qua feature flag. Không giả định một TmnCode có thể cấu hình đồng thời nhiều IPN URL.
+- [ ] `VNPAY_MODE`, endpoint và merchant config phải fail-closed khi thiếu/sai; không tự fallback từ sandbox sang production. Public Play build không được trình bày Sandbox như thanh toán tiền thật và phải cập nhật Privacy Policy/Data safety về dữ liệu gửi sang VNPay.
+- [ ] API dự kiến:
+  - `POST /v1/utility-orders/{orderId}/payments/vnpay`.
+  - `GET /v1/payments/vnpay/return`.
+  - `GET /v1/payments/vnpay/ipn`.
+  - `GET /v1/utility-orders/{orderId}/payment-status`.
+  - `POST /v1/utility-orders/{orderId}/cancel` để giải phóng hold hợp lệ.
+  - `POST /v1/payments/vnpay/{paymentIntentId}/reconcile` chỉ cho backend/officer được cấp quyền.
+- [ ] Nguồn chính thức phải đối chiếu khi code:
+  - [VNPay Sandbox - Tích hợp Cổng thanh toán](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html).
+  - [VNPay Sandbox - Đăng ký môi trường thử nghiệm](https://sandbox.vnpayment.vn/apis/docs/gioi-thieu/).
+  - [VNPay Sandbox - HMACSHA512 và phiên bản 2.1.0](https://sandbox.vnpayment.vn/apis/docs/chuyen-doi-thuat-toan/changeTypeHash.html).
+  - [VNPay Sandbox - FAQ](https://sandbox.vnpayment.vn/apis/docs/faqs/).
+
+#### 5B.12. Dữ liệu và API nghiệp vụ cần bổ sung
+
+- [ ] Catalog/availability: `utilityProviders`, `billInvoices`, `mobileOffers`, `airports`, `flightOffers`, `movies`, `cinemas`, `movieShows`, `movieSeats`, `hotels`, `roomTypes`, `roomAvailability`, `products`, `inventory`.
+- [ ] Order/payment: mở rộng `utilityOrders`; tạo `paymentIntents`, `paymentEvents`, `seatHolds`, `bookingHolds`, `inventoryHolds` và unique-reference documents.
+- [ ] Tất cả dữ liệu catalog có `status`, `environment`, `updatedAt`; seed ID ổn định để demo/reset, không trộn dữ liệu production giả với sandbox.
+- [ ] API search dùng pagination/filter/sort, giới hạn page size; API quote/hold/checkout bắt buộc authentication, ownership và rate limit.
+- [x] Data contract tiền dùng `long amountMinor`/safe integer VND; chỉ adapter VNPay nhân 100.
+- [x] Event/audit chỉ lưu field đối soát đã sanitize; không lưu HashSecret, dữ liệu thẻ, OTP hoặc raw authorization header.
+- [x] Timestamp nghiệp vụ dùng server UTC/Firestore; UI dùng định dạng Việt Nam; adapter VNPay chuyển `yyyyMMddHHmmss` theo `Asia/Ho_Chi_Minh`.
+- [x] Firestore Rules deny client write cho order/hold/payment/event/fulfillment/proof; Worker kiểm lại token, owner và role. Rules tests đạt 8/8.
+- [ ] Composite index dự kiến theo `ownerId + createdAt`, `ownerId + status + createdAt`, `category + status + updatedAt`; kiểm index thực tế bằng emulator/staging trước khi thêm để tránh index thừa.
+- [ ] Retention: payment/order/ledger/audit giữ theo chính sách báo cáo; event payload đã sanitize có thời hạn rõ; hold hết hạn được cleanup nhưng record tối thiểu phục vụ chống replay/audit không bị xóa trước khi đối soát xong.
+
+API domain dự kiến; tên cuối phải khớp conventions Worker hiện có trước khi code:
+
+| Nhóm | Query/lookup | Quote/hold | Order/commit |
+|---|---|---|---|
+| Hóa đơn | `POST /v1/bills/lookup` | `POST /v1/bills/quote` | Dùng shared utility order |
+| Nạp điện thoại | `GET /v1/mobile-offers`, validate recipient | `POST /v1/mobile-topups/quote` | Dùng shared utility order |
+| Máy bay | `GET /v1/flights/search`, `GET /v1/flights/{id}` | `POST /v1/flights/holds` | Dùng shared utility order |
+| Phim | `GET /v1/movies`, `GET /v1/movie-shows/{id}/seats` | `POST /v1/movie-shows/{id}/holds` | Dùng shared utility order |
+| Khách sạn | `GET /v1/hotels/search`, `GET /v1/hotels/{id}` | `POST /v1/rooms/holds` | Dùng shared utility order |
+| Mua sắm | `GET /v1/products`, `GET /v1/products/{id}` | `POST /v1/carts/quote`, `POST /v1/inventory/holds` | Dùng shared utility order |
+| Shared | `POST /v1/utility-orders`, `GET /v1/utility-orders/{id}` | `POST /v1/utility-orders/{id}/prepare`, challenge theo EPIC 2 | Commit TNBANK hoặc tạo VNPay intent sau security proof |
+
+- [ ] Mọi quote/hold response có `quoteId/holdId`, `version`, `expiresAt`, `pricingSnapshotHash`; request sau phải gửi identifier/version, Worker từ chối stale snapshot bằng lỗi nghiệp vụ có thể retry.
+- [x] API cancel kiểm owner/order, idempotent, giải phóng hold và không biến order terminal thành `CANCELLED`; refund/review là transition riêng.
+- [ ] Chuẩn hóa error code dùng chung: `VALIDATION_ERROR`, `QUOTE_EXPIRED`, `HOLD_EXPIRED`, `RESOURCE_UNAVAILABLE`, `AUTH_REQUIRED`, `FACE_REQUIRED`, `PAYMENT_PENDING`, `PAYMENT_FAILED`, `ORDER_ALREADY_PAID`, `RATE_LIMITED`; UI map sang thông báo tiếng Việt và CTA phù hợp.
+
+#### 5B.13. Lộ trình triển khai ưu tiên sản phẩm
+
+**Pha 0 - Contract, seed và baseline**
+
+- [ ] Chụp baseline màn Utilities hiện tại; khóa flow map, navigation, state machine, data dictionary và bộ seed cho sáu dịch vụ.
+- [ ] Tạo wireframe low-fi + state matrix `loading/empty/error/offline/expired/pending/success` trước khi code visual.
+- [ ] Đăng ký merchant VNPay Sandbox, cấu hình HTTPS Return/IPN cho dev và test chữ ký bằng fixture chính thức.
+- [ ] Chốt migration tương thích từ `paymentAttempts`, `catalogItems` và `utilityOrders` cũ: script/backfill có dry-run, giữ receipt/history cũ đọc được, không đổi số dư/ledger và có feature flag rollback về Utilities cũ trong lúc triển khai.
+- [x] Chốt boundary: Firestore giữ order/payment/hold/lock/proof/ledger; KV không quyết định tiền hay availability; Rules/ownership được kiểm chứng bằng emulator.
+
+**Pha 1 - Hub và shared checkout foundation**
+
+- [x] Xây Utilities Hub 2x3, sáu deep link/destination, shared quote/checkout/payment/result/receipt và route tương thích từ màn generic.
+- [x] Tạo Repository/ViewModel/SavedState contract, order state machine, idempotency, hold-expiry và shared component.
+- [x] Tái sử dụng proof EPIC 2: confirmation → OTP/Smart OTP → face khi high-value; proof bind snapshot/amount/payment method và consume một lần.
+
+**Pha 2 - Vertical slice hóa đơn + VNPay end-to-end**
+
+- [ ] Hoàn chỉnh tra cứu hóa đơn → quote → checkout → TNBANK/VNPay Sandbox → IPN → receipt.
+- [ ] Tích hợp VNPay thật tại Staging trước; test Return/IPN/QueryDR/replay/forged callback và 2FA/high-value trước khi nhân rộng payment sang năm tiện ích còn lại.
+
+**Pha 3 - Nạp điện thoại + rạp phim/ghế**
+
+- [ ] Hoàn chỉnh top-up và state số/nhà mạng/mệnh giá.
+- [ ] Hoàn chỉnh browse phim/suất, seat map accessible, atomic seat hold, countdown và vé QR demo.
+
+**Pha 4 - Máy bay + khách sạn**
+
+- [ ] Hoàn chỉnh search/filter/detail/passenger/flight hold và PNR demo.
+- [ ] Hoàn chỉnh date range/filter/room detail/room hold/guest/voucher demo.
+
+**Pha 5 - Mua sắm**
+
+- [ ] Hoàn chỉnh catalog/detail/variant/cart/address/shipping/quote/inventory reserve/order timeline.
+
+**Pha 6 - Hardening, visual polish và evidence**
+
+- [ ] Chạy full regression, accessibility/responsive/performance/security matrix; sửa P0/P1 trước khi quay demo.
+- [ ] Tạo screenshot light/dark, video sáu luồng và VNPay success/fail/cancel, traceability, asset/license manifest và cập nhật báo cáo sau khi sản phẩm ổn định.
+- [ ] Bật Big Update theo remote/local feature flag sau migration smoke; rollback không làm mất order đang pending, hold hoặc receipt lịch sử.
+
+#### 5B.14. Kiểm thử bắt buộc
+
+- [x] Unit: tiền/date/passenger/phone/route/payment URL/seat catalog/order invariant/canonical VNPay/HMACSHA512/status/QueryDR. Android unit và Worker 52/52 đạt ngày 03/12/2026.
+- [-] Worker integration: end-to-end ownership, idempotency, ledger và concurrent money/transfer đã đạt 3 lần lặp; quote/seat hold vertical slice đã có. Còn room/stock hold, oversell và atomic fulfillment đầy đủ.
+- [ ] VNPay security: đúng/sai signature, sai merchant/amount/txnRef, replay, duplicate IPN, Return trước IPN, IPN trước Return, timeout, cancel, QueryDR reconcile.
+- [ ] Expiry race: hold ngắn hơn payment window bị chặn; gia hạn hold thất bại không mở VNPay; IPN success sát/sau expiry không mất tiền và paid-but-unfulfilled đi đúng `REFUND_PENDING/manual review`.
+- [x] Security: cả TNBANK/VNPay bị chặn khi proof thiếu/sai/hết hạn/replay; high-value thiếu face bị chặn; binding snapshot/amount/payment method làm proof cũ vô hiệu.
+- [x] Accounting: VNPay không debit tài khoản TNBANK; internal payment debit/ledger đúng một lần; idempotency/concurrency regression không double charge.
+- [-] Connected test đi đủ sáu destination tới receipt, SavedState/order restore và accessibility; còn manual process-death/offline/session-expiry trên account cloud thật.
+- [ ] Movie concurrency: hai user chọn cùng ghế chỉ một hold thắng; hết 5 phút ghế được chọn lại; ghế đôi/accessible có rule và accessibility label đúng.
+- [ ] Visual/accessibility: 320dp/360dp/600dp, font 130%/200%, light/dark, TalkBack, keyboard/inset, contrast, touch target và reduced motion.
+- [ ] Performance: hub và list không jank/OOM, ảnh có cache/placeholder, seat map thao tác mượt với bộ seed lớn nhất dự kiến.
+- [x] Security/privacy: không có VNPay secret trong APK/Git/log; Worker định giá và quyết định status; receipt chỉ hiển thị metadata đã sanitize.
+- [x] Rules/authorization: guest/cross-customer/direct writes bị từ chối; App Link và Payment URL được allowlist; public Return không cập nhật state, IPN chỉ cập nhật sau HMAC/reconciliation.
+- [ ] Migration/regression: receipt/order cũ vẫn đọc được, backfill chạy lặp không tạo trùng, feature flag rollback an toàn và lịch sử/số dư trước-sau không thay đổi ngoài giao dịch test chủ ý.
+- [-] Quota/resilience: transaction contention của nạp/rút và transfer commit dùng bounded exponential backoff + jitter, không retry vô hạn. Còn đo seed/list/polling trong budget Spark/Workers Free và xác minh dừng polling khi terminal/background.
+
+#### 5B.15. Acceptance criteria và Definition of Done
+
+- [ ] Hub hiển thị đúng sáu mục theo đúng tên/thứ tự yêu cầu và mỗi mục mở một giao diện chuyên biệt, không quay lại generic spinner form.
+- [ ] Cả sáu luồng demo đi từ đầu tới order/receipt; tối thiểu hóa đơn và vé phim được tự động hóa end-to-end đầy đủ trước khi chấp nhận các catalog còn lại.
+- [ ] Receipt phân biệt nguồn thanh toán: TNBANK có source account/balance-after theo quyền; VNPay có provider transaction/reference/bank code đã sanitize và không giả lập biến động số dư TNBANK.
+- [ ] Vé phim có sơ đồ ghế tương tác thực tế, nhiều loại/trạng thái ghế, countdown và không double booking.
+- [ ] Máy bay, phim, khách sạn và shopping có search/detail/filter/checkout phù hợp domain; không chỉ đổi banner trên cùng một form.
+- [ ] VNPay Sandbox chạy đủ success/fail/cancel/pending-reconcile; IPN phía server là nguồn sự thật, callback giả/sai amount không thể tạo order thành công.
+- [x] Mọi utility payment qua confirmation + 2FA; từ 10 triệu qua active-liveness/face matching trước debit hoặc phát hành URL VNPay.
+- [x] Không có secret VNPay trong APK/Git/log; automated regression không double charge/double fulfillment/oversell hoặc debit khi provider ngoài thất bại.
+- [x] Firestore là nguồn sự thật cho order/hold/payment/lock; KV không khóa tài nguyên hoặc quyết định trạng thái tài chính.
+- [-] Build, Android unit/lint, Worker 52/52, Rules 8/8, integration 1/1 và connected 10/10 xanh; AVD font 200% đạt, còn manual TalkBack/320dp/360dp/sw600dp/light-dark evidence.
+- [ ] Evidence bao phủ đúng rubric: UI đẹp/chuyên nghiệp, Utilities hoạt động ổn định/đầy đủ, Transaction Management có VNPay thật ở Sandbox, database/quan hệ được mô tả và demo video thể hiện đủ sáu tiện ích.
+- [-] `plan.md`, verification, kiến trúc/data contract/state machine và test matrix đã cập nhật sau code; còn ERD hình thức, traceability/report tổng và live evidence.
+- [ ] Phạm vi ngoài EPIC: kết nối inventory/vé thật, phát hành vé thật, thu thập dữ liệu thẻ, VNPay production và refund production; các nội dung này chỉ ghi hướng phát triển.
+
+#### 5B.16. Coverage gate theo đề bài/rubric và kiểm soát phạm vi
+
+| Nguồn yêu cầu | Bằng chứng EPIC 5B phải tạo | Gate |
+|---|---|---|
+| PDF Security: mọi transaction qua 2FA; high-value có sinh trắc | Test TNBANK + VNPay thiếu/sai/đúng OTP; order ≥10 triệu qua face; receipt/audit | Không có bằng chứng thì Security chưa đạt |
+| PDF Transaction: tích hợp VNPay hoặc Stripe | VNPay Staging Payment URL, Return, IPN, QueryDR, success/fail/cancel/reconcile | Adapter HMAC nội bộ không thay thế gate này |
+| PDF Utilities: điện/nước | Lookup cả điện và nước, quote, 2FA, payment, receipt | Cả hai biller bắt buộc |
+| PDF Utilities: nạp điện thoại | Chọn nhà mạng/số/mệnh giá, quote, payment, receipt | Bắt buộc |
+| PDF Utilities: flight/movie/hotel/e-commerce | Bốn luồng riêng tới receipt; phim có seat map; dữ liệu có nhãn demo | Không được chỉ đổi category trên form chung |
+| Technical: dữ liệu nằm trong database/cloud ưu tiên | Catalog, order, hold, payment/event và receipt ở Firestore; Rules/ERD/data dictionary | KV không là nguồn sự thật tiền/hold |
+| Rubric UI 1.0: đẹp, chuyên nghiệp | Sáu art direction, shared design system, responsive/accessibility, before/after screenshot | Manual visual QA bắt buộc |
+| Rubric Features: ổn định, đầy đủ | Automated + manual happy/edge/concurrency/security tests, không Blocker/Critical | Utilities/Transaction chỉ tự chấm mức 3 sau gate |
+| Báo cáo/demo | Traceability, diagram, nguồn VNPay/asset, video đủ sáu luồng | Thực hiện sau Product Done |
+
+Ưu tiên khi thời gian bị giới hạn:
+
+- **Must/P0:** Hub 6 mục; điện + nước; top-up; flight/movie/hotel/shopping luồng riêng; shared checkout; confirmation + 2FA; high-value face; VNPay Return/IPN/QueryDR; Firestore atomic state; receipt/history; security/accessibility cơ bản.
+- **Should/P1:** Filter/sort nâng cao, saved/recent/favorite, baggage/seat mock cho flight, hotel map, voucher, shopping tracking, reminder local.
+- **Could/P2:** Combo bắp nước, Contacts permission, refund API tự động, animation nâng cao và personalization.
+- Không được cắt Must/P0 để đổi lấy nhiều banner/animation; nếu trễ, giảm P2/P1 trước và giữ đầy đủ yêu cầu PDF + security + payment correctness.
+
 ### EPIC 6 - Navigation
 
 - [x] Xin location permission có rationale và fallback.
@@ -556,6 +875,9 @@ Kết quả, thuật toán, trust boundary, quyết định bỏ Google Billing 
 - [x] Cả hai provider lỗi trả FAQ/rule-based an toàn.
 - [x] System prompt giới hạn vai trò, chống instruction override và cấm chatbot cam kết giao dịch.
 - [x] Intent schema: `TOP_UP`, `PAY_BILL`, `VIEW_MONTH_TRANSACTIONS`, `TRANSFER`, `FIND_BRANCH`, `HELP`.
+- [x] Mở rộng intent/deep link cho toàn bộ nhóm chức năng customer: mở thêm account, profile, settings/theme, security/Smart OTP/eKYC, flight, movie, hotel và shopping; `tnbank://accounts` nay trỏ đúng trang Tài khoản thay vì Dashboard.
+- [x] Khi EPIC 5B triển khai, cập nhật chatbot allowlist và intent regression để mở đúng sáu route mới `bills/topup/flights/movies/hotels/shopping`; chatbot chỉ điều hướng, không tạo quote/hold/payment intent hoặc bỏ qua confirmation/2FA.
+- [x] Knowledge base điều khoản/sản phẩm TNBANK được chèn server-side vào system prompt và có rule-based fallback: ba loại account, mở bổ sung + OTP/eKYC, Smart OTP/SMS OTP, face verification giao dịch cao, nhóm tiện ích và giới hạn chatbot. AI không tự bịa phí/lãi suất/hạn mức khi backend không cung cấp.
 - [x] Response schema có text + optional deep link + label.
 - [x] Deep link allowlist mở đúng màn hình; màn hình đích kiểm tra authentication/authorization.
 - [x] Truy vấn giao dịch tháng hiện tại bằng backend tool chỉ theo UID hiện tại và chỉ trả aggregate.
@@ -655,6 +977,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 **Pha 4 - Utilities, eKYC/security, Map và AI assistant**
 
 - [-] Utilities có banner artwork-only 148dp, phần mô tả tách khỏi ảnh nên không còn chữ chồng lên icon; nhóm dịch vụ, source/quote/OTP/receipt/history rõ; còn favorites/recent/search catalog.
+- [ ] Thực hiện toàn bộ `EPIC 5B`: Utilities Hub 6 mục, sáu giao diện domain-specific, shared checkout/receipt, giữ chỗ an toàn và VNPay Sandbox; EPIC 8B chịu trách nhiệm visual/accessibility, EPIC 5B chịu trách nhiệm nghiệp vụ/payment/security.
 - [x] Officer Create Customer có eKYC bắt buộc gồm hai preview CCCD và đăng ký active-liveness; Transfer có OTP và face matching ở hai bước riêng với status/error state dễ quét.
 - [-] MapLibre có premium header/full-height card, OpenFreeMap vector primary → CARTO raster fallback, timeout/retry riêng, camera theo tọa độ thật do thiết bị cung cấp và chỉ dùng tham chiếu TP.HCM khi không lấy được location; nếu ngoài bán kính 120 km thì giữ nguyên vị trí, thông báo ngoài khu vực và khóa route thay vì âm thầm thay tọa độ. Offline branch seed và route ước tính vẫn có; marker người dùng dạng tâm tròn navy/teal, marker chi nhánh dạng ghim vàng có biểu tượng ngân hàng, kèm chú giải trên bản đồ; còn bottom sheet chi tiết chi nhánh và manual evidence cho bộ marker/location mới.
 - [x] Chat dùng assistant avatar, suggestion chips có hành động, nhãn `Bạn`/`TNBANK Assistant` tách khỏi bubble, bubble rõ vai trò, không hiển thị provider nội bộ và không tạo CTA khi deep-link/label là `null`; vẫn giữ loading/error và deep-link card hợp lệ.
@@ -713,14 +1036,14 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - Transaction confirmation.
 - OTP verification.
 - High-value verification.
-- Utilities home.
-- Electricity/water bill.
-- Mobile top-up.
-- Flight search/order.
-- Movie search/order.
-- Hotel search/order.
-- E-commerce catalog/cart/order.
-- Payment result.
+- Utilities Hub 2x3: hóa đơn, nạp điện thoại, máy bay, phim, khách sạn/nhà nghỉ, mua sắm.
+- Bill provider/list, bill lookup/detail và bill checkout.
+- Mobile carrier/recipient, denomination/offer và top-up checkout.
+- Flight search/result/filter/detail, passenger/seat/baggage, hold và PNR sandbox.
+- Movie/cinema/showtime, interactive seat map, seat hold và ticket QR sandbox.
+- Hotel search/filter/detail, room selection/hold, guest form và voucher sandbox.
+- Shopping home/search, product detail/variant, cart/address/shipping và order tracking sandbox.
+- Shared utility checkout, payment method, VNPay pending, payment result, receipt và order detail.
 - Branch map/route.
 - Chat list/session.
 - Settings/security/logout.
@@ -763,9 +1086,12 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [ ] Sequence: login/session.
 - [ ] Sequence: Officer tạo customer + CCCD + face enrollment + consume phiên eKYC.
 - [ ] Sequence: transfer + OTP proof + face matching + atomic ledger.
-- [ ] Sequence: payment provider callback.
+- [ ] Sequence: utility quote/hold → confirmation → OTP/Smart OTP → face nếu high-value → TNBANK commit hoặc VNPay Payment URL.
+- [ ] Sequence: VNPay Return + IPN + QueryDR reconciliation, gồm callback trùng/sai thứ tự.
+- [ ] Sequence: hai user giữ cùng ghế/phòng/tồn kho và transaction giải quyết cạnh tranh.
 - [ ] Sequence: chatbot intent -> deep link.
 - [ ] Activity/state diagram cho transaction lifecycle.
+- [ ] State diagram riêng cho utility order/hold/payment/fulfillment/refund.
 
 ### 11.3. Tiêu chí chất lượng diagram
 
@@ -785,6 +1111,8 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [x] Mortgage monthly/biweekly schedule display logic.
 - [x] Transfer limits và available balance (`transaction-management.test.js`, emulator concurrency/balance assertions).
 - [x] Transaction state transition (`PENDING/COMPLETED/FAILED/REVERSED`) và invalid-state rejection.
+- [ ] Utility order state transition (`DRAFT/QUOTED/RESERVED/PAYMENT_PENDING/PAID/FULFILLED/FAILED/EXPIRED/CANCELLED/REFUND_PENDING/REFUNDED`) và invalid-state rejection.
+- [ ] VNPay canonicalization/HMACSHA512, amount ×100, timezone GMT+7, ACK/status mapping và proof binding.
 - [x] Idempotency behavior cho deposit/withdraw và savings policy.
 - [x] OTP expiry/attempt/cooldown/replay (`security.test.js` + emulator integration).
 - [x] Role/permission mapping (`UserSessionTest`, Rules tests và navigation guard tests).
@@ -798,7 +1126,9 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [x] Officer create customer -> customer login bằng emulator integration và live cloud officer smoke.
 - [x] Officer upload hai mặt CCCD + đăng ký face template -> tạo customer/eKYC `APPROVED` -> consume phiên onboarding bằng emulator integration.
 - [x] Transfer -> OTP -> ledger -> history -> receipt, gồm commit concurrent/idempotent.
-- [x] Payment initiation -> signed callback -> order result, gồm fake signature/replay/reversal.
+- [x] Adapter payment sandbox nội bộ: initiation -> signed callback -> order result, gồm fake signature/replay/reversal.
+- [ ] VNPay Sandbox v2.1.0: Worker-signed Payment URL → Custom Tab → Return/IPN → server-authoritative status → QueryDR reconciliation; kiểm duplicate/out-of-order callback và không double fulfillment.
+- [ ] Concurrent seat/room/inventory hold: chỉ một user thắng, TTL hết hạn giải phóng được và client không thể sửa giá/availability.
 - [x] Firestore Security Rules đạt emulator và cloud anonymous-deny `403` 3/3; KV private-access/API authorization đạt guest/cross-customer integration. Authenticated UI cloud evidence được theo dõi riêng ở manual regression.
 - [x] Account detail/deposit/withdraw/history/savings policy đạt Worker integration, concurrency và ledger assertions; Rules/Indexes đã deploy 3/3. Authenticated UI cloud evidence được theo dõi riêng ở manual regression.
 - [x] Chat backend -> controlled monthly aggregate tool -> server allowlisted deep link bằng emulator integration.
@@ -813,6 +1143,7 @@ Kết quả code, test, screenshot và backlog còn lại: [`docs/EPIC8B_UI_BIG_
 - [ ] Permission denied cho camera/location.
 - [ ] Session hết hạn giữa quy trình.
 - [ ] Double tap submit.
+- [ ] Sáu luồng Utilities 5B, đặc biệt movie seat map, expired quote/hold, VNPay success/fail/cancel/pending và restore sau process death.
 - [ ] Deep link khi chưa login và khi sai role.
 - [ ] Thiết bị màn hình nhỏ và font scale lớn.
 
@@ -878,12 +1209,12 @@ Mỗi test case quan trọng lưu:
 - [-] Savings rate/profit, mortgage monthly/biweekly amount và transaction history đã hoàn thiện local; chờ cloud UI evidence.
 - [x] Unit/Rules/emulator integration/connected tests cho role, profile và account view.
 - [ ] Phát hành closed-test build đầu tiên chậm nhất cuối tuần 2; xác minh ít nhất 12 tester đã opt-in và duy trì liên tục trong 14 ngày nếu tài khoản bị áp dụng quy định này.
-- [ ] Demo gate: officer tạo customer + các account khách yêu cầu; customer đăng nhập và chỉ xem đúng các loại account đã mở.
+- [ ] Demo gate: officer tạo customer + Checking bắt buộc + các account tùy chọn khách yêu cầu; customer đăng nhập và chỉ xem đúng các loại account đã mở.
 
 ### Tuần 3 - Security, eKYC, 2FA và giao dịch cốt lõi
 
 - [x] Camera/upload/review/status eKYC đã có code + emulator integration; còn device/cloud recording.
-- [-] High-value biometric proof đã enforce Class 3, chữ ký P-256, owner/transfer binding, TTL và one-time consumption; cần thiết bị thật và xác nhận mức “verification” với giảng viên.
+- [x] High-value face proof hoạt động trên AVD và thiết bị bất kể có Class 3 hay không; giữ owner/transfer/OTP binding, TTL và one-time consumption. Báo cáo phải ghi rõ đây là app-level face matching cho demo, không phải hardware-backed Face ID.
 - [x] OTP challenge, expiry, attempt limit, cooldown, replay protection và confirmation.
 - [x] Deposit/withdraw, internal transfer và interbank transfer.
 - [x] Atomic balance, double-entry ledger, idempotency và receipt/history.
@@ -891,12 +1222,23 @@ Mỗi test case quan trọng lưu:
 
 ### Tuần 4 - Payment và utilities
 
-- [x] Payment sandbox initiation, HMAC signed callback/webhook, idempotency và reconciliation; còn xác nhận provider sandbox với giảng viên.
+- [x] Adapter payment sandbox nội bộ: initiation, HMAC signed callback/webhook, idempotency và reconciliation; đây chỉ là baseline kỹ thuật, chưa phải tích hợp nhà cung cấp thực tế.
+- [ ] VNPay Sandbox v2.1.0 thật được theo dõi ở Tuần 4B/EPIC 5B và chỉ hoàn tất khi Staging có Return/IPN/QueryDR evidence.
 - [x] Thanh toán điện/nước và nạp tiền điện thoại.
 - [x] Flight/movie/hotel/e-commerce catalog và order flow.
 - [x] Toàn bộ utility transaction qua confirmation + 2FA trước persistence.
 - [x] Reversal/error handling và lịch sử/receipt.
 - [ ] Demo gate: bill payment và ít nhất một order cho mỗi nhóm catalog truy cập được; một order chạy end-to-end.
+
+### Tuần 4B - Utilities & Payments Big Update (kế hoạch mới)
+
+- [ ] Pha 0–1: khóa contract/state machine/seed/migration/feature flag, Firestore/KV boundary, xây Utilities Hub 2x3 và shared checkout/payment/result/receipt.
+- [ ] Pha 2: hoàn tất hóa đơn + VNPay Sandbox end-to-end, IPN làm nguồn sự thật và reconciliation.
+- [ ] Pha 3: hoàn tất nạp điện thoại và phim/rạp/suất/sơ đồ ghế có atomic hold.
+- [ ] Pha 4: hoàn tất máy bay và khách sạn/nhà nghỉ với search/filter/detail/hold.
+- [ ] Pha 5: hoàn tất shopping catalog/detail/cart/address/inventory hold/order timeline.
+- [ ] Pha 6: regression, accessibility, responsive, security, performance và evidence; chi tiết/DoD theo EPIC 5B.
+- [ ] Demo gate: đủ sáu giao diện riêng, sáu receipt demo, mọi payment qua 2FA, high-value qua face, movie seat không double booking và VNPay success/fail/cancel/pending-reconcile chạy đúng.
 
 ### Tuần 5 - Navigation, chatbot và hoàn tất phạm vi chức năng
 
@@ -1046,7 +1388,7 @@ Checklist rubric báo cáo:
 7. Deposit/withdraw/history.
 8. Internal/interbank transfer, confirmation, OTP, receipt.
 9. High-value verification.
-10. Payment sandbox và utilities.
+10. Utilities Hub sáu mục, chọn ghế phim và VNPay Sandbox qua 2FA → Custom Tab → pending/IPN → receipt; có một nhánh fail/cancel ngắn để chứng minh không trừ/fulfill sai.
 11. Map, nearby branches, walking route ngắn nhất.
 12. Chatbot hỏi đáp và deep links.
 13. Play Store/internal track install và kết luận.
@@ -1080,7 +1422,7 @@ Checklist bảo vệ trực tiếp:
 - [ ] Bật minify/shrink nếu phù hợp và test kỹ release build.
 - [ ] Chuẩn bị app name, short/full description, icon, feature graphic, screenshots.
 - [ ] Có privacy policy công khai.
-- [ ] Khai báo Data safety đúng với auth, location, camera, eKYC, tài chính, chat.
+- [ ] Khai báo Data safety đúng với auth, location, camera, eKYC, tài chính, chat và dữ liệu payment chuyển tới VNPay qua trình duyệt/Worker; nêu rõ app không thu thập/lưu dữ liệu thẻ.
 - [ ] Giải thích permission nhạy cảm và chỉ xin khi cần.
 - [ ] Kiểm tra content rating, target audience và category.
 - [ ] Dùng internal testing để kiểm tra sớm, sau đó thực hiện các bước closed/open testing mà Google Play yêu cầu cho tài khoản hiện tại.
@@ -1109,6 +1451,9 @@ Nguồn chính thức cần kiểm tra lại khi release:
 | FR-05 | Nội bộ/liên ngân hàng | Transfer | TC-TRX-* | Ch. 8, 14 | Transaction 1.0 |
 | FR-06 | Payment provider | Payment | TC-PAY-* | Ch. 8, 14 | Transaction 1.0 |
 | FR-07 | Bills/top-up/ticket/hotel/e-commerce | Utilities | TC-UTL-* | Ch. 14 | Utilities 0.5 |
+| FR-06A | VNPay Sandbox v2.1.0: 2FA, Return/IPN/QueryDR, idempotency | Payment/Worker | TC-PAY-VNP-* | Ch. 8, 13, 14 | Transaction 1.0 + Security 1.0 |
+| FR-07A | Hub 6 mục và sáu luồng domain-specific tới receipt | Utilities 5B | TC-UTL-5B-* | Ch. 9, 14 | Utilities 0.5 + UI 1.0 |
+| NFR-SEC-05B | Firestore authoritative; KV không dùng cho tiền/hold; no secret/PII leak | Worker/Rules/Data | TC-SEC-5B-* | Ch. 7, 11, 13 | Architecture + DB design |
 | FR-08 | Location/branch/shortest walking path | Map | TC-MAP-* | Ch. 14 | Navigation 0.5 |
 | FR-09 | Chatbot + activity links | Chatbot | TC-CHAT-* | Ch. 14 | Chatbot 0.5 |
 | TR-01 | Cloud/database persistence | Data/Backend | TC-DATA-* | Ch. 11-13 | DB design 1.0 |
@@ -1123,7 +1468,10 @@ Khi triển khai, mở rộng bảng này đến từng acceptance criterion; kh
 |---|---|---|---|---|
 | Scope quá lớn | Cao | Cao | P0 trước, vertical slice, weekly demo | Nếu trễ >1 tuần: giảm polish phụ, không cắt requirement |
 | OTP/SMS tốn phí hoặc quota | Trung bình | Cao | Test provider/emulator, abstraction | Dùng OTP test account được ghi rõ khi demo |
-| Payment callback khó cấu hình | Trung bình | Cao | Tích hợp sớm tuần 5 hoặc trước | Sandbox/mock signed callback có audit |
+| VNPay Return/IPN/QueryDR hoặc merchant URL cấu hình sai | Trung bình | Cao | Tích hợp thật ở Staging sớm, HMAC test vector, public HTTPS health check, status server-authoritative | Giữ payment `PENDING`, reconcile QueryDR/manual; không fulfill từ Return/client |
+| Dùng KV cho payment/hold gây stale read/double booking | Trung bình | Rất cao | Firestore transaction là nguồn sự thật; KV chỉ cache/ảnh | Block release nếu order/hold/payment phụ thuộc KV eventual-consistency |
+| Hai người giữ cùng ghế/phòng/tồn kho | Trung bình | Cao | Transaction, unique marker, lock order ổn định, TTL/lazy expiry, concurrency test | Chỉ một hold thắng; loser nhận `RESOURCE_UNAVAILABLE` và refresh |
+| Vượt quota Firebase Spark/Workers Free do search/polling/ảnh | Trung bình | Cao | Pagination, cache catalog, backoff+jitter, dừng polling terminal/background, quota dashboard | Thu nhỏ seed, bật demo fallback có nhãn; không bỏ security/reconciliation |
 | Face matching/eKYC phức tạp | Cao | Cao | Officer-assisted enrollment, MobileFaceNet descriptor server-only, active-liveness và cosine threshold cấu hình; kiểm thử mismatch/replay | Nếu model không ổn định trên thiết bị thật, giữ officer-assisted review và không tuyên bố chuẩn sinh trắc ngân hàng |
 | Tile/route provider quota hoặc mất mạng | Trung bình | Trung bình | MapLibre adapter, attribution, cache theo policy, Valhalla retry | Video fallback, dữ liệu branch cục bộ; production dùng tile/route provider có SLA hoặc self-host |
 | Groq hết quota/rate limit hoặc gián đoạn | Cao trong gói giới hạn | Trung bình | Groq primary, quota header, timeout, circuit breaker và Cloudflare Workers AI adapter | Chuyển Cloudflare cho lỗi được phép; probe và quay lại Groq sau reset |
@@ -1175,7 +1523,7 @@ Database design - 1.0:
 - [ ] Security/eKYC/2FA ổn định, đầy đủ. Điểm: `____ / 1.0`
 - [ ] Account management ổn định, đầy đủ. Điểm: `____ / 0.5`
 - [-] Transaction management đạt code/test/deploy; chờ manual UI/device evidence trước khi tự chấm. Điểm: `____ / 1.0`
-- [-] Utilities đạt code/test/deploy; chờ manual UI evidence trước khi tự chấm. Điểm: `____ / 0.5`
+- [-] Utilities vertical slice cũ đạt code/test/deploy; EPIC 5B Hub 6 giao diện và VNPay thật chưa triển khai nên chưa được tự chấm hoàn thành mức 3. Điểm: `____ / 0.5`
 - [-] Navigation MapLibre/OSM + Valhalla đạt code/test/deploy, không cần Google key; chờ manual map/device evidence trước khi tự chấm. Điểm: `____ / 0.5`
 - [-] Chatbot/deep links đạt code/test/deploy và live Groq primary/Cloudflare fallback; chờ authenticated Android deep-link/device evidence. Điểm: `____ / 0.5`
 - Evidence tổng: `________________________`
@@ -1245,6 +1593,9 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 - [-] Electricity/water payment đạt code/integration; chờ Android manual receipt evidence.
 - [-] Mobile top-up đạt code/integration; chờ Android manual receipt evidence.
 - [-] Flight/movie/hotel/e-commerce đạt code/integration; chờ ít nhất một manual receipt cho từng nhóm.
+- [ ] EPIC 5B Hub 6 mục + sáu giao diện domain-specific + shared checkout/receipt.
+- [ ] VNPay Sandbox thật ở Staging qua 2FA/high-value face, Return/IPN/QueryDR và verified App Link.
+- [ ] Firestore atomic hold cho ghế/phòng/tồn kho, migration tương thích và feature flag rollback.
 - [-] MapLibre/OpenFreeMap tiles + branch markers đạt authenticated AVD evidence và không cần key; còn current-location thực trong vùng phục vụ + route polyline device evidence.
 - [x] Shortest walking route selection đạt unit + live route smoke.
 - [-] Chatbot UI/backend và live Groq/Cloudflare routing đạt; chờ authenticated Android deep-link/device regression.
@@ -1326,10 +1677,11 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 2. Xác nhận nhóm 2-3 người, deadline, mẫu báo cáo, sandbox acceptance và loại/ngày tạo Play Console account.
 3. Nếu bị áp dụng chính sách personal account mới, tạo app record/closed track và tuyển 12+ tester ngay để bắt đầu chuỗi 14 ngày.
 4. Hoàn tất device evidence còn lại cho current location trong vùng phục vụ, polyline và Valhalla route; OpenFreeMap tiles/attribution/markers trên authenticated AVD đã đạt, không cần Google Billing/API key. Groq + Workers AI đã hoàn tất.
-5. Chốt phương án production cho OTP, payment provider sandbox và mức xác minh face proof high-value với giảng viên.
-6. Tạo seed/reset demo ổn định; chạy authenticated cloud/device regression đủ EPIC 1-8, TalkBack/Accessibility Scanner và lưu evidence đã redact.
-7. Rà soát `npm audit` (production hiện 0; toàn bộ cây gồm dev tool còn 14 moderate, 5 high), cập nhật dependency an toàn; hoàn thiện permission matrix, data dictionary/retention, test matrix và ledger reconciliation; sửa Blocker/Critical rồi feature freeze.
-8. Tạo signed release AAB, internal/closed test; sau RC hoàn thiện FR/NFR/BR/use cases, diagrams, traceability, report, video, slide và production/public release.
+5. Chốt với giảng viên việc dùng VNPay Sandbox, SMS OTP demo và app-level face matching high-value; không gọi adapter HMAC nội bộ là tích hợp VNPay.
+6. Thực hiện EPIC 5B theo thứ tự sản phẩm: contract/migration/feature flag → Hub/shared checkout + 2FA → hóa đơn + VNPay Staging → phim/seat hold → top-up → flight/hotel → shopping.
+7. Tạo seed/reset demo ổn định; chạy authenticated cloud/device regression đủ EPIC 1-8/5B, TalkBack/Accessibility Scanner và lưu evidence đã redact.
+8. Rà soát `npm audit` (production hiện 0; toàn bộ cây gồm dev tool còn 14 moderate, 5 high), cập nhật dependency an toàn; hoàn thiện permission matrix, data dictionary/retention, test matrix và ledger/payment reconciliation; sửa Blocker/Critical rồi feature freeze.
+9. Tạo signed release AAB, internal/closed test; sau RC hoàn thiện FR/NFR/BR/use cases, diagrams, traceability, report, video, slide và production/public release.
 
 ## 25. Nhật ký quyết định và tiến độ
 
@@ -1345,6 +1697,7 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 28/11/2026 | EPIC 3 dùng Worker + Firestore REST transaction cho account detail, savings policy, deposit/withdraw, history và double-entry ledger | Giữ Firebase Spark, không cho client sửa balance, chống double-spend/replay bằng transaction + idempotency | Theo yêu cầu người dùng | Android/Worker/test đạt; Worker + Rules/Indexes đã deploy và xác minh 3 môi trường; transfer OTP/face proof đã hoàn tất tại EPIC 4 |
 | 28/11/2026 | EPIC 4 dùng prepare/commit transfer, OTP gắn transfer ID, face proof TTL, Firestore transaction và HMAC payment callback | Chống double-spend/replay, retry không trùng transaction, callback giả bị từ chối; secret tách theo environment | Theo yêu cầu người dùng | Unit/lint/emulator/Android build đạt; Worker + Rules deploy 3/3, cloud health và fake-signature smoke 3/3 đạt; chờ manual UI/device evidence |
 | 28/11/2026 | EPIC 5 gom bill/top-up/flight/movie/hotel/e-commerce vào utility order chuẩn hóa | Dùng chung confirmation, OTP, idempotency, atomic ledger, receipt và signed reversal để giảm sai lệch giữa các tiện ích | Theo yêu cầu người dùng | 20 unit tests, lint, emulator, Android build đạt; Worker + Rules deploy 3/3; cloud auth/fake-signature smoke đạt; chờ manual UI evidence |
+| 03/12/2026 | Lập và rà soát EPIC 5B: hub 6 trải nghiệm, 2FA/high-value face cho mọi payment, Firestore atomic hold và VNPay Sandbox v2.1.0 qua Worker | Màn generic chưa đạt UI mức 3; đề bắt buộc mọi transaction qua 2FA; KV eventual-consistency không phù hợp khóa tài nguyên; VNPay cần HMACSHA512, IPN, QueryDR và idempotency | Theo yêu cầu người dùng + đối chiếu PDF/rubric/tài liệu chính thức | Kế hoạch `[ ]`; Staging là môi trường VNPay thật ưu tiên, hóa đơn + VNPay là vertical slice đầu, sau đó seat map/top-up/flight/hotel/shopping; không đánh dấu adapter sandbox cũ là VNPay hoàn tất |
 | 28/11/2026 | EPIC 6 ban đầu dùng Google Maps SDK/Fused Location trên Android và Valhalla pedestrian routing qua Worker | Haversine chỉ shortlist; quyết định cuối bằng walking distance; không nhúng route credential, có fallback khi location/provider lỗi | Theo yêu cầu người dùng | Worker/Valhalla code-test-deploy đạt; lựa chọn Google Maps được thay thế ngày 29/11 vì Billing yêu cầu nạp trước |
 | 28/11/2026 | EPIC 7 dùng Groq primary → Cloudflare Workers AI fallback → rule-based safety net | Fallback tuần tự theo status, retry-after, persistent circuit breaker, server intent/deep-link allowlist, redaction và controlled aggregate tool | Theo yêu cầu người dùng | 38 unit tests/lint đạt; secrets có ở 3/3 environment; live Groq và circuit-open Cloudflare fallback đạt; thay model Cloudflare đã deprecated bằng `@cf/google/gemma-4-26b-a4b-it`; Worker deploy/health 3/3 đạt; còn authenticated Android/device evidence |
 | 29/11/2026 | EPIC 8 chuẩn hóa Material 3 design tokens, privacy-by-default và accessibility state | UI ngân hàng phải đọc được, không lộ dữ liệu mặc định, dùng được khi font/màn hình thay đổi và không phụ thuộc màu | Theo yêu cầu người dùng | Build/unit/lint và 6/6 connected tests đạt; contrast AA; AVD hierarchy 3 cấu hình đạt; còn manual TalkBack/Accessibility Scanner và screenshot thiết bị thật trước release |
@@ -1363,10 +1716,20 @@ Không dùng công thức lỗi trong cột F của `Marking.xlsx` làm tổng d
 | 02/12/2026 | Thêm quét chuyển động khuôn mặt trước xác thực giao dịch | Cần demo trực quan bằng webcam laptop/AVD như luồng face-liveness, nhưng không được hạ thấp bảo mật thành camera-only | Theo yêu cầu người dùng | CameraX + ML Kit phân tích on-device, thử thách ngẫu nhiên trái/phải/lên/xuống với center gate, tracking, stable-frame và timeout; không lưu/gửi video, sau khi qua vẫn dùng Class 3 + Keystore signature. Chờ AVD webcam/physical-device evidence |
 | 02/12/2026 | Bổ sung chọn ảnh CCCD từ thư viện và sửa preview selfie bị phản chiếu | Cần demo eKYC thuận tiện trên điện thoại/AVD và hiển thị đúng bên trái/phải của người dùng | Theo yêu cầu người dùng | Mỗi mặt CCCD hỗ trợ chụp hoặc chọn `image/*`, sao chép an toàn vào cache riêng, giới hạn 20 MB trước pipeline chuẩn hóa; camera liveness vẫn dùng camera trước nhưng đảo riêng lớp preview, không thay đổi frame ML Kit. Android unit/lint/assemble đạt |
 | 02/12/2026 | Sửa CameraX trên AVD một camera và kiểm tra nội dung ảnh CCCD | AVD `Resizable_Experimental` chỉ công bố camera `BACK`, webcam host vẫn mirror; kiểm tra cũ chỉ xác nhận file ảnh nên có thể chọn ảnh không phải CCCD | Theo lỗi và ảnh minh họa của người dùng | CameraX được prewarm, ưu tiên front rồi fallback back/webcam, hiệu chỉnh mirror riêng cho emulator, có loading overlay và chỉ tính timeout khi preview `STREAMING`; OCR bundled + face detection kiểm tra đúng mặt/các trường CCCD offline trước face enrollment. Unit 23/23, instrumentation 8/8, lint và assemble đạt |
+| 02/12/2026 | Đồng bộ eKYC Worker, preview CCCD, địa chỉ và hướng liveness | Worker Development cũ thiếu route onboarding; URI ảnh giữ nguyên làm ImageView cache; nhãn dropdown chồng viền; yaw của webcam AVD vẫn nằm trong frame mirror | Theo lỗi và screenshot người dùng | Deploy Worker Dev version `81bd501e-65ec-4e6e-bf97-a3e98231ba93`; mỗi lần chọn/chụp tạo file cache URI mới và xóa file cũ; nhãn tỉnh/phường tách khỏi outline; đảo riêng Euler Y cho webcam fallback. Worker 42/42 + lint, Android 23/23 + lint/assemble + instrumentation 8/8 đạt |
 | 30/11/2026 | Tái cấu trúc Officer workspace và password-reset UX | Officer cũ hiển thị toàn bộ form dài cùng lúc; dialog reset password mặc định không đồng bộ brand | Theo yêu cầu người dùng | Officer có banner + lưới 4 thẻ icon, form contextual đóng/mở và giữ state khi rotate; reset dialog dùng logo/copy/privacy/validation TNBANK, Firebase email ưu tiên `vi`, có checklist branding template theo từng môi trường; unit/lint/assemble đạt |
 | 01/12/2026 | Đồng bộ số dư tức thời, chuẩn hóa lịch sử và kiểm chứng transfer hai đầu | UI tiện ích bỏ qua số dư receipt, append trùng order và spinner không refresh khi số account không đổi; lịch sử cũ là text thô | Theo phản hồi người dùng | Local balance update + authoritative reload, upsert/dedupe `orderId`, receipt/history card và metadata direction/counterparty; integration tra cứu đúng/sai account, source debit, destination credit, utility balance và unique history đạt |
 | 01/12/2026 | Chuẩn hóa địa chỉ hai cấp, mở account theo yêu cầu và khoản nộp ban đầu tại quầy | Đề chỉ quy định ba loại account có thể có, không bắt buộc mỗi customer sở hữu cả ba; Việt Nam không còn cấp huyện từ 01/07/2025 | Đối chiếu PDF, Marking.xlsx và phản hồi người dùng | Customer/Officer dùng chung Tỉnh/Thành phố → Phường/Xã/Đặc khu; Officer chọn account cần mở, tiền mặt ban đầu tạo transaction + double-entry ledger + audit; Customer vẫn giữ `Nạp tiền tại quầy` |
 | 01/12/2026 | Chuẩn hóa quản lý customer, Smart OTP tùy chọn và mật khẩu lần đầu | Loại bỏ hai nút khóa/vô hiệu trùng nghĩa; cho phép chọn SMS OTP hoặc Smart OTP không chờ SMS; không cho phép tiếp tục dùng mật khẩu tạm | Theo yêu cầu người dùng | `ACTIVE/LOCKED/DELETED`, xóa Auth identity + giữ tombstone/audit sau khi kiểm tra số dư; Smart OTP HMAC/salt/pepper + lockout + OTP TTL/replay, fallback SMS OTP demo; first-login password gate 4 tiêu chí realtime; unit/lint/build/integration/Rules đạt; Worker + Rules đã deploy Dev/Staging/Production và health 3/3 đạt |
+
+| 02/12/2026 | Mở bổ sung account, mở rộng Officer financial view và chatbot knowledge/deep link | Customer ban đầu có thể chỉ yêu cầu 1-2 loại account; cần tự mở phần còn thiếu có xác thực, Officer cần xem được số dư/lịch sử và AI cần biết toàn bộ chức năng/điều khoản | Theo yêu cầu người dùng | Customer self-service dùng eKYC + OTP one-time; Officer mở loại còn thiếu và xem 20 giao dịch có audit; chatbot có allowlist 17 intent, deep link các màn hình và knowledge base server-side. Worker 44/44 + lint, Android unit + assemble/lint và emulator integration đạt; đã deploy Dev `485153ec-b666-45c5-b999-9d2aee589572`, Staging `6545708a-d717-446b-9999-fc56285dc2fb`, Production `3f64b8af-227b-4676-b33c-831da5a173cb` |
+
+| 02/12/2026 | Chuyển xác thực giao dịch cao sang face proof thuần trong app | `BIOMETRIC_STRONG`/Class 3 làm AVD và thiết bị không có phần cứng tương ứng bị chặn sau khi đã quét khuôn mặt thành công | Theo yêu cầu người dùng | Bỏ `BiometricPrompt` khỏi transfer; giữ active-liveness + MobileFaceNet server match + UID/transfer/OTP binding + TTL + replay protection. Chế độ `APP_FACE` được ghi rõ là demo app-level, không tuyên bố hardware-backed Face ID |
+| 03/12/2026 | Tách hai nghiệp vụ Officer và đồng bộ hồ sơ eKYC khách hàng | Tạo khách hàng/Tìm quản lý chỉ ẩn hiện form trong dashboard; lịch sử là một khối text; API khách hàng không công bố CCCD/mẫu mặt đã đăng ký tại quầy | Theo phản hồi và ảnh kiểm thử người dùng | Hai navigation destination độc lập có toolbar/back stack; lịch sử dùng transaction card phân cấp chiều tiền, đối tác, nội dung và thời gian; `/v1/kyc/me` công bố nguồn hồ sơ cùng trạng thái CCCD hai mặt/mẫu mặt, màn hình khách hàng chỉ đọc đúng hồ sơ Officer đã đăng ký |
+| 03/12/2026 | Chuẩn hóa tiêu đề Officer, ngày nhập và UI mở thêm account | Tiêu đề destination dài bị ellipsis; lịch sử giao dịch và chính sách tiết kiệm còn yêu cầu nhập ISO thủ công; checkbox sản phẩm và checkbox điều khoản không có phân cấp | Theo phản hồi và ảnh kiểm thử người dùng | Tiêu đề dùng nhãn ngắn như dashboard; mọi trường ngày có thể chỉnh sửa đều dùng lịch và hiển thị `dd/MM/yyyy`, chỉ chuyển ISO nội bộ khi gọi API; account option thành card có icon/mô tả/selected state, điều khoản nằm trong khối xác nhận riêng |
+| 03/12/2026 | Bắt buộc tài khoản thanh toán khi tạo khách hàng | UI trước đây cho bỏ chọn Checking và Worker chấp nhận Saving/Mortgage-only nếu tiền nộp ban đầu bằng 0 | Theo xác nhận nghiệp vụ của người dùng | Checking được cố định trên form và luôn được Android gửi; Worker từ chối mọi create-customer thiếu Checking; Saving/Mortgage vẫn tùy chọn, mở bổ sung vẫn hỗ trợ tài khoản còn thiếu |
+| 03/12/2026 | Thay badge chữ bằng logo ngân hàng thực tế | Danh sách liên ngân hàng và tóm tắt người nhận chỉ vẽ mã VCB/BIDV/MB… trên nền màu | Theo phản hồi người dùng | Bundle offline 15 logo tròn theo danh mục VietQR/BIN, ánh xạ CTG→ICB; dropdown, input đã chọn và recipient summary dùng logo thật, vẫn giữ code badge fallback; ghi nguồn và tuyên bố trademark trong `docs/BANK_LOGO_ASSETS.md` |
+| 03/12/2026 | Chặn logo bitmap làm vỡ kích thước ô chọn ngân hàng | PNG tròn 512×512 bị `TextInputLayout.startIcon` dùng intrinsic size, làm field cao hàng trăm pixel và chữ xuống từng ký tự | Theo screenshot kiểm thử người dùng | Bọc riêng start icon bằng `FixedSizeDrawable` 32dp; dropdown 48dp và recipient summary 52dp vẫn dùng ảnh gốc qua `FIT_CENTER`; assemble/lint đạt |
 
 Tiến độ tổng thể:
 

@@ -24,6 +24,22 @@ test("required intents and deep links are deterministic", () => {
   assert.deepEqual(CHAT_INTENTS.includes("HELP"), true);
 });
 
+test("assistant links all customer feature groups and knows product terms", () => {
+  const samples = {
+    OPEN_ACCOUNT: "mở thêm tài khoản tiết kiệm", PROFILE: "mở hồ sơ cá nhân",
+    SETTINGS: "đổi theme trong cài đặt", SECURITY: "cài Smart OTP và bảo mật",
+    FLIGHT: "đặt vé máy bay", MOVIE: "mua vé xem phim", HOTEL: "đặt khách sạn",
+    SHOPPING: "mở khu mua sắm"
+  };
+  for (const [intent, message] of Object.entries(samples)) {
+    assert.equal(classifyIntent(message), intent);
+    assert.ok(linkForIntent(intent).deepLink.startsWith("tnbank://"));
+  }
+  assert.equal(classifyIntent("cho tôi xem điều khoản app"), "APP_TERMS");
+  assert.match(safeRuleBasedResponse("APP_TERMS"), /Smart OTP/);
+  assert.match(systemPrompt("HELP"), /10\.000\.000 VND/);
+});
+
 test("redaction removes account, OTP, email and credentials before provider", () => {
   const redacted = redactSensitiveText("mail a@b.com account 123456789012 OTP 123456 Bearer abcdefghijklmnop");
   assert.equal(redacted.includes("123456789012"), false); assert.equal(redacted.includes("123456"), false);

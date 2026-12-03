@@ -29,7 +29,7 @@
         android:id="@+id/customerDashboardFragment"
         android:name="com.tnbank.mobile.ui.customer.CustomerDashboardFragment"
         android:label="@string/customer_dashboard_title">
-        <deepLink app:uri="tnbank://accounts" />
+        <deepLink app:uri="tnbank://home" />
         <action
             android:id="@+id/action_customerDashboardFragment_to_customerProfileFragment"
             app:destination="@id/customerProfileFragment" />
@@ -57,6 +57,7 @@
         android:id="@+id/customerProfileFragment"
         android:name="com.tnbank.mobile.ui.customer.CustomerProfileFragment"
         android:label="@string/profile_title">
+        <deepLink app:uri="tnbank://profile" />
         <action
             android:id="@+id/action_customerProfileFragment_to_customerSettingsFragment"
             app:destination="@id/customerSettingsFragment" />
@@ -65,17 +66,31 @@
     <fragment
         android:id="@+id/customerSettingsFragment"
         android:name="com.tnbank.mobile.ui.customer.CustomerSettingsFragment"
-        android:label="@string/settings_title" />
+        android:label="@string/settings_title">
+        <deepLink app:uri="tnbank://settings" />
+    </fragment>
 
     <fragment
         android:id="@+id/accountListFragment"
         android:name="com.tnbank.mobile.ui.accounts.AccountListFragment"
-        android:label="@string/accounts_title" />
+        android:label="@string/accounts_title">
+        <deepLink app:uri="tnbank://accounts" />
+    </fragment>
 
     <fragment
         android:id="@+id/officerDashboardFragment"
         android:name="com.tnbank.mobile.ui.officer.OfficerDashboardFragment"
         android:label="@string/officer_dashboard_title">
+        <argument
+            android:name="screenMode"
+            android:defaultValue="DASHBOARD"
+            app:argType="string" />
+        <action
+            android:id="@+id/action_officerDashboardFragment_to_officerCreateCustomerFragment"
+            app:destination="@id/officerCreateCustomerFragment" />
+        <action
+            android:id="@+id/action_officerDashboardFragment_to_officerCustomerManagementFragment"
+            app:destination="@id/officerCustomerManagementFragment" />
         <action
             android:id="@+id/action_officerDashboardFragment_to_kycReviewFragment"
             app:destination="@id/kycReviewFragment" />
@@ -85,9 +100,31 @@
     </fragment>
 
     <fragment
+        android:id="@+id/officerCreateCustomerFragment"
+        android:name="com.tnbank.mobile.ui.officer.OfficerDashboardFragment"
+        android:label="@string/officer_create_short">
+        <argument
+            android:name="screenMode"
+            android:defaultValue="CREATE"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/officerCustomerManagementFragment"
+        android:name="com.tnbank.mobile.ui.officer.OfficerDashboardFragment"
+        android:label="@string/officer_manage_short">
+        <argument
+            android:name="screenMode"
+            android:defaultValue="SEARCH"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
         android:id="@+id/securityFragment"
         android:name="com.tnbank.mobile.ui.security.SecurityFragment"
-        android:label="@string/security_ekyc" />
+        android:label="@string/security_ekyc">
+        <deepLink app:uri="tnbank://security" />
+    </fragment>
 
     <fragment
         android:id="@+id/kycReviewFragment"
@@ -119,6 +156,43 @@
         android:label="@string/utilities_title">
         <argument android:name="category" app:argType="string" android:defaultValue="" />
         <deepLink app:uri="tnbank://utilities/{category}" />
+    </fragment>
+
+    <fragment android:id="@+id/billPaymentFragment"
+        android:name="com.tnbank.mobile.ui.utilities.BillPaymentFragment"
+        android:label="@string/utility_bills">
+        <deepLink app:uri="tnbank://utilities/bills" />
+    </fragment>
+    <fragment android:id="@+id/mobileTopUpFragment"
+        android:name="com.tnbank.mobile.ui.utilities.MobileTopUpFragment"
+        android:label="@string/utility_topup">
+        <deepLink app:uri="tnbank://utilities/topup" />
+    </fragment>
+    <fragment android:id="@+id/flightBookingFragment"
+        android:name="com.tnbank.mobile.ui.utilities.FlightBookingFragment"
+        android:label="@string/utility_flights">
+        <deepLink app:uri="tnbank://utilities/flights" />
+    </fragment>
+    <fragment android:id="@+id/movieBookingFragment"
+        android:name="com.tnbank.mobile.ui.utilities.MovieBookingFragment"
+        android:label="@string/utility_movies">
+        <deepLink app:uri="tnbank://utilities/movies" />
+    </fragment>
+    <fragment android:id="@+id/hotelBookingFragment"
+        android:name="com.tnbank.mobile.ui.utilities.HotelBookingFragment"
+        android:label="@string/utility_hotels">
+        <deepLink app:uri="tnbank://utilities/hotels" />
+    </fragment>
+    <fragment android:id="@+id/shoppingFragment"
+        android:name="com.tnbank.mobile.ui.utilities.ShoppingFragment"
+        android:label="@string/utility_shopping">
+        <deepLink app:uri="tnbank://utilities/shopping" />
+    </fragment>
+    <fragment android:id="@+id/utilityOrderResultFragment"
+        android:name="com.tnbank.mobile.ui.utilities.UtilityOrderResultFragment"
+        android:label="Kết quả thanh toán">
+        <argument android:name="orderId" app:argType="string" />
+        <deepLink app:uri="tnbank://utilities/order/{orderId}" />
     </fragment>
 
     <fragment android:id="@+id/branchMapFragment"

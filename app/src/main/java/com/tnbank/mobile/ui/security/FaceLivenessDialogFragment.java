@@ -44,7 +44,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Active motion challenge for presentation/demo purposes. ML Kit detects pose;
  * it does not recognize identity. A successful challenge must still be followed
- * by Android BIOMETRIC_STRONG before a transaction can be signed.
+ * against the server-side eKYC template before a high-value transaction can continue.
  */
 @androidx.annotation.OptIn(markerClass = androidx.camera.core.ExperimentalGetImage.class)
 public final class FaceLivenessDialogFragment extends DialogFragment {

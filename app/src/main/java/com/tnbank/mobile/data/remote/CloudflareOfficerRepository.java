@@ -9,6 +9,7 @@ import com.tnbank.mobile.core.model.AppError;
 import com.tnbank.mobile.core.model.ResultCallback;
 import com.tnbank.mobile.core.security.KycImageProcessor;
 import com.tnbank.mobile.domain.model.BankAccount;
+import com.tnbank.mobile.domain.model.AccountTransaction;
 import com.tnbank.mobile.domain.model.CustomerOverview;
 import com.tnbank.mobile.domain.model.CustomerProfile;
 import com.tnbank.mobile.domain.model.UserStatus;
@@ -122,6 +123,15 @@ public final class CloudflareOfficerRepository implements OfficerRepository {
         String encoded = urlEncode(query.trim());
         request("GET", "/v1/customers/search?q=" + encoded, null, callback,
                 value -> toOverview(asMap(value)));
+    }
+
+    @Override
+    public void openAdditionalAccounts(String uid, List<String> accountTypes,
+                                       ResultCallback<Boolean> callback) {
+        Map<String, Object> input = new HashMap<>();
+        input.put("accountTypes", accountTypes);
+        request("POST", "/v1/customers/" + encodePath(uid) + "/accounts", input, callback,
+                ignored -> Boolean.TRUE);
     }
 
     @Override
@@ -281,10 +291,32 @@ public final class CloudflareOfficerRepository implements OfficerRepository {
                 ));
             }
         }
+        List<AccountTransaction> transactions = new ArrayList<>();
+        Object rawTransactions = response.get("transactions");
+        if (rawTransactions instanceof List) {
+            for (Object raw : (List<Object>) rawTransactions) {
+                Map<String, Object> transaction = asMap(raw);
+                transactions.add(new AccountTransaction(
+                        stringValue(transaction.get("id")), stringValue(transaction.get("type")),
+                        longValue(transaction.get("amountMinor")),
+                        stringValue(transaction.get("currency")), stringValue(transaction.get("status")),
+                        stringValue(transaction.get("createdAt")),
+                        longValue(transaction.get("balanceAfterMinor")),
+                        stringValue(transaction.get("direction")),
+                        stringValue(transaction.get("counterpartyName")),
+                        stringValue(transaction.get("counterpartyAccountMasked")),
+                        stringValue(transaction.get("note"))
+                ));
+            }
+        }
         return new CustomerOverview(
-                customerProfile, accounts, stringValue(user.get("email")),
+                customerProfile, accounts, transactions, stringValue(user.get("email")),
                 UserStatus.fromServer(stringValue(user.get("status")))
         );
+    }
+
+    private static long longValue(Object value) {
+        return value instanceof Number ? ((Number) value).longValue() : 0L;
     }
 
     private static Object jsonToValue(Object value) throws JSONException {

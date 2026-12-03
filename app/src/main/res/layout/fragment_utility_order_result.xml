@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@color/tnbank_surface">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_horizontal" android:orientation="vertical"
+        android:paddingStart="@dimen/screen_padding" android:paddingTop="40dp"
+        android:paddingEnd="@dimen/screen_padding" android:paddingBottom="120dp">
+        <com.google.android.material.card.MaterialCardView android:layout_width="88dp"
+            android:layout_height="88dp" app:cardCornerRadius="44dp"
+            xmlns:app="http://schemas.android.com/apk/res-auto" app:cardBackgroundColor="@color/tnbank_success_container">
+            <ImageView android:id="@+id/resultIcon" android:layout_width="40dp" android:layout_height="40dp"
+                android:layout_gravity="center" android:contentDescription="@null"
+                android:src="@drawable/ic_feedback_success" />
+        </com.google.android.material.card.MaterialCardView>
+        <TextView android:id="@+id/resultTitle" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="center"
+            android:text="Đang xác nhận giao dịch" android:textAppearance="@style/TextAppearance.TNBank.ScreenTitle" />
+        <TextView android:id="@+id/resultAmount" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center"
+            android:textColor="@color/tnbank_teal_dark" android:textSize="30sp" android:textStyle="bold" />
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.TNBank.Card.Premium"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp">
+            <TextView android:id="@+id/resultDetail" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:lineSpacingExtra="6dp" android:padding="20dp"
+                android:textColor="@color/tnbank_text" />
+        </com.google.android.material.card.MaterialCardView>
+        <TextView android:id="@+id/sandboxBadge" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="18dp"
+            android:background="@drawable/bg_section_card" android:paddingHorizontal="14dp"
+            android:paddingVertical="8dp" android:text="SANDBOX • VÉ/VOUCHER"
+            android:textColor="@color/tnbank_text_secondary" android:textStyle="bold"
+            android:visibility="gone" />
+        <ImageView android:id="@+id/orderQr" android:layout_width="220dp"
+            android:layout_height="220dp" android:layout_marginTop="12dp"
+            android:contentDescription="Mã QR mở chi tiết đơn hàng"
+            android:visibility="gone" />
+        <TextView android:id="@+id/orderTimeline" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:background="@drawable/bg_section_card" android:padding="16dp"
+            android:text="Đã đặt ✓  →  Đã xác nhận ✓  →  Đang giao  →  Hoàn tất"
+            android:textColor="@color/tnbank_text_secondary" android:visibility="gone" />
+        <ProgressBar android:id="@+id/progress" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:layout_marginTop="20dp" />
+        <TextView android:id="@+id/errorText" style="@style/Widget.TNBank.Status.Error"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/refreshButton"
+            style="@style/Widget.TNBank.Button" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Kiểm tra trạng thái" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/cancelButton"
+            style="@style/Widget.TNBank.Button.Outlined" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="10dp"
+            android:text="Hủy đơn và giải phóng giữ chỗ" android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/doneButton"
+            style="@style/Widget.TNBank.Button.Outlined" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="Về trung tâm tiện ích" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

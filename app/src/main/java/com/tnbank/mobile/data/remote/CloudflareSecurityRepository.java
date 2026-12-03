@@ -239,7 +239,11 @@ public final class CloudflareSecurityRepository implements SecurityRepository {
                 value.optString("id"), value.optString("ownerId"), value.optString("customerId"),
                 value.optString("status", "NOT_SUBMITTED"), value.optString("submittedAt"),
                 value.optString("reviewedAt"), value.optString("rejectionReason"),
-                value.optBoolean("imageAvailable")
+                value.optString("source", "CUSTOMER_SELF_SERVICE"),
+                value.optBoolean("imageAvailable"),
+                value.optBoolean("documentFrontAvailable"),
+                value.optBoolean("documentBackAvailable"),
+                value.optBoolean("faceTemplateAvailable")
         );
     }
 

@@ -133,6 +133,15 @@ public final class CloudflareTransactionRepository implements TransactionReposit
                 body, callback, value -> ((JSONObject) value).optString("faceProofId"));
     }
 
+    @Override public void verifyFaceInApp(String transferId, String challengeId,
+                                          ResultCallback<String> callback) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("challengeId", challengeId);
+        body.put("mode", "APP_FACE");
+        request("POST", "/v1/transfers/" + encode(transferId) + "/biometric-verifications",
+                body, callback, value -> ((JSONObject) value).optString("faceProofId"));
+    }
+
     @Override public void commit(String transferId, String challengeId, String code,
                                  String otpProofId, String faceProofId,
                                  ResultCallback<TransferIntent> callback) {

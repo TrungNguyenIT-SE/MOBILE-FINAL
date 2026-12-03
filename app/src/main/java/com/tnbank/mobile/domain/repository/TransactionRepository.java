@@ -25,6 +25,8 @@ public interface TransactionRepository {
                                   ResultCallback<BiometricChallenge> callback);
     void verifyBiometric(String transferId, String challengeId, String keyId,
                          String signature, ResultCallback<String> callback);
+    void verifyFaceInApp(String transferId, String challengeId,
+                         ResultCallback<String> callback);
     void commit(String transferId, String challengeId, String code, String otpProofId,
                 String faceProofId,
                 ResultCallback<TransferIntent> callback);

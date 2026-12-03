@@ -13,6 +13,7 @@
         android:padding="@dimen/screen_padding">
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/dashboardHeroCard"
             style="@style/Widget.TNBank.Card.Hero"
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
@@ -47,6 +48,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <TextView
+            android:id="@+id/functionsTitle"
             style="@style/TextAppearance.TNBank.SectionTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -55,6 +57,7 @@
             android:text="@string/officer_functions_title" />
 
         <TextView
+            android:id="@+id/functionsDescription"
             style="@style/TextAppearance.TNBank.Supporting"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -62,6 +65,7 @@
             android:text="@string/officer_functions_description" />
 
         <LinearLayout
+            android:id="@+id/functionGridPrimary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
@@ -92,6 +96,7 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/functionGridSecondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -121,6 +126,16 @@
                 app:iconGravity="top" />
         </LinearLayout>
 
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/subscreenToolbar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:minHeight="56dp"
+            android:visibility="gone"
+            app:navigationIcon="@drawable/ic_nav_back"
+            app:titleTextAppearance="@style/TextAppearance.TNBank.ScreenTitle" />
+
         <LinearLayout
             android:id="@+id/createFormGroup"
             android:layout_width="match_parent"
@@ -135,8 +150,8 @@
             style="@style/TextAppearance.Material3.TitleMedium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:text="@string/create_customer_title"
+            android:layout_marginTop="0dp"
+            android:text="@string/officer_create_details_section"
             android:textStyle="bold" />
 
         <com.google.android.material.textfield.TextInputLayout
@@ -236,7 +251,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:hint="@string/province_city_hint"
+                android:hint="@string/select_province_city_hint"
                 android:maxLines="1"
                 android:minHeight="56dp"
                 android:singleLine="true"
@@ -264,7 +279,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:hint="@string/ward_commune_hint"
+                android:hint="@string/select_ward_commune_hint"
                 android:maxLines="1"
                 android:minHeight="56dp"
                 android:singleLine="true"
@@ -397,7 +412,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:text="@string/checking_account_friendly" />
+            android:clickable="false"
+            android:focusable="false"
+            android:text="@string/checking_account_required" />
 
         <com.google.android.material.checkbox.MaterialCheckBox
             android:id="@+id/createSavingAccountCheck"
@@ -473,8 +490,8 @@
             style="@style/TextAppearance.Material3.TitleMedium"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/search_customer_title"
+            android:layout_marginTop="0dp"
+            android:text="@string/officer_search_section_title"
             android:textStyle="bold" />
 
         <com.google.android.material.textfield.TextInputLayout
@@ -533,6 +550,37 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp" />
+
+            <TextView style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/officer_recent_transactions" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/customerTransactionsList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:nestedScrollingEnabled="false"
+                android:overScrollMode="never" />
+
+            <TextView
+                android:id="@+id/customerTransactionsEmpty"
+                style="@style/TextAppearance.TNBank.Supporting"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center"
+                android:padding="20dp"
+                android:text="@string/officer_no_transactions"
+                android:visibility="gone" />
+
+            <com.google.android.material.card.MaterialCardView style="@style/Widget.TNBank.Card.Premium" android:id="@+id/officerOpenAccountCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                    <TextView style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/officer_open_additional_account" />
+                    <TextView style="@style/TextAppearance.TNBank.Supporting" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/officer_open_additional_account_description" />
+                    <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/officerOpenCheckingCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_checking_friendly" />
+                    <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/officerOpenSavingCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_saving_friendly" />
+                    <com.google.android.material.checkbox.MaterialCheckBox android:id="@+id/officerOpenMortgageCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/account_mortgage_friendly" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/officerOpenAccountButton" style="@style/Widget.TNBank.Button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="@string/officer_open_selected_accounts" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/editFullNameLayout"
@@ -601,7 +649,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:hint="@string/province_city_hint"
+                    android:hint="@string/select_province_city_hint"
                     android:maxLines="1"
                     android:minHeight="56dp"
                     android:singleLine="true"
@@ -629,7 +677,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:hint="@string/ward_commune_hint"
+                    android:hint="@string/select_ward_commune_hint"
                     android:maxLines="1"
                     android:minHeight="56dp"
                     android:singleLine="true"

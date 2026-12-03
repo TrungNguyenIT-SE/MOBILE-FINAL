@@ -63,6 +63,11 @@ public final class OfficerDashboardViewModel extends ViewModel {
         repository.updateCustomer(uid, patch, mutationCallback());
     }
 
+    public void openAdditionalAccounts(String uid, List<String> accountTypes) {
+        mutationState.setValue(UiState.loading());
+        repository.openAdditionalAccounts(uid, accountTypes, mutationCallback());
+    }
+
     public void setStatus(String uid, UserStatus status) {
         mutationState.setValue(UiState.loading());
         repository.setCustomerStatus(uid, status, mutationCallback());

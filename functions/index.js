@@ -16,7 +16,8 @@ import {
   updateWrite
 } from "./firestore-rest.js";
 import {
-  normalizeEmail, validateCustomerInput, validateNewPassword, validateProfilePatch
+  normalizeEmail, validateAdditionalAccountTypes, validateCustomerInput,
+  validateNewPassword, validateProfilePatch
 } from "./validation.js";
 import {
   challengeState,
@@ -50,9 +51,22 @@ import {
 import {
   BILL_PROVIDERS,
   UTILITY_CATALOG,
+  buildMovieSeatCatalog,
   lookupDemoBill,
+  quoteCatalogItem,
   validateUtilityOrder
 } from "./utility-management.js";
+import {
+  canonicalVnPayQuery,
+  classifyVnPayStatus,
+  formatVnPayDate,
+  hmacSha512Hex,
+  signVnPayParams,
+  validateVnPayPaymentParams,
+  vnPayParamsFromUrl,
+  vnPayQueryRequestContent,
+  vnPayQueryResponseContent
+} from "./vnpay.js";
 import {
   fetchWalkingRoute,
   nearestCandidates,
@@ -85,6 +99,12 @@ function json(payload, status = 200) {
       "X-Content-Type-Options": "nosniff"
     }
   });
+}
+
+function contentionBackoff(attempt) {
+  const exponentialMs = 20 * (2 ** attempt);
+  const jitterMs = Math.floor(Math.random() * 30);
+  return new Promise((resolve) => globalThis.setTimeout(resolve, exponentialMs + jitterMs));
 }
 
 async function readJson(request) {
@@ -506,9 +526,10 @@ async function searchCustomer(url, env, actor) {
   if (!matches.length) throw new ApiError(404, "NOT_FOUND", "Không tìm thấy customer.");
   const profile = matches[0];
   const uid = profile.id;
-  const [user, accounts] = await Promise.all([
+  const [user, accounts, allTransactions] = await Promise.all([
     getDocument(env, "users", uid),
-    queryCollection(env, "bankAccounts", "ownerId", uid, 10)
+    queryCollection(env, "bankAccounts", "ownerId", uid, 10),
+    queryCollection(env, "transactions", "ownerId", uid, 100)
   ]);
   if (!user || user.role !== "CUSTOMER") throw new ApiError(404, "NOT_FOUND", "Không tìm thấy customer.");
   await createDocument(env, "auditLogs", crypto.randomUUID(), {
@@ -520,7 +541,139 @@ async function searchCustomer(url, env, actor) {
     afterHash: null,
     time: new Date()
   });
-  return {uid, user, profile, accounts};
+  const recentTransactions = allTransactions
+      .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
+      .slice(0, 20);
+  const transactions = await Promise.all(recentTransactions.map(async (item) => ({
+    id: item.id, accountId: item.accountId || "", type: item.type || "",
+    amountMinor: Number(item.amountMinor || 0), currency: item.currency || "VND",
+    status: item.status || "", createdAt: item.createdAt || null,
+    balanceAfterMinor: Number(item.balanceAfterMinor || 0),
+    direction: item.direction || "", counterpartyName: item.counterpartyName || "",
+    counterpartyAccountMasked: item.counterpartyAccountMasked || "",
+    note: await transactionNoteForOwner(env, item, uid)
+  })));
+  return {uid, user, profile, accounts, transactions};
+}
+
+async function openAdditionalAccounts(request, env, actor, uid) {
+  let requestedTypes;
+  try { requestedTypes = validateAdditionalAccountTypes(await readJson(request)); }
+  catch (error) { throw new ApiError(400, "INVALID_ACCOUNT_TYPES", error.message); }
+  const [user, existing] = await Promise.all([
+    getDocument(env, "users", uid),
+    queryCollection(env, "bankAccounts", "ownerId", uid, 20)
+  ]);
+  if (!user || user.role !== "CUSTOMER" || user.status === "DELETED") {
+    throw new ApiError(404, "NOT_FOUND", "KhÃ´ng tÃ¬m tháº¥y customer.");
+  }
+  const ownedTypes = new Set(existing.map((item) => item.type));
+  const duplicated = requestedTypes.filter((type) => ownedTypes.has(type));
+  if (duplicated.length) {
+    throw new ApiError(409, "ACCOUNT_TYPE_EXISTS",
+        "KhÃ¡ch hÃ ng Ä‘Ã£ sá»Ÿ há»¯u loáº¡i tÃ i khoáº£n Ä‘Ã£ chá»n.");
+  }
+  const now = new Date();
+  const writes = [];
+  const opened = [];
+  for (const type of requestedTypes) {
+    const accountId = crypto.randomUUID();
+    const account = accountData(uid, type, now);
+    writes.push(createWrite(env, "customerAccountTypes", `${uid}_${type}`, {
+      ownerId: uid, type, accountId, openedBy: actor.uid, createdAt: now
+    }));
+    writes.push(createWrite(env, "bankAccounts", accountId, account));
+    opened.push({id: accountId, ...account});
+  }
+  writes.push(createWrite(env, "auditLogs", crypto.randomUUID(), {
+    actorId: actor.uid, action: "ADDITIONAL_ACCOUNTS_OPENED", targetType: "CUSTOMER",
+    targetId: uid, beforeHash: await sha256([...ownedTypes].sort().join(",")),
+    afterHash: await sha256([...ownedTypes, ...requestedTypes].sort().join(",")), time: now
+  }));
+  try { await commitWrites(env, writes); }
+  catch (error) {
+    if (error instanceof GoogleApiError && error.status === 409) {
+      throw new ApiError(409, "ACCOUNT_TYPE_EXISTS",
+          "Loáº¡i tÃ i khoáº£n nÃ y vá»«a Ä‘Æ°á»£c má»Ÿ. Vui lÃ²ng táº£i láº¡i há»“ sÆ¡.");
+    }
+    throw error;
+  }
+  return {uid, accounts: opened};
+}
+
+async function openAdditionalAccountsForOfficer(request, env, actor, uid) {
+  try {
+    return await openAdditionalAccounts(request, env, actor, uid);
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "NOT_FOUND") {
+      throw new ApiError(404, "NOT_FOUND", "Không tìm thấy khách hàng.");
+    }
+    if (error instanceof ApiError && error.code === "ACCOUNT_TYPE_EXISTS") {
+      throw new ApiError(409, "ACCOUNT_TYPE_EXISTS",
+          "Khách hàng đã sở hữu loại tài khoản đã chọn.");
+    }
+    throw error;
+  }
+}
+
+async function openOwnAdditionalAccounts(request, env, actor) {
+  requireCustomerActor(actor);
+  const body = await readJson(request);
+  let requestedTypes;
+  try { requestedTypes = validateAdditionalAccountTypes(body); }
+  catch (error) { throw new ApiError(400, "INVALID_ACCOUNT_TYPES", error.message); }
+  const challengeId = String(body.challengeId || "").trim();
+  if (!challengeId) {
+    throw new ApiError(400, "OTP_REQUIRED", "Vui lòng xác thực OTP trước khi mở tài khoản.");
+  }
+  const uid = actor.identity.uid;
+  const [challenge, profile, existing] = await Promise.all([
+    getDocument(env, "authChallenges", challengeId),
+    getDocument(env, "customerProfiles", uid),
+    queryCollection(env, "bankAccounts", "ownerId", uid, 20)
+  ]);
+  if (!profile || profile.kycStatus !== "APPROVED") {
+    throw new ApiError(409, "KYC_REQUIRED", "Khách hàng phải hoàn tất eKYC trước khi mở thêm tài khoản.");
+  }
+  if (!challenge || challenge.ownerId !== uid || challenge.purpose !== "OPEN_ACCOUNT" ||
+      challenge.status !== "VERIFIED" || Date.parse(challenge.expiresAt) <= Date.now()) {
+    throw new ApiError(409, "OTP_NOT_USABLE", "Phiên xác thực OTP không hợp lệ hoặc đã hết hạn.");
+  }
+  const ownedTypes = new Set(existing.map((item) => item.type));
+  if (requestedTypes.some((type) => ownedTypes.has(type))) {
+    throw new ApiError(409, "ACCOUNT_TYPE_EXISTS", "Bạn đã sở hữu một loại tài khoản đã chọn.");
+  }
+  const now = new Date();
+  const writes = [
+    createWrite(env, "accountOpeningConsumptions", challengeId, {
+      ownerId: uid, challengeId, accountTypes: requestedTypes, consumedAt: now
+    }),
+    updateWrite(env, "authChallenges", challengeId, {status: "CONSUMED", consumedAt: now})
+  ];
+  const opened = [];
+  for (const type of requestedTypes) {
+    const accountId = crypto.randomUUID();
+    const account = accountData(uid, type, now);
+    writes.push(createWrite(env, "customerAccountTypes", `${uid}_${type}`, {
+      ownerId: uid, type, accountId, openedBy: uid, channel: "MOBILE_APP", createdAt: now
+    }));
+    writes.push(createWrite(env, "bankAccounts", accountId, account));
+    opened.push({id: accountId, ...account});
+  }
+  writes.push(createWrite(env, "auditLogs", crypto.randomUUID(), {
+    actorId: uid, action: "CUSTOMER_ADDITIONAL_ACCOUNTS_OPENED", targetType: "CUSTOMER",
+    targetId: uid, beforeHash: await sha256([...ownedTypes].sort().join(",")),
+    afterHash: await sha256([...ownedTypes, ...requestedTypes].sort().join(",")), time: now
+  }));
+  try { await commitWrites(env, writes); }
+  catch (error) {
+    if (error instanceof GoogleApiError && error.status === 409) {
+      throw new ApiError(409, "ACCOUNT_OPENING_ALREADY_USED",
+          "Phiên xác thực đã được sử dụng hoặc tài khoản đã được mở.");
+    }
+    throw error;
+  }
+  return {uid, accounts: opened};
 }
 
 async function updateCustomerProfile(request, env, actor, uid) {
@@ -971,7 +1124,7 @@ async function executeMoneyOperation(request, env, actor, accountId, operation) 
   }
   const accountReference = documentName(env, "bankAccounts", accountId);
   const operationReference = documentName(env, "operationKeys", input.requestId);
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
     let firestoreTransaction = null;
     try {
       firestoreTransaction = await beginTransaction(env);
@@ -1068,7 +1221,12 @@ async function executeMoneyOperation(request, env, actor, accountId, operation) 
       if (error instanceof ApiError) throw error;
       const retryable = error instanceof GoogleApiError &&
         (error.status === 409 || error.code === "ABORTED");
-      if (!retryable || attempt === 2) throw error;
+      if (!retryable) throw error;
+      if (attempt === 4) {
+        throw new ApiError(409, "TRANSACTION_CONTENTION",
+            "Tài khoản đang được cập nhật, vui lòng thử lại.");
+      }
+      await contentionBackoff(attempt);
     }
   }
   throw new ApiError(409, "TRANSACTION_CONTENTION", "Tài khoản đang được cập nhật, vui lòng thử lại.");
@@ -1445,10 +1603,12 @@ async function verifyTransferBiometric(request, env, actor, transferId) {
   requireCustomerActor(actor);
   const body = await readJson(request);
   const challengeId = String(body.challengeId || "").trim();
+  const appFaceMode = String(body.mode || "").trim().toUpperCase() === "APP_FACE";
   const keyId = String(body.keyId || "").trim().toLowerCase();
   const signatureText = String(body.signature || "").trim();
-  if (!/^[0-9a-f-]{36}$/.test(challengeId) || !/^[a-f0-9]{64}$/.test(keyId) ||
-      signatureText.length < 80 || signatureText.length > 128) {
+  if (!/^[0-9a-f-]{36}$/.test(challengeId) || (!appFaceMode &&
+      (!/^[a-f0-9]{64}$/.test(keyId) || signatureText.length < 80 ||
+       signatureText.length > 128))) {
     throw new ApiError(400, "INVALID_BIOMETRIC_PAYLOAD", "Dữ liệu xác thực sinh trắc không hợp lệ.");
   }
   let firestoreTransaction;
@@ -1456,12 +1616,14 @@ async function verifyTransferBiometric(request, env, actor, transferId) {
     firestoreTransaction = await beginTransaction(env);
     const intentReference = documentName(env, "transferIntents", transferId);
     const challengeReference = documentName(env, "biometricChallenges", challengeId);
-    const credentialReference = documentName(env, "biometricCredentials", keyId);
-    const documents = await getDocumentsInTransaction(env,
-        [intentReference, challengeReference, credentialReference], firestoreTransaction);
+    const credentialReference = appFaceMode
+      ? null : documentName(env, "biometricCredentials", keyId);
+    const references = [intentReference, challengeReference];
+    if (!appFaceMode) references.push(credentialReference);
+    const documents = await getDocumentsInTransaction(env, references, firestoreTransaction);
     const intent = documents.get(intentReference);
     const challenge = documents.get(challengeReference);
-    const credential = documents.get(credentialReference);
+    const credential = appFaceMode ? null : documents.get(credentialReference);
     if (!intent || intent.ownerId !== actor.identity.uid || intent.status !== "PENDING_2FA" ||
         !intent.faceRequired) {
       throw new ApiError(404, "TRANSFER_NOT_FOUND", "Giao dịch không còn chờ xác thực.");
@@ -1471,32 +1633,40 @@ async function verifyTransferBiometric(request, env, actor, transferId) {
       throw new ApiError(409, "BIOMETRIC_CHALLENGE_INVALID",
           "Thử thách sinh trắc đã dùng hoặc hết hạn.");
     }
-    if (!credential || credential.ownerId !== actor.identity.uid || credential.status !== "ACTIVE") {
+    if (!appFaceMode && (!credential || credential.ownerId !== actor.identity.uid ||
+        credential.status !== "ACTIVE")) {
       throw new ApiError(409, "BIOMETRIC_CREDENTIAL_INVALID", "Khóa sinh trắc không còn hợp lệ.");
     }
-    const signature = decodeBase64(signatureText, "signature");
-    if (signature.byteLength !== 64) {
-      throw new ApiError(400, "INVALID_BIOMETRIC_SIGNATURE", "Chữ ký sinh trắc không hợp lệ.");
-    }
-    const publicKey = await importBiometricPublicKey(decodeBase64(credential.publicKey, "publicKey"));
-    const valid = await crypto.subtle.verify({name: "ECDSA", hash: "SHA-256"}, publicKey,
-        signature, new TextEncoder().encode(challenge.message));
-    if (!valid) {
-      throw new ApiError(401, "BIOMETRIC_SIGNATURE_INVALID", "Xác thực sinh trắc không hợp lệ.");
+    if (!appFaceMode) {
+      const signature = decodeBase64(signatureText, "signature");
+      if (signature.byteLength !== 64) {
+        throw new ApiError(400, "INVALID_BIOMETRIC_SIGNATURE", "Chữ ký sinh trắc không hợp lệ.");
+      }
+      const publicKey = await importBiometricPublicKey(
+          decodeBase64(credential.publicKey, "publicKey"));
+      const valid = await crypto.subtle.verify({name: "ECDSA", hash: "SHA-256"}, publicKey,
+          signature, new TextEncoder().encode(challenge.message));
+      if (!valid) {
+        throw new ApiError(401, "BIOMETRIC_SIGNATURE_INVALID", "Xác thực sinh trắc không hợp lệ.");
+      }
     }
     const proofId = crypto.randomUUID();
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 5 * 60_000);
     await commitWrites(env, [
       updateWrite(env, "biometricChallenges", challengeId,
-          {status: "VERIFIED", verifiedAt: now, keyId}),
+          {status: "VERIFIED", verifiedAt: now, keyId: appFaceMode ? null : keyId,
+            verificationMode: appFaceMode ? "APP_FACE" : "BIOMETRIC_STRONG"}),
       createWrite(env, "faceVerifications", proofId, {ownerId: actor.identity.uid,
-        transferId, otpProofId: challenge.otpProofId, keyId, challengeId, faceMatched: true,
+        transferId, otpProofId: challenge.otpProofId, keyId: appFaceMode ? null : keyId,
+        challengeId, verificationMode: appFaceMode ? "APP_FACE" : "BIOMETRIC_STRONG",
+        faceMatched: true,
         faceSimilarity: challenge.faceSimilarity, faceThreshold: challenge.faceThreshold,
         faceTemplateHash: challenge.faceTemplateHash, liveEmbeddingHash: challenge.liveEmbeddingHash,
-        status: "VERIFIED_STRONG", createdAt: now, expiresAt})
+        status: appFaceMode ? "VERIFIED_FACE" : "VERIFIED_STRONG", createdAt: now, expiresAt})
     ], firestoreTransaction);
-    return {faceProofId: proofId, status: "VERIFIED_STRONG", expiresAt: expiresAt.toISOString()};
+    return {faceProofId: proofId, status: appFaceMode ? "VERIFIED_FACE" : "VERIFIED_STRONG",
+      expiresAt: expiresAt.toISOString()};
   } catch (error) {
     if (firestoreTransaction) await rollbackTransaction(env, firestoreTransaction).catch(() => undefined);
     throw error;
@@ -1529,7 +1699,7 @@ async function commitTransfer(request, env, actor, transferId) {
   } else {
     otp = await verifyTransferOtpBeforeCommit(env, actor, transferId, body);
   }
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
     let firestoreTransaction;
     try {
       firestoreTransaction = await beginTransaction(env);
@@ -1582,7 +1752,8 @@ async function commitTransfer(request, env, actor, transferId) {
       }
       if (intent.faceRequired && (!face || face.ownerId !== actor.identity.uid || face.transferId !== transferId ||
           face.otpProofId !== otp.proofId ||
-          face.status !== "VERIFIED_STRONG" || Date.parse(face.expiresAt) <= Date.now())) {
+          !["VERIFIED_FACE", "VERIFIED_STRONG"].includes(face.status) ||
+          Date.parse(face.expiresAt) <= Date.now())) {
         throw new ApiError(409, "BIOMETRIC_PROOF_INVALID",
             "Xác thực sinh trắc không hợp lệ, đã dùng hoặc hết hạn.");
       }
@@ -1645,14 +1816,15 @@ async function commitTransfer(request, env, actor, transferId) {
       if (firestoreTransaction) await rollbackTransaction(env, firestoreTransaction).catch(() => undefined);
       if (error instanceof ApiError) throw error;
       const retryable = error instanceof GoogleApiError && (error.status === 409 || error.code === "ABORTED");
-      if (!retryable || attempt === 2) {
-        if (retryable) {
-          const latest = await getDocument(env, "transferIntents", transferId).catch(() => null);
-          if (latest?.ownerId === actor.identity.uid && latest.status === "COMPLETED") {
-            return publicTransfer(latest);
-          }
-        }
-        throw error;
+      if (!retryable) throw error;
+      await contentionBackoff(attempt);
+      const latest = await getDocument(env, "transferIntents", transferId).catch(() => null);
+      if (latest?.ownerId === actor.identity.uid && latest.status === "COMPLETED") {
+        return publicTransfer(latest);
+      }
+      if (attempt === 4) {
+        throw new ApiError(409, "TRANSFER_CONTENTION",
+            "Tài khoản đang bận, vui lòng tra cứu lại trạng thái.");
       }
     }
   }
@@ -1746,8 +1918,11 @@ function publicUtilityOrder(order) {
     category: order.category, itemId: order.itemId, itemName: order.itemName,
     providerName: order.providerName, targetReference: order.targetReference,
     amountMinor: Number(order.amountMinor), currency: order.currency,
-    sourceAccountId: order.sourceAccountId, createdAt: order.createdAt,
+    paymentMethod: order.paymentMethod || "TNBANK_ACCOUNT",
+    sourceAccountId: order.sourceAccountId, createdAt: order.createdAt, expiresAt: order.expiresAt || null,
     completedAt: order.completedAt || null, reversedAt: order.reversedAt || null,
+    paymentIntentId: order.paymentIntentId || null, providerTransactionNo: order.providerTransactionNo || null,
+    holdId: order.holdId || null, holdExpiresAt: order.holdExpiresAt || null,
     balanceAfterMinor: order.balanceAfterMinor == null ? null : Number(order.balanceAfterMinor)};
 }
 
@@ -1755,16 +1930,224 @@ function resolveUtilityProduct(input) {
   if (input.category === "BILL") {
     const bill = lookupDemoBill(input.itemId, input.targetReference);
     if (bill.amountMinor !== input.amountMinor) throw new ApiError(409, "BILL_CHANGED", "Số tiền hóa đơn đã thay đổi, vui lòng tra cứu lại.");
-    return {itemName: `${bill.providerName} ${bill.period}`, providerName: bill.providerName};
+    return {itemName: `${bill.providerName} ${bill.period}`, providerName: bill.providerName,
+      uniqueReference: `${bill.providerId}:${bill.customerCode}:${bill.period}`};
   }
-  const product = (UTILITY_CATALOG[input.category] || []).find((item) => item.id === input.itemId);
-  if (!product || product.priceMinor !== input.amountMinor) {
+  let product;
+  try { product = quoteCatalogItem(input.category, input.itemId, input.targetReference); }
+  catch (error) { throw new ApiError(409, "CATALOG_CHANGED", error.message); }
+  if (product.amountMinor !== input.amountMinor) {
     throw new ApiError(409, "CATALOG_CHANGED", "Sản phẩm hoặc giá đã thay đổi.");
   }
   if (input.category === "MOBILE_TOPUP" && !/^\+?[0-9]{9,15}$/.test(input.targetReference)) {
     throw new ApiError(400, "INVALID_PHONE", "Số điện thoại nạp tiền không hợp lệ.");
   }
-  return {itemName: product.name, providerName: product.provider};
+  return {itemName: product.name, providerName: product.provider, units: product.units};
+}
+
+function movieHoldIdFromReference(targetReference) {
+  const match = String(targetReference || "").match(/(?:^|;)HOLD:([A-Za-z0-9_-]{8,100})(?:;|$)/i);
+  return match && match[1];
+}
+
+function capacityHoldSpec(input, product) {
+  if (input.category === "FLIGHT") {
+    return {holdCollection: "bookingHolds", lockCollection: "flightInventoryLocks",
+      capacity: 24, quantity: product.units, scopes: ["SEAT"]};
+  }
+  if (input.category === "ECOMMERCE") {
+    const catalogItem = UTILITY_CATALOG.ECOMMERCE.find((item) => item.id === input.itemId);
+    return {holdCollection: "inventoryHolds", lockCollection: "inventoryUnitLocks",
+      capacity: Number(catalogItem?.stock || 0), quantity: product.units, scopes: ["STOCK"]};
+  }
+  if (input.category === "HOTEL") {
+    const match = input.targetReference.match(/(?:^|;)CHECKIN:([^;]+)(?:;|$)/i);
+    const checkin = String(match?.[1] || "UNSCHEDULED").replace(/[^0-9A-Za-z-]/g, "-");
+    const scopes = Array.from({length: product.units}, (_, index) => `${checkin}-N${index + 1}`);
+    return {holdCollection: "bookingHolds", lockCollection: "roomNightLocks",
+      capacity: 4, quantity: 1, scopes};
+  }
+  return null;
+}
+
+function capacityLockId(itemId, scope, unit) {
+  return `${itemId}_${scope}_${String(unit).padStart(2, "0")}`;
+}
+
+async function createCapacityHold(env, actor, input, product) {
+  const spec = capacityHoldSpec(input, product);
+  if (!spec) return null;
+  const holdId = `hold_${input.requestId}`;
+  const holdRef = documentName(env, spec.holdCollection, holdId);
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    let transaction;
+    try {
+      transaction = await beginTransaction(env);
+      const candidateIds = [];
+      for (let unit = 1; unit <= spec.capacity; unit += 1) {
+        for (const scope of spec.scopes) candidateIds.push(capacityLockId(input.itemId, scope, unit));
+      }
+      const candidateRefs = candidateIds.map((id) => documentName(env, spec.lockCollection, id));
+      const current = await getDocumentsInTransaction(env, [holdRef, ...candidateRefs], transaction);
+      const prior = current.get(holdRef);
+      if (prior) {
+        await rollbackTransaction(env, transaction).catch(() => undefined);
+        if (prior.ownerId === actor.identity.uid && prior.itemId === input.itemId &&
+            prior.targetReference === input.targetReference && prior.status === "ACTIVE" &&
+            Date.parse(prior.expiresAt) > Date.now()) return prior;
+        throw new ApiError(409, "IDEMPOTENCY_CONFLICT", "requestId đã dùng cho reservation khác.");
+      }
+      const availableUnit = (unit) => spec.scopes.every((scope) => {
+        const id = capacityLockId(input.itemId, scope, unit);
+        const lock = current.get(documentName(env, spec.lockCollection, id));
+        return !lock || lock.status === "RELEASED" ||
+          (lock.status !== "FULFILLED" && Date.parse(lock.expiresAt) <= Date.now());
+      });
+      const selectedUnits = [];
+      for (let unit = 1; unit <= spec.capacity && selectedUnits.length < spec.quantity; unit += 1) {
+        if (availableUnit(unit)) selectedUnits.push(unit);
+      }
+      if (selectedUnits.length !== spec.quantity) {
+        throw new ApiError(409, "RESOURCE_UNAVAILABLE", "Tài nguyên demo vừa hết, vui lòng chọn phương án khác.");
+      }
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + 10 * 60_000);
+      const resourceKeys = [];
+      const writes = [];
+      for (const unit of selectedUnits) {
+        for (const scope of spec.scopes) {
+          const id = capacityLockId(input.itemId, scope, unit);
+          resourceKeys.push(id);
+          const value = {ownerId: actor.identity.uid, holdId, itemId: input.itemId, scope,
+            unit, status: "HELD", expiresAt, updatedAt: now};
+          writes.push(current.get(documentName(env, spec.lockCollection, id))
+            ? updateWrite(env, spec.lockCollection, id, value)
+            : createWrite(env, spec.lockCollection, id, value));
+        }
+      }
+      const hold = {ownerId: actor.identity.uid, category: input.category, itemId: input.itemId,
+        targetReference: input.targetReference, quantity: spec.quantity, resourceKeys,
+        holdCollection: spec.holdCollection, lockCollection: spec.lockCollection,
+        status: "ACTIVE", createdAt: now, expiresAt};
+      writes.unshift(createWrite(env, spec.holdCollection, holdId, hold));
+      await commitWrites(env, writes, transaction);
+      return {id: holdId, ...hold, holdCollection: spec.holdCollection};
+    } catch (error) {
+      if (transaction) await rollbackTransaction(env, transaction).catch(() => undefined);
+      if (error instanceof ApiError) throw error;
+      const retryable = error instanceof GoogleApiError &&
+        (error.status === 409 || error.code === "ABORTED");
+      if (!retryable) throw error;
+      if (attempt === 11) throw new ApiError(409, "RESOURCE_CONTENTION",
+          "Tài nguyên đang được giữ bởi giao dịch khác, vui lòng thử lại.");
+      await contentionBackoff(Math.min(attempt, 4));
+    }
+  }
+  throw new ApiError(409, "RESOURCE_CONTENTION", "Không thể giữ tài nguyên lúc này.");
+}
+
+async function getOrderHoldInTransaction(env, order, transaction) {
+  if (!order.holdId) return null;
+  const holdCollection = order.holdCollection || "seatHolds";
+  const holdRef = documentName(env, holdCollection, order.holdId);
+  const hold = (await getDocumentsInTransaction(env, [holdRef], transaction)).get(holdRef);
+  if (!hold || hold.ownerId !== order.ownerId || hold.status !== "ACTIVE" ||
+      Date.parse(hold.expiresAt) <= Date.now()) {
+    throw new ApiError(409, "HOLD_EXPIRED", "Reservation đã hết hạn, vui lòng chọn lại.");
+  }
+  const lockCollection = order.lockCollection || hold.lockCollection || "movieSeatLocks";
+  const resourceKeys = Array.isArray(hold.resourceKeys) ? hold.resourceKeys :
+    (hold.seats || []).map((seatCode) => `${hold.showId}_${seatCode}`);
+  const lockRefs = resourceKeys.map((id) => documentName(env, lockCollection, id));
+  const locks = lockRefs.length
+    ? await getDocumentsInTransaction(env, lockRefs, transaction) : new Map();
+  for (const reference of lockRefs) {
+    const lock = locks.get(reference);
+    if (!lock || lock.holdId !== order.holdId || lock.status === "RELEASED" ||
+        Date.parse(lock.expiresAt) <= Date.now()) {
+      throw new ApiError(409, "HOLD_EXPIRED", "Tài nguyên giữ chỗ không còn khả dụng.");
+    }
+  }
+  return {holdCollection, lockCollection, hold, resourceKeys};
+}
+
+function finalizeHoldWrites(env, order, snapshot, now, status = "FULFILLED") {
+  if (!snapshot) return [];
+  const writes = [updateWrite(env, snapshot.holdCollection, order.holdId,
+    {status, updatedAt: now, fulfilledAt: status === "FULFILLED" ? now : null})];
+  for (const key of snapshot.resourceKeys) {
+    writes.push(updateWrite(env, snapshot.lockCollection, key,
+        {status, updatedAt: now, fulfilledAt: status === "FULFILLED" ? now : null}));
+  }
+  return writes;
+}
+
+async function listMovieSeats(env, actor, showId) {
+  requireCustomerActor(actor);
+  const show = (UTILITY_CATALOG.MOVIE || []).find((item) => item.id === showId);
+  if (!show) throw new ApiError(404, "SHOW_NOT_FOUND", "Không tìm thấy suất chiếu.");
+  const locks = await queryCollection(env, "movieSeatLocks", "showId", showId, 100);
+  const activeLocks = new Map(locks.filter((lock) => lock.status === "FULFILLED" ||
+      Date.parse(lock.expiresAt) > Date.now())
+      .map((lock) => [lock.seatCode, lock]));
+  return {showId, showName: show.name, provider: show.provider, room: show.room,
+    expiresInSeconds: 300, seats: buildMovieSeatCatalog(showId).map((seat) => {
+      const lock = activeLocks.get(seat.code);
+      if (!lock) return seat;
+      return {...seat, status: lock.ownerId === actor.identity.uid ? "HELD_BY_YOU" : "HELD"};
+    })};
+}
+
+async function createMovieSeatHold(request, env, actor, showId) {
+  requireCustomerActor(actor);
+  const body = await readJson(request);
+  const requestId = String(body.requestId || "").trim();
+  const seats = Array.from(new Set((Array.isArray(body.seats) ? body.seats : [])
+      .map((seat) => String(seat).trim().toUpperCase()))).sort();
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(requestId) || seats.length < 1 || seats.length > 8) {
+    throw new ApiError(400, "INVALID_SEAT_HOLD", "Vui lòng chọn từ 1 đến 8 ghế.");
+  }
+  const catalog = new Map(buildMovieSeatCatalog(showId).map((seat) => [seat.code, seat]));
+  for (const code of seats) {
+    const seat = catalog.get(code);
+    if (!seat || seat.status !== "AVAILABLE") throw new ApiError(409, "SEAT_UNAVAILABLE", `Ghế ${code} không khả dụng.`);
+  }
+  const holdId = `hold_${requestId}`;
+  const prior = await getDocument(env, "seatHolds", holdId);
+  if (prior) {
+    if (prior.ownerId !== actor.identity.uid || prior.showId !== showId ||
+        JSON.stringify(prior.seats) !== JSON.stringify(seats)) {
+      throw new ApiError(409, "IDEMPOTENCY_CONFLICT", "requestId đã dùng cho lựa chọn ghế khác.");
+    }
+    return prior;
+  }
+  let transaction;
+  try {
+    transaction = await beginTransaction(env);
+    const refs = seats.map((code) => documentName(env, "movieSeatLocks", `${showId}_${code}`));
+    const current = await getDocumentsInTransaction(env, refs, transaction);
+    for (let index = 0; index < seats.length; index += 1) {
+      const lock = current.get(refs[index]);
+      if (lock && (lock.status === "FULFILLED" || Date.parse(lock.expiresAt) > Date.now()) &&
+          lock.ownerId !== actor.identity.uid) {
+        throw new ApiError(409, "SEAT_UNAVAILABLE", `Ghế ${seats[index]} vừa được người khác giữ.`);
+      }
+    }
+    const now = new Date(); const expiresAt = new Date(now.getTime() + 5 * 60_000);
+    const writes = [createWrite(env, "seatHolds", holdId, {ownerId: actor.identity.uid, showId,
+      seats, status: "ACTIVE", createdAt: now, expiresAt})];
+    for (let index = 0; index < seats.length; index += 1) {
+      const id = `${showId}_${seats[index]}`;
+      const value = {ownerId: actor.identity.uid, showId, seatCode: seats[index], holdId, expiresAt, updatedAt: now};
+      writes.push(current.get(refs[index]) ? updateWrite(env, "movieSeatLocks", id, value) :
+        createWrite(env, "movieSeatLocks", id, value));
+    }
+    await commitWrites(env, writes, transaction);
+    return {holdId, ownerId: actor.identity.uid, showId, seats, status: "ACTIVE", createdAt: now, expiresAt};
+  } catch (error) {
+    if (transaction) await rollbackTransaction(env, transaction).catch(() => undefined);
+    throw error;
+  }
 }
 
 async function prepareUtilityOrder(request, env, actor) {
@@ -1773,17 +2156,44 @@ async function prepareUtilityOrder(request, env, actor) {
   try { input = validateUtilityOrder(await readJson(request)); }
   catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(400, "INVALID_ORDER", error.message); }
   const product = resolveUtilityProduct(input);
-  const source = await getDocument(env, "bankAccounts", input.sourceAccountId);
-  if (!source || source.ownerId !== actor.identity.uid || source.type !== "CHECKING" || source.status !== "ACTIVE") {
-    throw new ApiError(409, "INVALID_SOURCE_ACCOUNT", "Tài khoản nguồn không hợp lệ.");
+  if (input.category === "MOVIE") {
+    const holdId = movieHoldIdFromReference(input.targetReference);
+    const hold = holdId && await getDocument(env, "seatHolds", holdId);
+    if (!hold || hold.ownerId !== actor.identity.uid || hold.showId !== input.itemId ||
+        hold.status !== "ACTIVE" || Date.parse(hold.expiresAt) <= Date.now()) {
+      throw new ApiError(409, "HOLD_EXPIRED", "Lựa chọn ghế đã hết hạn, vui lòng chọn lại.");
+    }
+    const selected = String(input.targetReference).match(/(?:^|;)SEATS:([A-Z0-9,]+)(?:;|$)/i);
+    const seats = selected ? selected[1].toUpperCase().split(",").sort() : [];
+    if (JSON.stringify(seats) !== JSON.stringify([...hold.seats].sort())) {
+      throw new ApiError(409, "HOLD_MISMATCH", "Ghế đã chọn không khớp phiên giữ chỗ.");
+    }
+    product.holdId = holdId;
+    product.holdCollection = "seatHolds";
+    product.lockCollection = "movieSeatLocks";
+    product.holdExpiresAt = hold.expiresAt;
   }
-  if (Number(source.balanceMinor || 0) < input.amountMinor) throw new ApiError(409, "INSUFFICIENT_FUNDS", "Số dư không đủ.");
+  if (input.paymentMethod === "TNBANK_ACCOUNT") {
+    const source = await getDocument(env, "bankAccounts", input.sourceAccountId);
+    if (!source || source.ownerId !== actor.identity.uid || source.type !== "CHECKING" || source.status !== "ACTIVE") {
+      throw new ApiError(409, "INVALID_SOURCE_ACCOUNT", "Tài khoản nguồn không hợp lệ.");
+    }
+    if (Number(source.balanceMinor || 0) < input.amountMinor) throw new ApiError(409, "INSUFFICIENT_FUNDS", "Số dư không đủ.");
+  }
+  const capacityHold = await createCapacityHold(env, actor, input, product);
+  if (capacityHold) {
+    product.holdId = capacityHold.id;
+    product.holdCollection = capacityHold.holdCollection;
+    product.lockCollection = capacityHold.lockCollection;
+  }
+  if (product.uniqueReference) product.uniqueReferenceId = await sha256(product.uniqueReference);
   const orderId = `util_${input.requestId}`;
   const existing = await getDocument(env, "utilityOrders", orderId);
   if (existing) {
     if (existing.ownerId !== actor.identity.uid || existing.sourceAccountId !== input.sourceAccountId ||
         existing.category !== input.category || existing.itemId !== input.itemId ||
-        existing.targetReference !== input.targetReference || Number(existing.amountMinor) !== input.amountMinor) {
+        existing.targetReference !== input.targetReference || Number(existing.amountMinor) !== input.amountMinor ||
+        (existing.paymentMethod || "TNBANK_ACCOUNT") !== input.paymentMethod) {
       throw new ApiError(409, "IDEMPOTENCY_CONFLICT", "requestId đã dùng cho order khác.");
     }
     return publicUtilityOrder(existing);
@@ -1791,7 +2201,8 @@ async function prepareUtilityOrder(request, env, actor) {
   const now = new Date();
   const order = {...input, ...product, ownerId: actor.identity.uid, status: "PENDING_2FA",
     transactionId: crypto.randomUUID(), createdAt: now, updatedAt: now,
-    expiresAt: new Date(now.getTime() + 10 * 60_000)};
+    expiresAt: new Date(now.getTime() + 10 * 60_000),
+    holdExpiresAt: capacityHold?.expiresAt || product.holdExpiresAt || null};
   await createDocument(env, "utilityOrders", orderId, order);
   return publicUtilityOrder({id: orderId, ...order});
 }
@@ -1809,41 +2220,189 @@ async function listUtilityOrders(url, env, actor) {
   return items.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).map(publicUtilityOrder);
 }
 
+async function cancelUtilityOrder(env, actor, orderId) {
+  requireCustomerActor(actor);
+  let transaction;
+  try {
+    transaction = await beginTransaction(env);
+    const orderRef = documentName(env, "utilityOrders", orderId);
+    const order = (await getDocumentsInTransaction(env, [orderRef], transaction)).get(orderRef);
+    if (!order || order.ownerId !== actor.identity.uid) {
+      throw new ApiError(404, "ORDER_NOT_FOUND", "Không tìm thấy order.");
+    }
+    if (order.status === "CANCELLED") {
+      await rollbackTransaction(env, transaction).catch(() => undefined);
+      return publicUtilityOrder(order);
+    }
+    if (order.status !== "PENDING_2FA") {
+      throw new ApiError(409, "ORDER_NOT_CANCELLABLE",
+          "Order đã thanh toán hoặc đang đối soát nên không thể hủy.");
+    }
+    const now = new Date();
+    const writes = [updateWrite(env, "utilityOrders", orderId,
+      {status: "CANCELLED", cancelledAt: now, updatedAt: now})];
+    if (order.holdId) {
+      const holdCollection = order.holdCollection || "seatHolds";
+      const holdRef = documentName(env, holdCollection, order.holdId);
+      const hold = (await getDocumentsInTransaction(env, [holdRef], transaction)).get(holdRef);
+      if (hold && hold.ownerId === actor.identity.uid && hold.status !== "FULFILLED") {
+        const lockCollection = order.lockCollection || hold.lockCollection || "movieSeatLocks";
+        const resourceKeys = Array.isArray(hold.resourceKeys) ? hold.resourceKeys :
+          (hold.seats || []).map((seatCode) => `${hold.showId}_${seatCode}`);
+        const lockRefs = resourceKeys.map((id) => documentName(env, lockCollection, id));
+        const locks = lockRefs.length
+          ? await getDocumentsInTransaction(env, lockRefs, transaction) : new Map();
+        writes.push(updateWrite(env, holdCollection, order.holdId,
+            {status: "RELEASED", releasedAt: now, updatedAt: now}));
+        for (let index = 0; index < resourceKeys.length; index += 1) {
+          const lock = locks.get(lockRefs[index]);
+          if (lock?.holdId === order.holdId && lock.status !== "FULFILLED") {
+            writes.push(updateWrite(env, lockCollection, resourceKeys[index],
+                {status: "RELEASED", releasedAt: now, updatedAt: now}));
+          }
+        }
+      }
+    }
+    writes.push(createWrite(env, "utilityOrderEvents", crypto.randomUUID(),
+        {ownerId: actor.identity.uid, orderId, type: "ORDER_CANCELLED", createdAt: now}));
+    await commitWrites(env, writes, transaction);
+    return publicUtilityOrder({...order, id: orderId, status: "CANCELLED", cancelledAt: now});
+  } catch (error) {
+    if (transaction) await rollbackTransaction(env, transaction).catch(() => undefined);
+    throw error;
+  }
+}
+
+async function utilitySecurityBinding(order) {
+  return sha256(JSON.stringify({uid: order.ownerId, orderId: order.id, category: order.category,
+    itemId: order.itemId, targetReference: order.targetReference, amountMinor: Number(order.amountMinor),
+    currency: order.currency, paymentMethod: order.paymentMethod, expiresAt: new Date(order.expiresAt).toISOString()}));
+}
+
+async function verifyUtilityOtpStep(request, env, actor, orderId) {
+  requireCustomerActor(actor);
+  const order = await getDocument(env, "utilityOrders", orderId);
+  if (!order || order.ownerId !== actor.identity.uid || order.status !== "PENDING_2FA" ||
+      Date.parse(order.expiresAt) <= Date.now()) throw new ApiError(404, "ORDER_NOT_PENDING", "Order không còn chờ xác thực.");
+  if (Number(order.amountMinor) < Number(env.HIGH_VALUE_THRESHOLD_MINOR || 10_000_000)) {
+    throw new ApiError(400, "STAGED_OTP_NOT_REQUIRED", "Order này không yêu cầu xác thực khuôn mặt.");
+  }
+  const body = await readJson(request); const challengeId = String(body.challengeId || "").trim();
+  let code; try { code = validateOtpCode(body.code); } catch (error) { throw new ApiError(400, "INVALID_OTP", error.message); }
+  const challenge = await getDocument(env, "authChallenges", challengeId);
+  if (!challenge || challenge.ownerId !== actor.identity.uid || challenge.purpose !== "UTILITY_ORDER" ||
+      challenge.targetId !== orderId || challengeState(challenge) !== "PENDING") {
+    throw new ApiError(409, "OTP_NOT_USABLE", "OTP không hợp lệ cho order này.");
+  }
+  const actual = await hashOtp(challengeId, code, env.OTP_PEPPER);
+  if (!constantTimeEqual(actual, challenge.codeHash)) throw new ApiError(400, "OTP_INCORRECT", "Mã OTP không đúng.");
+  const proofId = challengeId; const existing = await getDocument(env, "utilityOtpProofs", proofId);
+  const bindingHash = await utilitySecurityBinding(order);
+  if (existing) {
+    if (existing.ownerId === actor.identity.uid && existing.orderId === orderId && existing.bindingHash === bindingHash &&
+        existing.status === "VERIFIED" && Date.parse(existing.expiresAt) > Date.now()) return {otpProofId: proofId};
+    throw new ApiError(409, "OTP_PROOF_NOT_USABLE", "OTP proof không còn sử dụng được.");
+  }
+  const now = new Date(); const expiresAt = new Date(Math.min(Date.parse(challenge.expiresAt), now.getTime() + 5 * 60_000));
+  await createDocument(env, "utilityOtpProofs", proofId, {ownerId: actor.identity.uid, orderId,
+    challengeId, bindingHash, status: "VERIFIED", createdAt: now, expiresAt});
+  return {otpProofId: proofId, status: "VERIFIED", expiresAt};
+}
+
+async function verifyUtilityFaceStep(request, env, actor, orderId) {
+  requireCustomerActor(actor); const body = await readJson(request);
+  const otpProofId = String(body.otpProofId || "").trim();
+  let liveEmbedding; try { liveEmbedding = validateFaceEmbedding(body.faceEmbedding); }
+  catch (error) { throw new ApiError(400, "INVALID_FACE_EMBEDDING", error.message); }
+  const order = await getDocument(env, "utilityOrders", orderId);
+  if (!order || order.ownerId !== actor.identity.uid || order.status !== "PENDING_2FA" ||
+      Date.parse(order.expiresAt) <= Date.now()) throw new ApiError(404, "ORDER_NOT_PENDING", "Order không còn chờ xác thực.");
+  const bindingHash = await utilitySecurityBinding(order);
+  const otp = await getDocument(env, "utilityOtpProofs", otpProofId);
+  if (!otp || otp.ownerId !== actor.identity.uid || otp.orderId !== orderId || otp.bindingHash !== bindingHash ||
+      otp.status !== "VERIFIED" || Date.parse(otp.expiresAt) <= Date.now()) {
+    throw new ApiError(409, "OTP_PROOF_INVALID", "OTP proof đã hết hạn hoặc không khớp order.");
+  }
+  const submissions = await queryCollection(env, "kycSubmissions", "ownerId", actor.identity.uid, 20);
+  if (!submissions.some((item) => item.status === "APPROVED")) throw new ApiError(409, "KYC_REQUIRED", "Cần eKYC được duyệt.");
+  const template = await getDocument(env, "faceTemplates", actor.identity.uid);
+  if (!template || template.ownerId !== actor.identity.uid || template.status !== "ACTIVE") {
+    throw new ApiError(409, "FACE_ENROLLMENT_REQUIRED", "Tài khoản chưa có mẫu khuôn mặt eKYC.");
+  }
+  const similarity = faceSimilarity(validateFaceEmbedding(template.embedding), liveEmbedding);
+  const threshold = Number(env.FACE_MATCH_THRESHOLD || 0.72);
+  if (similarity < threshold) throw new ApiError(401, "FACE_NOT_MATCHED", "Khuôn mặt không khớp mẫu eKYC.");
+  const proofId = crypto.randomUUID(); const now = new Date(); const expiresAt = new Date(now.getTime() + 5 * 60_000);
+  await createDocument(env, "utilityFaceProofs", proofId, {ownerId: actor.identity.uid, orderId,
+    otpProofId, bindingHash, faceSimilarity: similarity, faceThreshold: threshold,
+    liveEmbeddingHash: await faceEmbeddingHash(liveEmbedding), faceTemplateHash: template.embeddingHash,
+    status: "VERIFIED_FACE", createdAt: now, expiresAt});
+  return {faceProofId: proofId, status: "VERIFIED_FACE", expiresAt};
+}
+
 async function commitUtilityOrder(request, env, actor, orderId) {
   requireCustomerActor(actor);
   const body = await readJson(request);
   const challengeId = String(body.challengeId || "").trim();
-  let code;
-  try { code = validateOtpCode(body.code); } catch (error) { throw new ApiError(400, "INVALID_OTP", error.message); }
+  const otpProofId = String(body.otpProofId || "").trim();
+  const faceProofId = String(body.faceProofId || "").trim();
   const existing = await getDocument(env, "utilityOrders", orderId);
   if (!existing || existing.ownerId !== actor.identity.uid) throw new ApiError(404, "ORDER_NOT_FOUND", "Không tìm thấy order.");
   if (existing.status === "COMPLETED") return publicUtilityOrder(existing);
-  const initialChallenge = await getDocument(env, "authChallenges", challengeId);
-  if (!initialChallenge || initialChallenge.ownerId !== actor.identity.uid ||
-      initialChallenge.purpose !== "UTILITY_ORDER" || initialChallenge.targetId !== orderId ||
-      challengeState(initialChallenge) !== "PENDING") {
-    throw new ApiError(409, "OTP_NOT_USABLE", "OTP không hợp lệ cho order này.");
+  if ((existing.paymentMethod || "TNBANK_ACCOUNT") !== "TNBANK_ACCOUNT") {
+    throw new ApiError(409, "PAYMENT_METHOD_MISMATCH", "Order này phải được thanh toán qua VNPay.");
   }
-  const codeHash = await hashOtp(challengeId, code, env.OTP_PEPPER);
-  if (!constantTimeEqual(codeHash, initialChallenge.codeHash)) {
-    const remaining = Math.max(0, Number(initialChallenge.attemptsRemaining) - 1);
-    await updateWriteChallenge(env, challengeId, {attemptsRemaining: remaining,
-      status: remaining === 0 ? "LOCKED" : "PENDING", lastAttemptAt: new Date()});
-    throw new ApiError(400, "OTP_INCORRECT", `Mã OTP không đúng. Còn ${remaining} lần thử.`);
+  const highValue = Number(existing.amountMinor) >= Number(env.HIGH_VALUE_THRESHOLD_MINOR || 10_000_000);
+  let code = "";
+  if (!highValue) {
+    try { code = validateOtpCode(body.code); } catch (error) { throw new ApiError(400, "INVALID_OTP", error.message); }
+    const initialChallenge = await getDocument(env, "authChallenges", challengeId);
+    if (!initialChallenge || initialChallenge.ownerId !== actor.identity.uid ||
+        initialChallenge.purpose !== "UTILITY_ORDER" || initialChallenge.targetId !== orderId ||
+        challengeState(initialChallenge) !== "PENDING") throw new ApiError(409, "OTP_NOT_USABLE", "OTP không hợp lệ cho order này.");
+    if (!constantTimeEqual(await hashOtp(challengeId, code, env.OTP_PEPPER), initialChallenge.codeHash)) {
+      throw new ApiError(400, "OTP_INCORRECT", "Mã OTP không đúng.");
+    }
+  } else if (!otpProofId || !faceProofId) {
+    throw new ApiError(428, "FACE_REQUIRED", "Giao dịch từ 10 triệu cần OTP và xác thực khuôn mặt.");
   }
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < 8; attempt += 1) {
     let transaction;
     try {
       transaction = await beginTransaction(env);
       const orderRef = documentName(env, "utilityOrders", orderId);
-      const challengeRef = documentName(env, "authChallenges", challengeId);
-      const consumedRef = documentName(env, "challengeConsumptions", challengeId);
-      const first = await getDocumentsInTransaction(env, [orderRef, challengeRef, consumedRef], transaction);
-      const order = first.get(orderRef); const challenge = first.get(challengeRef); const consumed = first.get(consumedRef);
+      const challengeRef = highValue ? null : documentName(env, "authChallenges", challengeId);
+      const consumedRef = highValue ? documentName(env, "utilityProofConsumptions", faceProofId)
+        : documentName(env, "challengeConsumptions", challengeId);
+      const otpProofRef = highValue ? documentName(env, "utilityOtpProofs", otpProofId) : null;
+      const faceProofRef = highValue ? documentName(env, "utilityFaceProofs", faceProofId) : null;
+      const uniqueRef = existing.uniqueReferenceId
+        ? documentName(env, "utilityUniqueReferences", existing.uniqueReferenceId) : null;
+      const refs = [orderRef, consumedRef];
+      if (uniqueRef) refs.push(uniqueRef);
+      if (highValue) refs.push(otpProofRef, faceProofRef); else refs.push(challengeRef);
+      const first = await getDocumentsInTransaction(env, refs, transaction);
+      const order = first.get(orderRef); const challenge = highValue ? null : first.get(challengeRef);
+      const consumed = first.get(consumedRef); const otpProof = highValue ? first.get(otpProofRef) : null;
+      const faceProof = highValue ? first.get(faceProofRef) : null;
+      const priorUniqueReference = uniqueRef ? first.get(uniqueRef) : null;
       if (!order || order.ownerId !== actor.identity.uid) throw new ApiError(404, "ORDER_NOT_FOUND", "Không tìm thấy order.");
       if (order.status === "COMPLETED") { await rollbackTransaction(env, transaction).catch(() => undefined); return publicUtilityOrder(order); }
       if (order.status !== "PENDING_2FA" || Date.parse(order.expiresAt) <= Date.now()) throw new ApiError(409, "ORDER_EXPIRED", "Order đã hết hạn.");
-      if (consumed || !challenge || challenge.status !== "PENDING" || challenge.targetId !== orderId ||
+      if (consumed) throw new ApiError(409, "SECURITY_PROOF_USED", "Xác thực đã được sử dụng.");
+      if (priorUniqueReference && priorUniqueReference.orderId !== orderId) {
+        throw new ApiError(409, "ORDER_ALREADY_PAID", "Hóa đơn/kỳ này đã được thanh toán.");
+      }
+      if (highValue) {
+        const bindingHash = await utilitySecurityBinding(order);
+        if (!otpProof || !faceProof || otpProof.ownerId !== actor.identity.uid || faceProof.ownerId !== actor.identity.uid ||
+            otpProof.orderId !== orderId || faceProof.orderId !== orderId || faceProof.otpProofId !== otpProofId ||
+            otpProof.bindingHash !== bindingHash || faceProof.bindingHash !== bindingHash ||
+            otpProof.status !== "VERIFIED" || faceProof.status !== "VERIFIED_FACE" ||
+            Date.parse(otpProof.expiresAt) <= Date.now() || Date.parse(faceProof.expiresAt) <= Date.now()) {
+          throw new ApiError(409, "SECURITY_PROOF_INVALID", "OTP/face proof hết hạn hoặc không khớp order.");
+        }
+      } else if (!challenge || challenge.status !== "PENDING" || challenge.targetId !== orderId ||
           !constantTimeEqual(await hashOtp(challengeId, code, env.OTP_PEPPER), challenge.codeHash)) {
         throw new ApiError(409, "OTP_ALREADY_USED", "OTP không còn sử dụng được.");
       }
@@ -1855,12 +2414,11 @@ async function commitUtilityOrder(request, env, actor, orderId) {
       }
       const amount = Number(order.amountMinor); const before = Number(source.balanceMinor || 0);
       if (before < amount) throw new ApiError(409, "INSUFFICIENT_FUNDS", "Số dư không đủ.");
+      const holdSnapshot = await getOrderHoldInTransaction(env, order, transaction);
       const now = new Date(); const after = before - amount;
-      await commitWrites(env, [
+      const writes = [
         updateWrite(env, "bankAccounts", source.id, {balanceMinor: after, updatedAt: now}),
         updateWrite(env, "utilityOrders", orderId, {status: "COMPLETED", completedAt: now, updatedAt: now, balanceAfterMinor: after}),
-        updateWrite(env, "authChallenges", challengeId, {status: "VERIFIED", verifiedAt: now}),
-        createWrite(env, "challengeConsumptions", challengeId, {ownerId: actor.identity.uid, purpose: "UTILITY_ORDER", targetId: orderId, consumedAt: now}),
         createWrite(env, "transactions", order.transactionId, {ownerId: actor.identity.uid, accountId: source.id,
           type: "UTILITY_PAYMENT", amountMinor: amount, currency: "VND", status: "COMPLETED",
           balanceBeforeMinor: before, balanceAfterMinor: after, utilityOrderId: orderId,
@@ -1869,17 +2427,34 @@ async function commitUtilityOrder(request, env, actor, orderId) {
           accountId: source.id, ownerId: actor.identity.uid, direction: "DEBIT", amountMinor: amount, createdAt: now}),
         createWrite(env, "ledgerEntries", `${order.transactionId}-credit`, {transactionId: order.transactionId,
           accountId: "UTILITY_CLEARING", ownerId: "SYSTEM", direction: "CREDIT", amountMinor: amount, createdAt: now})
-      ], transaction);
+      ];
+      if (highValue) {
+        writes.push(updateWrite(env, "utilityOtpProofs", otpProofId, {status: "CONSUMED", consumedAt: now}));
+        writes.push(updateWrite(env, "utilityFaceProofs", faceProofId, {status: "CONSUMED", consumedAt: now}));
+        writes.push(createWrite(env, "utilityProofConsumptions", faceProofId,
+            {ownerId: actor.identity.uid, orderId, otpProofId, consumedAt: now}));
+      } else {
+        writes.push(updateWrite(env, "authChallenges", challengeId, {status: "VERIFIED", verifiedAt: now}));
+        writes.push(createWrite(env, "challengeConsumptions", challengeId,
+            {ownerId: actor.identity.uid, purpose: "UTILITY_ORDER", targetId: orderId, consumedAt: now}));
+      }
+      writes.push(...finalizeHoldWrites(env, order, holdSnapshot, now));
+      if (uniqueRef && !priorUniqueReference) {
+        writes.push(createWrite(env, "utilityUniqueReferences", order.uniqueReferenceId,
+            {ownerId: actor.identity.uid, orderId, referenceHash: order.uniqueReferenceId, consumedAt: now}));
+      }
+      await commitWrites(env, writes, transaction);
       return publicUtilityOrder({...order, id: orderId, status: "COMPLETED", completedAt: now, balanceAfterMinor: after});
     } catch (error) {
       if (transaction) await rollbackTransaction(env, transaction).catch(() => undefined);
       if (error instanceof ApiError) throw error;
       const retryable = error instanceof GoogleApiError && (error.status === 409 || error.code === "ABORTED");
-      if (!retryable || attempt === 2) {
+      if (!retryable || attempt === 7) {
         if (retryable) { const latest = await getDocument(env, "utilityOrders", orderId).catch(() => null);
           if (latest?.ownerId === actor.identity.uid && latest.status === "COMPLETED") return publicUtilityOrder(latest); }
         throw error;
       }
+      await contentionBackoff(Math.min(attempt, 4));
     }
   }
   throw new ApiError(409, "ORDER_CONTENTION", "Tài khoản đang bận, vui lòng tra cứu order.");
@@ -1888,6 +2463,11 @@ async function commitUtilityOrder(request, env, actor, orderId) {
 function routeUtilityOrderId(pathname, suffix = "") {
   const ending = suffix ? `/${suffix}` : "";
   const match = pathname.match(new RegExp(`^/v1/utilities/orders/([^/]+)${ending}$`));
+  return match && decodeURIComponent(match[1]);
+}
+
+function routeMovieShowId(pathname, suffix) {
+  const match = pathname.match(new RegExp(`^/v1/utilities/movies/([^/]+)/${suffix}$`));
   return match && decodeURIComponent(match[1]);
 }
 
@@ -1947,6 +2527,355 @@ async function utilityProviderCallback(request, env) {
       {orderId, requestedStatus, status: finalStatus, receivedAt: now});
     await commitWrites(env, writes, transaction);
     return {eventId, orderId, status: finalStatus, duplicate: false};
+  } catch (error) {
+    if (transaction) await rollbackTransaction(env, transaction).catch(() => undefined);
+    throw error;
+  }
+}
+
+function requireVnPayConfig(env) {
+  if (!env.VNPAY_TMN_CODE || !env.VNPAY_HASH_SECRET) {
+    throw new ApiError(503, "VNPAY_NOT_CONFIGURED", "VNPay Sandbox chưa được cấu hình trên máy chủ.");
+  }
+}
+
+async function signedVnPayUrl(request, env, intent) {
+  requireVnPayConfig(env);
+  const origin = new URL(request.url).origin;
+  const values = {...intent.paymentParams,
+    vnp_ReturnUrl: env.VNPAY_RETURN_URL || `${origin}/v1/payments/vnpay/return`,
+    vnp_TmnCode: env.VNPAY_TMN_CODE};
+  validateVnPayPaymentParams(values);
+  const signature = await signVnPayParams(values, env.VNPAY_HASH_SECRET);
+  const paymentUrl = env.VNPAY_PAYMENT_URL || "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+  return `${paymentUrl}?${canonicalVnPayQuery(values)}&vnp_SecureHash=${signature}`;
+}
+
+function publicVnPayIntent(intent) {
+  return {paymentIntentId: intent.id, orderId: intent.orderId, provider: "VNPAY",
+    status: intent.status, amountMinor: Number(intent.amountMinor), currency: intent.currency,
+    txnRef: intent.txnRef, expiresAt: intent.expiresAt, providerTransactionNo: intent.providerTransactionNo || null,
+    responseCode: intent.responseCode || null};
+}
+
+async function createVnPayUtilityPayment(request, env, actor, orderId) {
+  requireCustomerActor(actor); requireVnPayConfig(env);
+  const body = await readJson(request);
+  const challengeId = String(body.challengeId || "").trim();
+  const otpProofId = String(body.otpProofId || "").trim();
+  const faceProofId = String(body.faceProofId || "").trim();
+  const paymentId = `vnp_${orderId}`;
+  const existingIntent = await getDocument(env, "paymentIntents", paymentId);
+  if (existingIntent) {
+    if (existingIntent.ownerId !== actor.identity.uid) throw new ApiError(404, "PAYMENT_NOT_FOUND", "Không tìm thấy payment intent.");
+    return {...publicVnPayIntent(existingIntent), paymentUrl: await signedVnPayUrl(request, env, existingIntent)};
+  }
+  const initialOrder = await getDocument(env, "utilityOrders", orderId);
+  if (!initialOrder || initialOrder.ownerId !== actor.identity.uid) throw new ApiError(404, "ORDER_NOT_FOUND", "Không tìm thấy order.");
+  if (initialOrder.paymentMethod !== "VNPAY") throw new ApiError(409, "PAYMENT_METHOD_MISMATCH", "Order không chọn VNPay.");
+  if (Number(initialOrder.amountMinor) < 5_000) throw new ApiError(409, "VNPAY_AMOUNT_TOO_SMALL", "VNPay yêu cầu tối thiểu 5.000 VND.");
+  const highValue = Number(initialOrder.amountMinor) >= Number(env.HIGH_VALUE_THRESHOLD_MINOR || 10_000_000);
+  let code = "";
+  if (!highValue) {
+    try { code = validateOtpCode(body.code); } catch (error) { throw new ApiError(400, "INVALID_OTP", error.message); }
+    const initialChallenge = await getDocument(env, "authChallenges", challengeId);
+    if (!initialChallenge || initialChallenge.ownerId !== actor.identity.uid ||
+        initialChallenge.purpose !== "UTILITY_ORDER" || initialChallenge.targetId !== orderId ||
+        challengeState(initialChallenge) !== "PENDING" ||
+        !constantTimeEqual(await hashOtp(challengeId, code, env.OTP_PEPPER), initialChallenge.codeHash)) {
+      throw new ApiError(409, "OTP_NOT_USABLE", "OTP không hợp lệ cho order này.");
+    }
+  } else if (!otpProofId || !faceProofId) {
+    throw new ApiError(428, "FACE_REQUIRED", "Giao dịch từ 10 triệu cần OTP và xác thực khuôn mặt.");
+  }
+  let transaction;
+  try {
+    transaction = await beginTransaction(env);
+    const orderRef = documentName(env, "utilityOrders", orderId);
+    const challengeRef = highValue ? null : documentName(env, "authChallenges", challengeId);
+    const consumedRef = highValue ? documentName(env, "utilityProofConsumptions", faceProofId)
+      : documentName(env, "challengeConsumptions", challengeId);
+    const paymentRef = documentName(env, "paymentIntents", paymentId);
+    const otpProofRef = highValue ? documentName(env, "utilityOtpProofs", otpProofId) : null;
+    const faceProofRef = highValue ? documentName(env, "utilityFaceProofs", faceProofId) : null;
+    const refs = [orderRef, consumedRef, paymentRef];
+    if (highValue) refs.push(otpProofRef, faceProofRef); else refs.push(challengeRef);
+    const current = await getDocumentsInTransaction(env, refs, transaction);
+    const order = current.get(orderRef); const challenge = highValue ? null : current.get(challengeRef);
+    const consumed = current.get(consumedRef); const concurrentPayment = current.get(paymentRef);
+    const otpProof = highValue ? current.get(otpProofRef) : null;
+    const faceProof = highValue ? current.get(faceProofRef) : null;
+    if (concurrentPayment) {
+      await rollbackTransaction(env, transaction).catch(() => undefined);
+      return {...publicVnPayIntent(concurrentPayment), paymentUrl: await signedVnPayUrl(request, env, concurrentPayment)};
+    }
+    if (!order || order.ownerId !== actor.identity.uid || order.status !== "PENDING_2FA" ||
+        order.paymentMethod !== "VNPAY" || Date.parse(order.expiresAt) <= Date.now()) {
+      throw new ApiError(409, "ORDER_EXPIRED", "Order không còn sẵn sàng thanh toán.");
+    }
+    if (consumed) throw new ApiError(409, "SECURITY_PROOF_USED", "Xác thực đã được sử dụng.");
+    if (highValue) {
+      const bindingHash = await utilitySecurityBinding(order);
+      if (!otpProof || !faceProof || otpProof.ownerId !== actor.identity.uid || faceProof.ownerId !== actor.identity.uid ||
+          otpProof.orderId !== orderId || faceProof.orderId !== orderId || faceProof.otpProofId !== otpProofId ||
+          otpProof.bindingHash !== bindingHash || faceProof.bindingHash !== bindingHash ||
+          otpProof.status !== "VERIFIED" || faceProof.status !== "VERIFIED_FACE" ||
+          Date.parse(otpProof.expiresAt) <= Date.now() || Date.parse(faceProof.expiresAt) <= Date.now()) {
+        throw new ApiError(409, "SECURITY_PROOF_INVALID", "OTP/face proof hết hạn hoặc không khớp order.");
+      }
+    } else if (!challenge || challenge.status !== "PENDING" || challenge.targetId !== orderId ||
+        !constantTimeEqual(await hashOtp(challengeId, code, env.OTP_PEPPER), challenge.codeHash)) {
+      throw new ApiError(409, "OTP_ALREADY_USED", "OTP không còn sử dụng được.");
+    }
+    const holdSnapshot = await getOrderHoldInTransaction(env, order, transaction);
+    const now = new Date(); const expiresAt = new Date(now.getTime() + 15 * 60_000);
+    const paymentParams = {vnp_Version: "2.1.0", vnp_Command: "pay",
+      vnp_Amount: String(Number(order.amountMinor) * 100), vnp_CurrCode: "VND",
+      vnp_IpAddr: request.headers.get("CF-Connecting-IP") || "127.0.0.1", vnp_Locale: "vn",
+      vnp_OrderInfo: `TNBANK utility ${orderId}`, vnp_OrderType: "other", vnp_TxnRef: orderId,
+      vnp_CreateDate: formatVnPayDate(now), vnp_ExpireDate: formatVnPayDate(expiresAt)};
+    const intent = {ownerId: actor.identity.uid, orderId, provider: "VNPAY", environment: "SANDBOX",
+      txnRef: orderId, amountMinor: Number(order.amountMinor), currency: "VND", status: "PENDING",
+      challengeId: highValue ? null : challengeId, otpProofId: highValue ? otpProofId : null,
+      faceProofId: highValue ? faceProofId : null, paymentParams, createdAt: now, updatedAt: now, expiresAt};
+    const writes = [createWrite(env, "paymentIntents", paymentId, intent),
+      updateWrite(env, "utilityOrders", orderId, {status: "PAYMENT_PENDING", paymentIntentId: paymentId,
+        expiresAt, updatedAt: now})];
+    if (highValue) {
+      writes.push(updateWrite(env, "utilityOtpProofs", otpProofId, {status: "CONSUMED", consumedAt: now}));
+      writes.push(updateWrite(env, "utilityFaceProofs", faceProofId, {status: "CONSUMED", consumedAt: now}));
+      writes.push(createWrite(env, "utilityProofConsumptions", faceProofId,
+          {ownerId: actor.identity.uid, orderId, otpProofId, consumedAt: now}));
+    } else {
+      writes.push(updateWrite(env, "authChallenges", challengeId, {status: "VERIFIED", verifiedAt: now}));
+      writes.push(createWrite(env, "challengeConsumptions", challengeId, {ownerId: actor.identity.uid,
+        purpose: "UTILITY_ORDER", targetId: orderId, consumedAt: now}));
+    }
+    if (holdSnapshot) {
+      writes.push(updateWrite(env, holdSnapshot.holdCollection, order.holdId,
+          {expiresAt, updatedAt: now}));
+      for (const key of holdSnapshot.resourceKeys) {
+        writes.push(updateWrite(env, holdSnapshot.lockCollection, key, {expiresAt, updatedAt: now}));
+      }
+    }
+    await commitWrites(env, writes, transaction);
+    const saved = {id: paymentId, ...intent};
+    return {...publicVnPayIntent(saved), paymentUrl: await signedVnPayUrl(request, env, saved)};
+  } catch (error) {
+    if (transaction) await rollbackTransaction(env, transaction).catch(() => undefined);
+    throw error;
+  }
+}
+
+async function verifiedVnPayParams(request, env) {
+  requireVnPayConfig(env);
+  const values = vnPayParamsFromUrl(new URL(request.url));
+  const provided = String(values.vnp_SecureHash || "").toLowerCase();
+  const expected = await signVnPayParams(values, env.VNPAY_HASH_SECRET);
+  if (!provided || !safeEqualHex(expected, provided)) throw new ApiError(400, "INVALID_VNPAY_SIGNATURE", "Chữ ký VNPay không hợp lệ.");
+  if (values.vnp_TmnCode !== env.VNPAY_TMN_CODE) throw new ApiError(400, "INVALID_VNPAY_MERCHANT", "Mã merchant không hợp lệ.");
+  return values;
+}
+
+async function vnPayIpn(request, env) {
+  let values;
+  try { values = await verifiedVnPayParams(request, env); }
+  catch { return json({RspCode: "97", Message: "Invalid Checksum"}); }
+  const orderId = String(values.vnp_TxnRef || ""); const paymentId = `vnp_${orderId}`;
+  let transaction;
+  try {
+    transaction = await beginTransaction(env);
+    const orderRef = documentName(env, "utilityOrders", orderId);
+    const paymentRef = documentName(env, "paymentIntents", paymentId);
+    const docs = await getDocumentsInTransaction(env, [orderRef, paymentRef], transaction);
+    const order = docs.get(orderRef); const payment = docs.get(paymentRef);
+    if (!order || !payment) {
+      await rollbackTransaction(env, transaction).catch(() => undefined);
+      return json({RspCode: "01", Message: "Order not Found"});
+    }
+    if (Number(values.vnp_Amount) !== Number(payment.amountMinor) * 100) {
+      await rollbackTransaction(env, transaction).catch(() => undefined);
+      return json({RspCode: "04", Message: "Invalid Amount"});
+    }
+    if (["COMPLETED", "FAILED", "REVIEW_PENDING"].includes(payment.status)) {
+      await rollbackTransaction(env, transaction).catch(() => undefined);
+      return json({RspCode: "02", Message: "Order already confirmed"});
+    }
+    const classification = classifyVnPayStatus(values);
+    if (classification === "PENDING") {
+      await rollbackTransaction(env, transaction).catch(() => undefined);
+      return json({RspCode: "00", Message: "Payment pending"});
+    }
+    const success = classification === "SUCCESS"; const review = classification === "REVIEW";
+    const now = new Date();
+    let holdSnapshot = null; let fulfillmentFailed = review;
+    let refundReason = review ? "VNPAY_MANUAL_REVIEW" : null;
+    let priorUniqueReference = null;
+    if (success && order.uniqueReferenceId) {
+      const uniqueRef = documentName(env, "utilityUniqueReferences", order.uniqueReferenceId);
+      priorUniqueReference = (await getDocumentsInTransaction(env, [uniqueRef], transaction)).get(uniqueRef);
+      if (priorUniqueReference && priorUniqueReference.orderId !== orderId) {
+        fulfillmentFailed = true; refundReason = "DUPLICATE_REFERENCE";
+      }
+    }
+    if (order.holdId) {
+      try { holdSnapshot = await getOrderHoldInTransaction(env, order, transaction); }
+      catch (error) {
+        if (!(error instanceof ApiError) || error.code !== "HOLD_EXPIRED") throw error;
+        fulfillmentFailed = success;
+        if (success) refundReason = "RESERVATION_EXPIRED";
+      }
+    }
+    const providerTransactionNo = String(values.vnp_TransactionNo || values.vnp_BankTranNo || "");
+    const paymentStatus = success ? "COMPLETED" : (review ? "REVIEW_PENDING" : "FAILED");
+    const orderStatus = success ? (fulfillmentFailed ? "REFUND_PENDING" : "COMPLETED")
+      : (review ? "REFUND_PENDING" : "FAILED");
+    const eventId = `vnp_${orderId}_${String(values.vnp_TransactionNo || values.vnp_ResponseCode || "event")}`;
+    const writes = [updateWrite(env, "paymentIntents", paymentId, {status: paymentStatus,
+      responseCode: String(values.vnp_ResponseCode || ""), transactionStatus: String(values.vnp_TransactionStatus || ""),
+      providerTransactionNo, paidAt: success ? now : null, reviewAt: review ? now : null, updatedAt: now}),
+    updateWrite(env, "utilityOrders", orderId, {status: orderStatus, providerTransactionNo,
+      completedAt: success && !fulfillmentFailed ? now : null, paidAt: success ? now : null,
+      failedAt: success || review ? null : now, refundReason,
+      updatedAt: now}),
+    createWrite(env, "paymentEvents", eventId, {paymentIntentId: paymentId, orderId,
+      eventType: success ? (fulfillmentFailed ? "IPN_PAID_REFUND_PENDING" : "IPN_SUCCESS")
+        : (review ? "IPN_MANUAL_REVIEW" : "IPN_FAILED"),
+      responseCode: String(values.vnp_ResponseCode || ""), createdAt: now})];
+    if (success) writes.push(createWrite(env, "transactions", order.transactionId, {ownerId: order.ownerId,
+      accountId: null, type: "UTILITY_EXTERNAL_PAYMENT", amountMinor: Number(order.amountMinor), currency: "VND",
+      status: "COMPLETED", fulfillmentStatus: orderStatus, utilityOrderId: orderId, paymentProvider: "VNPAY",
+      counterpartyName: order.providerName, createdAt: now, completedAt: now}));
+    if (holdSnapshot) {
+      writes.push(...finalizeHoldWrites(env, order, holdSnapshot, now,
+          success && !fulfillmentFailed ? "FULFILLED" : "RELEASED"));
+    }
+    if (success && !fulfillmentFailed && order.uniqueReferenceId && !priorUniqueReference) {
+      writes.push(createWrite(env, "utilityUniqueReferences", order.uniqueReferenceId,
+          {ownerId: order.ownerId, orderId, referenceHash: order.uniqueReferenceId, consumedAt: now}));
+    }
+    await commitWrites(env, writes, transaction);
+    return json({RspCode: "00", Message: "Confirm Success"});
+  } catch {
+    if (transaction) await rollbackTransaction(env, transaction).catch(() => undefined);
+    return json({RspCode: "99", Message: "Unknown error"});
+  }
+}
+
+async function vnPayReturn(request, env) {
+  let values; let verified = false;
+  try { values = await verifiedVnPayParams(request, env); verified = true; } catch { values = vnPayParamsFromUrl(new URL(request.url)); }
+  const orderId = String(values.vnp_TxnRef || "").replace(/[^A-Za-z0-9_-]/g, "");
+  const appLink = `tnbank://utilities/order/${encodeURIComponent(orderId)}`;
+  const title = verified ? "Đang xác nhận giao dịch" : "Không thể xác minh kết quả";
+  const body = `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TNBANK</title></head><body style="font-family:sans-serif;background:#071d35;color:#fff;padding:32px;text-align:center"><h1>${title}</h1><p>Hãy quay lại ứng dụng TNBANK để nhận trạng thái chính thức từ máy chủ.</p><p><a style="display:inline-block;padding:14px 20px;border-radius:14px;background:#d7ad58;color:#071d35;text-decoration:none;font-weight:700" href="${appLink}">Mở TNBANK</a></p><script>setTimeout(function(){location.href=${JSON.stringify(appLink)}},500)</script></body></html>`;
+  return new Response(body, {status: verified ? 200 : 400, headers: {"Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"}});
+}
+
+async function reconcileVnPayUtility(request, env, actor, orderId) {
+  requireCustomerActor(actor); requireVnPayConfig(env);
+  const order = await getDocument(env, "utilityOrders", orderId);
+  const paymentId = `vnp_${orderId}`;
+  const payment = await getDocument(env, "paymentIntents", paymentId);
+  if (!order || !payment || order.ownerId !== actor.identity.uid || payment.ownerId !== actor.identity.uid) {
+    throw new ApiError(404, "PAYMENT_NOT_FOUND", "Không tìm thấy giao dịch VNPay.");
+  }
+  if (["COMPLETED", "FAILED"].includes(payment.status)) return publicUtilityOrder(order);
+  const now = new Date();
+  const values = {vnp_RequestId: crypto.randomUUID().replaceAll("-", "").slice(0, 32),
+    vnp_Version: "2.1.0", vnp_Command: "querydr", vnp_TmnCode: env.VNPAY_TMN_CODE,
+    vnp_TxnRef: orderId, vnp_TransactionDate: payment.paymentParams?.vnp_CreateDate,
+    vnp_CreateDate: formatVnPayDate(now), vnp_IpAddr: request.headers.get("CF-Connecting-IP") || "127.0.0.1",
+    vnp_OrderInfo: `Query TNBANK utility ${orderId}`};
+  values.vnp_SecureHash = await hmacSha512Hex(env.VNPAY_HASH_SECRET, vnPayQueryRequestContent(values));
+  let response;
+  try {
+    const provider = await fetch(env.VNPAY_QUERY_URL || "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction",
+        {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(values)});
+    response = await provider.json();
+  } catch {
+    throw new ApiError(502, "VNPAY_QUERY_UNAVAILABLE", "Chưa thể đối soát VNPay, vui lòng thử lại.");
+  }
+  const provided = String(response.vnp_SecureHash || "").toLowerCase();
+  const expected = await hmacSha512Hex(env.VNPAY_HASH_SECRET, vnPayQueryResponseContent(response));
+  if (!provided || !safeEqualHex(expected, provided) || response.vnp_TmnCode !== env.VNPAY_TMN_CODE ||
+      response.vnp_TxnRef !== orderId || Number(response.vnp_Amount) !== Number(payment.amountMinor) * 100) {
+    throw new ApiError(502, "INVALID_VNPAY_QUERY_RESPONSE", "Kết quả đối soát VNPay không hợp lệ.");
+  }
+  const classification = classifyVnPayStatus(response, true);
+  if (classification === "QUERY_REJECTED") {
+    throw new ApiError(409, "VNPAY_QUERY_REJECTED", "VNPay chưa trả được kết quả giao dịch này.");
+  }
+  if (classification === "PENDING") return publicUtilityOrder(order);
+  const transactionStatus = String(response.vnp_TransactionStatus || "");
+  const success = classification === "SUCCESS"; const review = classification === "REVIEW";
+  let transaction;
+  try {
+    transaction = await beginTransaction(env);
+    const orderRef = documentName(env, "utilityOrders", orderId);
+    const paymentRef = documentName(env, "paymentIntents", paymentId);
+    const docs = await getDocumentsInTransaction(env, [orderRef, paymentRef], transaction);
+    const currentOrder = docs.get(orderRef); const currentPayment = docs.get(paymentRef);
+    if (!currentOrder || !currentPayment) throw new ApiError(404, "PAYMENT_NOT_FOUND", "Không tìm thấy giao dịch VNPay.");
+    if (["COMPLETED", "FAILED"].includes(currentPayment.status)) {
+      await rollbackTransaction(env, transaction).catch(() => undefined);
+      return publicUtilityOrder(currentOrder);
+    }
+    let holdSnapshot = null; let fulfillmentFailed = review;
+    let refundReason = review ? "VNPAY_MANUAL_REVIEW" : null;
+    let priorUniqueReference = null;
+    if (success && currentOrder.uniqueReferenceId) {
+      const uniqueRef = documentName(env, "utilityUniqueReferences", currentOrder.uniqueReferenceId);
+      priorUniqueReference = (await getDocumentsInTransaction(env, [uniqueRef], transaction)).get(uniqueRef);
+      if (priorUniqueReference && priorUniqueReference.orderId !== orderId) {
+        fulfillmentFailed = true; refundReason = "DUPLICATE_REFERENCE";
+      }
+    }
+    if (currentOrder.holdId) {
+      try { holdSnapshot = await getOrderHoldInTransaction(env, currentOrder, transaction); }
+      catch (error) {
+        if (!(error instanceof ApiError) || error.code !== "HOLD_EXPIRED") throw error;
+        fulfillmentFailed = success;
+        if (success) refundReason = "RESERVATION_EXPIRED";
+      }
+    }
+    const paymentStatus = success ? "COMPLETED" : (review ? "REVIEW_PENDING" : "FAILED");
+    const orderStatus = success ? (fulfillmentFailed ? "REFUND_PENDING" : "COMPLETED")
+      : (review ? "REFUND_PENDING" : "FAILED");
+    const providerTransactionNo = String(response.vnp_TransactionNo || "");
+    const eventId = `query_${values.vnp_RequestId}`;
+    const writes = [updateWrite(env, "paymentIntents", paymentId, {status: paymentStatus,
+      responseCode: String(response.vnp_ResponseCode), transactionStatus, providerTransactionNo,
+      paidAt: success ? now : null, reviewAt: review ? now : null, reconciledAt: now, updatedAt: now}),
+    updateWrite(env, "utilityOrders", orderId, {status: orderStatus, providerTransactionNo,
+      completedAt: success && !fulfillmentFailed ? now : null, paidAt: success ? now : null,
+      failedAt: success || review ? null : now, refundReason,
+      updatedAt: now}),
+    createWrite(env, "paymentEvents", eventId, {paymentIntentId: paymentId, orderId,
+      eventType: success ? (fulfillmentFailed ? "QUERYDR_PAID_REFUND_PENDING" : "QUERYDR_SUCCESS")
+        : (review ? "QUERYDR_MANUAL_REVIEW" : "QUERYDR_FAILED"),
+      responseCode: response.vnp_ResponseCode,
+      transactionStatus, createdAt: now})];
+    if (success) writes.push(createWrite(env, "transactions", currentOrder.transactionId,
+        {ownerId: currentOrder.ownerId, accountId: null, type: "UTILITY_EXTERNAL_PAYMENT",
+          amountMinor: Number(currentOrder.amountMinor), currency: "VND", status: "COMPLETED",
+          fulfillmentStatus: orderStatus,
+          utilityOrderId: orderId, paymentProvider: "VNPAY", counterpartyName: currentOrder.providerName,
+          createdAt: now, completedAt: now}));
+    if (holdSnapshot) {
+      writes.push(...finalizeHoldWrites(env, currentOrder, holdSnapshot, now,
+          success && !fulfillmentFailed ? "FULFILLED" : "RELEASED"));
+    }
+    if (success && !fulfillmentFailed && currentOrder.uniqueReferenceId && !priorUniqueReference) {
+      writes.push(createWrite(env, "utilityUniqueReferences", currentOrder.uniqueReferenceId,
+          {ownerId: currentOrder.ownerId, orderId, referenceHash: currentOrder.uniqueReferenceId,
+            consumedAt: now}));
+    }
+    await commitWrites(env, writes, transaction);
+    return publicUtilityOrder({id: orderId, ...currentOrder, status: orderStatus, providerTransactionNo,
+      completedAt: success && !fulfillmentFailed ? now : null,
+      failedAt: success || review ? null : now, updatedAt: now});
   } catch (error) {
     if (transaction) await rollbackTransaction(env, transaction).catch(() => undefined);
     throw error;
@@ -2200,7 +3129,11 @@ function publicKycSubmission(submission) {
     reviewedAt: submission.reviewedAt || null,
     reviewerId: submission.reviewerId || null,
     rejectionReason: submission.rejectionReason || "",
-    imageAvailable: Boolean(submission.imageKey)
+    source: submission.source || "CUSTOMER_SELF_SERVICE",
+    imageAvailable: Boolean(submission.imageKey),
+    documentFrontAvailable: Boolean(submission.documentFrontKey),
+    documentBackAvailable: Boolean(submission.documentBackKey),
+    faceTemplateAvailable: Boolean(submission.faceTemplateId)
   };
 }
 
@@ -2531,6 +3464,19 @@ function routeCustomerUid(pathname, suffix) {
   return match && decodeURIComponent(match[1]);
 }
 
+function androidAssetLinks(env) {
+  const packageName = String(env.ANDROID_APP_LINK_PACKAGE || "").trim();
+  const fingerprint = String(env.ANDROID_APP_LINK_CERT_SHA256 || "").trim().toUpperCase();
+  if (!/^[A-Za-z][A-Za-z0-9_.]{2,150}$/.test(packageName) ||
+      !/^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(fingerprint)) {
+    throw new ApiError(503, "APP_LINK_NOT_CONFIGURED", "Android App Link chưa được cấu hình.");
+  }
+  return new Response(JSON.stringify([{relation: ["delegate_permission/common.handle_all_urls"],
+    target: {namespace: "android_app", package_name: packageName,
+      sha256_cert_fingerprints: [fingerprint]}}]), {headers: {
+    "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600"}});
+}
+
 export async function handleRequest(request, env) {
   if (request.method === "OPTIONS") return new Response(null, {status: 204});
   const url = new URL(request.url);
@@ -2541,11 +3487,20 @@ export async function handleRequest(request, env) {
       highValueThresholdMinor: Number(env.HIGH_VALUE_THRESHOLD_MINOR || 10_000_000)
     }});
   }
+  if (request.method === "GET" && url.pathname === "/.well-known/assetlinks.json") {
+    return androidAssetLinks(env);
+  }
   if (request.method === "POST" && url.pathname === "/v1/payments/sandbox/callback") {
     return json({data: await sandboxPaymentCallback(request, env)});
   }
   if (request.method === "POST" && url.pathname === "/v1/utilities/provider-callback") {
     return json({data: await utilityProviderCallback(request, env)});
+  }
+  if (request.method === "GET" && url.pathname === "/v1/payments/vnpay/ipn") {
+    return vnPayIpn(request, env);
+  }
+  if (request.method === "GET" && url.pathname === "/v1/payments/vnpay/return") {
+    return vnPayReturn(request, env);
   }
   const activeActor = await requireActiveUser(request, env);
   if (request.method === "POST" && url.pathname === "/v1/security/password-change-complete") {
@@ -2587,15 +3542,43 @@ export async function handleRequest(request, env) {
     try { return json({data: lookupDemoBill(body.providerId, body.customerCode)}); }
     catch (error) { throw new ApiError(400, "INVALID_BILL_LOOKUP", error.message); }
   }
+  const movieSeatsShowId = routeMovieShowId(url.pathname, "seats");
+  if (request.method === "GET" && movieSeatsShowId) {
+    return json({data: await listMovieSeats(env, activeActor, movieSeatsShowId)});
+  }
+  const movieHoldShowId = routeMovieShowId(url.pathname, "holds");
+  if (request.method === "POST" && movieHoldShowId) {
+    return json({data: await createMovieSeatHold(request, env, activeActor, movieHoldShowId)}, 201);
+  }
   if (request.method === "POST" && url.pathname === "/v1/utilities/orders") {
     return json({data: await prepareUtilityOrder(request, env, activeActor)}, 201);
   }
   if (request.method === "GET" && url.pathname === "/v1/utilities/orders") {
     return json({data: await listUtilityOrders(url, env, activeActor)});
   }
+  const utilityOtpId = routeUtilityOrderId(url.pathname, "otp-verifications");
+  if (request.method === "POST" && utilityOtpId) {
+    return json({data: await verifyUtilityOtpStep(request, env, activeActor, utilityOtpId)}, 201);
+  }
+  const utilityFaceId = routeUtilityOrderId(url.pathname, "face-verifications");
+  if (request.method === "POST" && utilityFaceId) {
+    return json({data: await verifyUtilityFaceStep(request, env, activeActor, utilityFaceId)}, 201);
+  }
   const commitUtilityId = routeUtilityOrderId(url.pathname, "commit");
   if (request.method === "POST" && commitUtilityId) {
     return json({data: await commitUtilityOrder(request, env, activeActor, commitUtilityId)});
+  }
+  const cancelUtilityId = routeUtilityOrderId(url.pathname, "cancel");
+  if (request.method === "POST" && cancelUtilityId) {
+    return json({data: await cancelUtilityOrder(env, activeActor, cancelUtilityId)});
+  }
+  const vnPayUtilityId = routeUtilityOrderId(url.pathname, "payments/vnpay");
+  if (request.method === "POST" && vnPayUtilityId) {
+    return json({data: await createVnPayUtilityPayment(request, env, activeActor, vnPayUtilityId)}, 201);
+  }
+  const reconcileVnPayId = routeUtilityOrderId(url.pathname, "payments/vnpay/reconcile");
+  if (request.method === "POST" && reconcileVnPayId) {
+    return json({data: await reconcileVnPayUtility(request, env, activeActor, reconcileVnPayId)});
   }
   const detailUtilityId = routeUtilityOrderId(url.pathname);
   if (request.method === "GET" && detailUtilityId) {
@@ -2663,6 +3646,9 @@ export async function handleRequest(request, env) {
   if (request.method === "GET" && url.pathname === "/v1/accounts") {
     return json({data: await listOwnAccounts(env, activeActor)});
   }
+  if (request.method === "POST" && url.pathname === "/v1/accounts/open") {
+    return json({data: await openOwnAdditionalAccounts(request, env, activeActor)}, 201);
+  }
   const transactionAccountId = routeAccountId(url.pathname, "transactions");
   if (request.method === "GET" && transactionAccountId) {
     return json({data: await listAccountTransactions(url, env, activeActor, transactionAccountId)});
@@ -2726,6 +3712,12 @@ export async function handleRequest(request, env) {
   }
   if (request.method === "GET" && url.pathname === "/v1/customers/search") {
     return json({data: await searchCustomer(url, env, actor)});
+  }
+  const accountsUid = routeCustomerUid(url.pathname, "accounts");
+  if (request.method === "POST" && accountsUid) {
+    return json({data: await openAdditionalAccountsForOfficer(
+      request, env, actor, accountsUid
+    )}, 201);
   }
   const profileUid = routeCustomerUid(url.pathname, "profile");
   if (request.method === "PATCH" && profileUid) {

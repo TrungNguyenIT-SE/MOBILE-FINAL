@@ -13,6 +13,8 @@ public interface OfficerRepository {
                         List<Double> faceEmbedding,
                         ResultCallback<Map<String, Object>> callback);
     void searchCustomer(String query, ResultCallback<CustomerOverview> callback);
+    void openAdditionalAccounts(String uid, List<String> accountTypes,
+                                ResultCallback<Boolean> callback);
     void updateCustomer(String uid, Map<String, Object> patch, ResultCallback<Boolean> callback);
     void setCustomerStatus(String uid, UserStatus status, ResultCallback<Boolean> callback);
     void deleteCustomer(String uid, ResultCallback<Boolean> callback);

@@ -208,14 +208,14 @@
                     android:background="@drawable/bg_recipient_summary"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
-                    <TextView
+                    <ImageView
                         android:id="@+id/recipientBankBadge"
                         android:layout_width="52dp"
                         android:layout_height="52dp"
-                        android:gravity="center"
-                        android:textColor="@color/white"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:background="@drawable/bg_account_option_icon"
+                        android:contentDescription="@string/recipient_bank_logo"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter" />
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"

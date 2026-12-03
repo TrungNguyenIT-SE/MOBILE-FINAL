@@ -73,7 +73,8 @@ export function challengeState(challenge, now = Date.now()) {
 
 export function sanitizePurpose(value) {
   const purpose = String(value || "").trim().toUpperCase();
-  const allowed = ["LOGIN_STEP_UP", "TRANSFER", "UTILITY_ORDER", "PROFILE_CHANGE", "EKYC_SUBMISSION"];
+  const allowed = ["LOGIN_STEP_UP", "TRANSFER", "UTILITY_ORDER", "PROFILE_CHANGE",
+    "EKYC_SUBMISSION", "OPEN_ACCOUNT"];
   if (!allowed.includes(purpose)) {
     throw new Error("OTP purpose is invalid");
   }
